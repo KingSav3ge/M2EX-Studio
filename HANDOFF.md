@@ -1,0 +1,453 @@
+# M2EX Studio - handoff log
+
+## 2.0.0-stage17 (2026-11-29, Claude)
+
+- Ian: "the current U.I for the Studio [is] very clunky. Each system needs
+  it's own tab ... Some systems can be nested under others."
+- ui/systems.py: SystemTabs (a rail of systems plus a QStackedWidget; a
+  system with parts gets a QTabWidget; places are paths like
+  "campaign/objects": show / place / set_label / paths; the place is kept
+  in settings["place"]) and ActionPage (buttons bound to the menu's
+  QActions; they follow action.changed, and a tooltip with " - off: "
+  explains why one is disabled).
+- Window: Paint, Provinces (List, New and delete), Campaign (Settings,
+  Objects, Characters, Factions), Check, Generate (From the map, Real
+  world), Map tools, Mod data (Units and buildings, From another mod,
+  Interface, Files), Run, History (Saves, Undo steps:
+  panels.UndoStepsPanel). The old self.tabs is gone. The Province dock
+  stays on the right. MapCanvas.sizeHint (900x700) plus resizeDocks stop
+  the side panels taking the map's room.
+- Paint panel: sections Layers / Heights / Copy and paste (SECTIONS,
+  show_section, _section_changed and _sync_section keep the tab, the layer
+  and the tool in step; _last_layer).
+- tests/test_systems.py (8). 216 tests; the same 3 scipy errors.
+- Screenshots offscreen need QT_QPA_FONTDIR=C:/Windows/Fonts, otherwise the
+  text draws as boxes.
+
+## 2.0.0-stage16 (2026-11-29, Claude)
+
+- Ian: make the Studio DLVA's signed-height (map_heights.hgt) editor, keep
+  TGA-only mods working. formats/hgt.py (decode/encode/read/write, strict:
+  header, dims vs (2W+1)x(2H+1), length, finite). MapDoc.signed
+  (SignedHeights: samples south-west order, digest), signed_mode /
+  signed_usable / signed_view (north-up view) / signed_tiles / signed_at /
+  signed_index, put_signed + SignedEdit (bit-exact undo/redo, unsaved()).
+  put/put_layer on "heights" raise SIGNED_REFUSAL in signed mode (also when
+  the HGT is unreadable: no fallback).
+- paint.signed_safe (sample > 0; all incident tiles land on the TGA water
+  table, no marker, no features pixel), signed_heights (the six ops in game
+  units, floor 1.0 / max_land_height), set_signed_samples (all or nothing),
+  signed_height_at. edit/candidate.py reads the CANDIDATE.json HGT section
+  and refuses stale old values. Paste skips heights in signed mode.
+- UI: paint panel signed rows (QDoubleSpinBox), water/land tools and
+  land_under off; window disables legacy height generators and resize;
+  hover readout signed; render.signed_colours + canvas badge; fixes
+  heights_black/crossings off.
+- save: HGT FileChange, rwm delete, guard kept, undo_plan treats .hgt as a
+  map file, apply_checked + check_signed_provider (recorded as
+  signed_check in save.json; window shows a failure). run.py
+  --signed-check / --signed-candidate.
+- tests/test_signed_heights.py, test_signed_window.py, dlva_fixture.py
+  (real fixture on a temp copy of the installed map files; skipped when
+  absent): 78 edits -> 30ff3d29..., undo -> 69c3427e..., TGA and ground
+  unchanged. 208 tests; the 3 scipy errors are older.
+- Not done: signed versions of make sea / make land / the height
+  generators / resize; the water table still comes from the TGA (the brushes
+  require both to agree that a point is land). Native check is Benni's
+  (work/m2ex-studio-signed-heights-20261129/NATIVE-CHECKLIST.md).
+
+## 2.0.0-stage15 (2026-11-23, Claude)
+
+- Ian: "work on the unintegrated features" (the assessment's sections 2-5).
+- Checks (modrules): mod.faction_names (VANILLA_FACTIONS + line shapes:
+  FactionType, relationship, faction..., XML <Faction>/Faction=/<name>/
+  faction name=; sound files fatal), mod.movies (descr_movies_tracks.xml,
+  each campaign's descr_faction_movies.xml; skipped when neither packs nor
+  game data can be seen), mod.projectiles, character types in
+  mod.duplicate (ModData.FILES["characters"]), classification in
+  mod.building_values. DLVA's current prebattle file no longer names milan
+  (Ian changed it 21 Nov); banners name "Normans" (warn).
+- Factions: the strat part is run on a copy (campaign_part(doc, spec, sf))
+  and written in the same plan; refused while the strat has unsaved
+  changes; the dialog asks to save first and reviews with reopen=True.
+  Result.campaign is now always None. New: _sounds_db, _movies,
+  _menu_pictures, symbol copy, _titles (leader_title/heir_title), _from_zero
+  (template ""), edit tab AI/ai_label/denari via CampaignSettings, "From
+  another mod" tab calling window.import_faction.
+- gamelog: grouping by file/sprite/quoted name (_key), examples per problem,
+  HARMLESS list, more HINTS (from Ian's log). RunDialog polls the log every
+  3 s while the game runs, a harmless toggle, FileView at the line.
+- repair.widen_spot before the depth-0 fallback; generate.climates_by_latitude
+  + LatitudeDialog (Generate > Climates by latitude).
+- Removed vocab.height_is_water, terrain.sample_point (unused). Not done:
+  mounted-engine class/variant checks (descr_mounted_engine is RTW/EOP, DLVA
+  has none). tests/conftest.py closes Qt widgets at session end: the exit
+  segfault is gone (4 runs of 4).
+- 174 tests.
+
+## 2.0.0-stage14 (2026-11-23, Claude)
+
+- FynnTW/ModdingTool (github, AGPL-3.0; read for which checks it makes, no
+  code taken): its value lists (weapon/tech/damage/sound types, voices,
+  armour sounds, formations, attack attributes, discipline, training) and
+  soldier/extras/animal ranges -> dataschema.unit_value_problems, used by the
+  unit editor and rule mod.unit_values (also empty unit names). New rules
+  mod.building_values (material, settlement_min), mod.unused (battle models
+  and mounts nothing names; notes). mod.duplicate also covers mounts,
+  engines, traits, ancillaries. Its 500-unit limit is left out: DLVA has 504
+  units and runs on M2EX. DLVA and Americas give no unit value findings
+  (one false positive, a second formation "square", fixed by allowing it).
+- MapBuilder (Ian's tools/MapBuilder v0.5.10.20, free use): edit/repair.py
+  (settlements, ports, unknown ground/feature colours, specks) as fixes
+  settlement_place, port_extra, ground_nearest, feature_none, speck_join,
+  linked from the marker/ground/feature findings. generate.land_mask
+  (colour/auto Otsu/border/brightness/mask, invert, cleanup, min island) in
+  heights_from_picture and NewMapSpec; scale_land_heights;
+  rivers_from_heights (priority flood, D4 drainage, tree built from mouths
+  with the no-touch rule; min_drain default land/1000). Generate menu:
+  Scale land heights, Rivers from the heights. New map: rivers option and
+  land detection. Not brought over: its own region growing and erosion
+  generator (the Studio has its own), CSV project files and deployment
+  backups (the Studio's save history covers those).
+- DLVA: the port fix clears the two double ports; no settlement, ground,
+  feature or speck repairs needed.
+- 167 tests.
+
+## 2.0.0-stage13 (2026-11-23, Claude)
+
+- Ian chose four: faction editor, launch and watch, FynnTW tool's checks,
+  MapBuilder features. This stage does the first two.
+- edit/factions.py: `plan_new_faction(doc, NewFaction)` -> Result(plan,
+  notes, warnings, campaign); `campaign_part` adds the strat side (roster,
+  section with the template's ai_label, capital via set_owner, leader/heir
+  at the capital marker with the template leader's bodyguard, diplomacy
+  copy). `plan_edit_faction`, `info`, `name_lists`. ModelDb.replace_many
+  (one reparse). Triggers copied only when every FactionType test names the
+  template (no `not`). ui/factions.py FactionsDialog (Mod > Factions).
+- edit/gamelog.py: log parse (multi-line messages, `at` stacks), summarize
+  (assertions merged into the error they repeat, numbers ignored in
+  repeats), HINTS, read_crash/crash_summary with CRASH_PLACES, setup()
+  (exe, cfg by name or [features] mod, [log] to), launch, newest_report,
+  mod_file (case-insensitive). ui/gamerun.py RunDialog (F9).
+- newmod launcher .bat now `@mods\<name>\<name>.cfg` (M2EX docs: plain
+  --features.mod skips the .cfg).
+- Ian's own log (13 Nov, DLVA): data/export_descr_sounds_prebattle.txt line
+  156 names `milan` -> the whole sound database fails ("continuing without
+  sound"); double port (world_map.cpp 8851); campaign script names hre,
+  milan, byzantium, moors, turks (975 times each); missing fmv logos.bik and
+  intro movies; four sub_faction lines for non-slave characters. Crash
+  reports of 2 Nov are from DLVA_R9_RuntimeTest (SETTLEMENT::first_round_init
+  and AI_GLOBAL_PRODUCTION at campaign start).
+- 157 tests.
+
+## 2.0.0-stage12 (2026-11-23, Claude)
+
+- First run on Windows (Ian's screen recording, stage11): launches, opens
+  DLVA, Check map 3.1 s (16 fatal / 387 warn / 256 note), Fix problems
+  (river crossing) works, Campaign tab works.
+- Wrong lesson corrected: DLVA's last descr_regions record "Wasteland /
+  wasteland / 122 201 141" is M2EX's short wasteland form (docs-site
+  modders/wasteland_regions.md), not truncated. `Region.wasteland`; parser
+  reads the short form; region.record, marker.no_settlement,
+  region.settlement_twice and loc.missing skip wastelands. DLVA has 7.
+- UI: paint colour list no horizontal scroll (ElideMiddle, tooltip);
+  province panel combos blank with nothing picked; campaign: brigand/pirate/
+  fort spin boxes -1 = "not set" (not written), RTW flags hidden unless used
+  or "Show Rome: Total War's campaign switches" ticked; roster column fits;
+  diplomacy standing "not set".
+- 149 tests.
+
+## 2.0.0-stage11 (2026-11-23, Claude)
+
+- Ian: screen placement "can be done in the legacy campaign editor
+  (RTW-M2TW Campaign editor)" - tools/LegacyCampaignEditor, which is RMCE
+  (github Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor, PolyForm
+  Perimeter; personal non-competing use allowed). Its module hudlayout
+  (read from the PyInstaller exe's bytecode with Python 3.12) composes the
+  campaign HUD with the engine's places (from the M2EX engine source):
+  1024 x 768 layout stretched to the screen; panels side by side by sprite
+  width; HUD top = 768 - STRAT_HUD_LEFT height (587 default), radar/cards/
+  buttons offset by that; buttons at fixed boxes, sprites stretched. Its
+  "place and size" is the sprite's box on its sheet, as ours.
+- New `edit/hudlayout.py` (own code, the facts) + "Campaign HUD" tab
+  (HudView hover/click, replace/recolour/on-sheet, left-panel height,
+  screen stretch, PNG). Tabs now: Pictures, Interface sprites, Campaign HUD,
+  Faction looks, Text, On screen.
+- Not done: RMCE's Rome HUD (tabs sized by text); battle HUD; dragging a
+  screenshot over the HUD to compare.
+- 147 tests.
+
+## 2.0.0-stage10 (2026-11-23, Claude)
+
+- Ian asked for UI changes to the mod (chose all four: pictures, sprite
+  sheets, UI text, faction looks) and "the location of UI assets on the
+  screen".
+- Screen positions: M2TW's are engine-fixed; M2EX's docs (descr_toggles_ex,
+  scripting) show no layout file - only the UI section (classic/hd default,
+  enabled) and script commands (disable_ui/enable_ui/hide_ui/ui_flash_start
+  on the campaign element ids). So "On screen" = disable_ui block in
+  campaign_script.txt + M2EX interface style. `m2studio/data/
+  ui_elements_strat.txt` is M2EX's copy of the game's campaign element list.
+- New: `edit/uiassets.py` (categories, pictures listing, load/fit/encode TGA,
+  recolour, plans replace/copy_in/revert/recolour), `edit/sprites.py`
+  (sd.xml parse, set_rect line edit, page_path ui/<culture>/interface then
+  ui/, crop, paint/recolour on one or every culture's page),
+  `edit/factionlook.py`, `edit/uitext.py` (text files incl. packed
+  strings.bin), `edit/uiscreen.py`, `ui/uitools.py` (InterfaceDialog) +
+  Mod > Interface.
+- DDS pictures: read and shown, but not written (Pillow here can't save
+  DDS); replacing one says so.
+- ROCSS: strategy 366 sprites/10 pages, shared 394/7, battle 161/6; DLVA has
+  no sd.xml of its own (uses the game's).
+- 146 tests.
+
+## 2.0.0-stage9 (2026-11-23, Claude)
+
+- "When clicking on a selection, it should show what that selection is":
+  `edit/describe.py` (Description: title, lines, picture) for units, models,
+  looks, buildings, levels, ancillaries/traits, pictures; `level_title`
+  falls back to the per-culture key when the plain one is a placeholder.
+- `ui/create.py`: DetailsPane (picture + text; small pictures enlarged up to
+  3x; `.texture` decoded from the DDS inside), wired to every list in the
+  Create window (copied unit/building/ancillary/trait, model, look, card,
+  info picture, building picture, recruit level, target faction/culture/
+  religion). `ui/dataedit.py`: the same pane in the editors (the entry, a
+  line's referenced model/trait/ancillary/picture, recruit rows, levels).
+- `DataSession` strings: trailing `¬` comment lines no longer count as part
+  of an entry's text.
+- Checked with real DLVA pictures (cards, a building picture, an ancillary).
+  Noted: DLVA's ui/units now has folders for kyiv, lithuania etc. - the card
+  folder renames from the audit look done.
+- 136 tests.
+
+## 2.0.0-stage8 (2026-11-21, Claude)
+
+- `edit/create.py`: Target (everyone/factions/cultures/religions) and
+  `resolve()` -> (owners, factions, cultures) - religions become their
+  factions (from descr_sm_factions); Assets (unit cards, info pictures,
+  ancillary pictures, building pictures, models, texture sets - mod, game
+  data and packs); `plan_unit`, `plan_building`, `plan_character`
+  (ancillaries/traits) returning one SavePlan via DataSessions.
+- Looks: `ModelDb.replace()` rewrites one entry in place; a unit's look adds
+  texture (and attachment) sets for the target factions to its model.
+- Building pictures: `ui/<culture>/buildings/#<culture>_<level>.tga` and
+  `..._constructed.tga` (confirmed in DLVA's ui); ancillary pictures flat in
+  `ui/ancillaries/`.
+- `ModData.read_any`, `list_files`, `faction_info`.
+- `ui/create.py` (CreateDialog, TargetPicker, AssetPicker with previews via
+  Pillow) + Mod > Create.
+- On DLVA (in the sandbox, no ui folder): a religion-orthodox unit variant
+  (10 factions), a northern_european barracks variant (7 levels), an
+  orthodox ancillary with 10 triggers planned in under 0.5 s.
+- Unverified in game: `FactionType` as a trigger condition for giving
+  ancillaries/traits (DLVA's own triggers use it); new building types and
+  the engine's building limit (DLVA already has 120).
+- 135 tests.
+
+## 2.0.0-stage7 (2026-11-21, Claude)
+
+- Data editors: `edit/dataedit.py` (DataSession: entries as blocks, line
+  edits that keep spacing/comments, whole-entry text, new/duplicate/rename/
+  delete, text-table get/set, undo/redo snapshots, uses search, building
+  levels and recruit pools) + `edit/dataschema.py` (fields with value
+  labels/counts/numeric positions learnt from DLVA and Americas, templates,
+  string keys, per-entry checks) + `ui/dataedit.py` (DataEditor window) +
+  Mod > Edit units/buildings/traits/ancillaries. `review_plan` gained
+  `on_done`, and every save now drops `doc._moddata` so checks re-read.
+  Editors are modeless; opening another mod closes them (each asks first).
+- DMB: descr_model_battle.txt is RTW's file. "Text<->binary model moves"
+  were dropped as not a real need. Instead the modeldb is preferred
+  everywhere (`ModData.has_modeldb`, `text_models`, `model_names`),
+  `mod.models` checks modeldb skeletons and texture factions, new note rule
+  `mod.dmb`.
+- Packs: `ModPacks` (a mod's own packs/*.pack, names `mods/<mod>/data/...`)
+  and `PackChain`; `GamePacks.for_mod` returns own-then-game.
+  `ModData.own_packs`, `ModData.source(rel)` (loose or own packs; Path or
+  bytes). Import copies from the source's packs and skips files the game
+  has. Tried on the real Americas: modeldb 722, EDU 459, own packs read.
+- Mod > Missing files report (`modrules.missing_files_report`).
+- Overpass: `osm.MIRRORS` tried in turn. Elevation download verified for
+  real; Overpass unreachable from the sandbox (proxy), still untried.
+- DLVA findings from the editors (for the mod, not the tool): FastAgent4
+  lacks {Swift4_desc}/{Swift4_effects_desc}; Tlaxcalan Mercenaries etc. use
+  accent Native (not in descr_sounds_accents); Norse Swordsmen and
+  Norse Swordsmen_2 share a dictionary; odd stat values "1 :level 7"
+  (Hasham), "1.5  6" (Aspatak Sergeants), "1.5 :level 4" (Svenner);
+  103 modeldb models with textures for normans/timu/turkey/knights_templar.
+- 127 tests.
+- Next: run on Windows; maybe batch edits across many units (e.g. scale
+  costs), and editors for descr_sm_factions / descr_mercenaries.
+
+## 2.0.0-stage6 (2026-11-21, Claude)
+
+- `formats/pack.py`: own reader for the game's packs (header, record
+  offsets, block sizes, records `offset first_block size packed name`; 64 KiB
+  LZO1X blocks, raw when packed == size) with its own LZO1X decoder.
+  `GamePacks(game_root)` / `.for_mod(data_dir)`: `has`, `where`, `read`
+  (tries `data/` + rel). Read all 48 files of the real localized.pack and a
+  300-file sample of data_4.pack (5,870 entries).
+- `formats/stringsbin.py`: vanilla's compiled `.txt.strings.bin` -> the
+  UTF-16 `{tag}value` text a mod keeps.
+- `ModData.packs`, `ModData.where(rel)` -> "mod" / "game" / "pack" / None
+  (case-insensitive, cached listings, `x.tga.dds` accepted).
+- `mod.unit_cards` now counts a picture found in the faction folder, the
+  mercs/merc fallback, an EOP `card_pic_dir`/`info_pic_dir` pin, the game's
+  data or its packs. New rule `mod.files`: files named by the models (modeldb
+  or DMB), descr_model_strat, descr_banners_new.xml and descr_sm_factions
+  symbols/logos that exist nowhere; a note instead when the packs can't be
+  read. On DLVA in the sandbox only data_4 and localized were present, so
+  its counts here (4,743 of 6,507 model files; all 64 symbols) are NOT
+  meaningful - run it on the PC with all five packs.
+- New mod folder: "Fill files from the base game" (default on): source mod,
+  else game loose data, else packs (strings.bin converted), else placeholder.
+- Import: a model whose name is already here is compared (meshes,
+  skeletons, scale, shared factions' textures); a different one comes in as
+  `<name>_<srcmod>` and the copied EDU soldier/officer/armour_ug_models and
+  descr_mount `model` lines are rewritten. DLVA vs ROCSS: 359 shared names,
+  76 the same, 283 different (131 skeletons, 106 meshes, 46 textures).
+  Unit and mount blocks are now appended after the models are settled.
+- Sprite pages: `<stem>_000.texture` style pages are copied with the .spr.
+- Fixture mod now has the two textures its models name. 115 tests.
+- Next: run `mod.files` and Unit card folders on the real DLVA on Windows
+  with all packs; text<->binary model moves; maybe let mod.files list every
+  missing file to a report file.
+
+## 2.0.0-stage5 (2026-11-21, Claude)
+
+- `formats/modeldb.py`: own reader for binary battle_models.modeldb (length-
+  prefixed token stream; blank entry or padded first entry; attachment sprite
+  `0`). Keeps each entry's text span; `append()` adds entries verbatim and
+  rewrites only the count; `serialize()` for renamed/filtered/padded entries.
+  Parses DLVA (996, no blank) and ROCSS (1,496 + blank) to EOF, byte-identical,
+  and every entry re-serializes to the same fields.
+- Unit import between binary modeldbs (texture sets for factions not here
+  dropped with their files), mounts (descr_mount block + mount model), sprite
+  pages beside .spr files. Tested ROCSS "French Feudal Knights" into a DLVA
+  copy: 2 models appended, 16 model files + card + info picture, Check map
+  clean for the unit. Text<->binary model moves still not done.
+- `game/cards.py` + rule `mod.unit_cards` + Mod > Unit card folders (copy
+  pictures into faction-named folders from a chosen/suggested folder,
+  optionally filling from mercs/any). ROCSS showed the convention: 74/74
+  factions have a folder named exactly after them.
+- File > New mod folder (`edit/newmod.py`, `ui/newmod.py`): folder layout +
+  grouped standard files (placeholders or copied from a named mod), blank
+  starter map, .bat/.cfg launcher. SavePlan gained `mkdir`/`rmdir`
+  (undo removes made folders deepest first, only if empty). Ownership `all`
+  is now accepted (ROCSS uses it).
+- 108 tests.
+- Next: run Unit card folders on the real DLVA on Windows (the sandbox only
+  had a partial listing of its ui folder); text<->binary model moves; read
+  the game's packs index so missing-file checks can tell vanilla files from
+  truly missing ones.
+
+## 2.0.0-stage4 (2026-11-21, Claude)
+
+- Everything left on the stage-3 "not yet" list is now built in.
+- Whole-mod checks (`game/moddata.py`, `check/modrules.py`) and import of
+  units / factions from another mod (`edit/modimport.py`, `ui/importer.py`):
+  the CampaignCompiler / Complete Kingdoms jobs, as reviewable SavePlans.
+- Characters tab (`ui/characters.py`, strat CharacterSpec / add / replace /
+  remove character, add / remove faction).
+- Mercenary, event and terrain-texture rules (`game/mercs.py`,
+  `check/camprules.py`).
+- OpenStreetMap (`edit/osm.py`): Overpass query with cache and a pluggable
+  asker; rivers walked to the engine's rules; cliffs, volcanoes, forests,
+  wetlands. Rotated boxes (`Box.rotation`, turn in lon / Mercator-degree
+  space about the centre).
+- New map and campaign (`edit/newmap.py`, `ui/newmap.py`): builds on a
+  throwaway staging mod so the existing generators run unchanged; warped
+  Voronoi provinces kept in one piece; writes a campaign with its **own map
+  folder**. MapDoc now has `map_dir` / `own_map`; `ModFolder.map_dir`,
+  `map_file` (per-file fallback to base, as the engine does) and `sharing`;
+  save, resize, bundle, box and history's map.rwm rule follow the map folder.
+- Speed: `MapDoc.put_layer` for generators; `_absorb` takes a box; RLE
+  encoder without sorts (byte-identical, proven on random and real layers);
+  `tga.encode_many` two at a time; crossing rule gathers windows instead of
+  summed-area tables of the whole map.
+- Access to the game's mods folder was declined in this session, so stage 4
+  was tested on synthetic mod data (tests/fixtures.py) plus the earlier
+  sample and big maps. Overpass and elevation downloads untested (no
+  internet in the sandbox).
+- Run against the real DLVA (staged read-only from the Steam mods folder).
+  Its system.log confirmed Check map's two double ports and six unknown
+  trigger factions. Fixed: modeldb names with apostrophes, NamesFile.get
+  rebuilding the whole table per call (Check map 25 s -> 2.6 s on DLVA), a
+  truncated last region record read as a province, per-province flood for
+  triumph/farming (now batched; farming > 7 a note), region.no_pixels now a
+  warning (M2EX counted 1,619 regions from the map and loaded). New:
+  region.settlement_twice, mod.trigger_factions, game data fallback
+  (ModData.find), data/text <-> data/text/english twin writes on save and
+  import (TextDoc.version for caches).
+- 98 tests.
+- Next: on Windows - open DLVA, run Check map (whole-mod rules on real data
+  will be the real test), try a new island campaign in game, try OSM rivers
+  on a real box.
+
+## 2.0.0-stage3 (2026-11-21, Claude)
+
+- Map menu (`edit/mapops.py`): delete province across every campaign
+  (other campaigns' strat/lookup loaded on demand as `strat@<c>` texts so
+  they undo and save normally); resize as a SavePlan (pads with the map's
+  sea, crops, shifts every strat coordinate, refuses cut-offs); bundle zip.
+- Unsaved-change tracking now follows the undo history (undo back to the
+  saved point = saved), instead of per-layer dirty flags.
+- Objects (`edit/objects.py`, `ui/objects.py`): add/move/delete with
+  map-click modes; scatter with spacing, settlement clearance, province
+  scope and seed (numpy permutation).
+- Campaign tab (`game/strat.py` CampaignSettings, `ui/campaign.py`).
+- Real world (`edit/realworld.py`): Mercator box like the old tools, read
+  of Mylae's bbox_coords.txt, Terrarium heights (http with cache), Koppen
+  from GeoTIFF via Pillow tags 33550/33922. Download untested (sandbox has
+  no internet) - first thing to try on Windows.
+- Fixed: border overlay drew marker neighbours as borders.
+- 67 tests.
+- Next: try on Windows with DLVA; then new map/campaign, OSM features,
+  faction/character editing, mercenary and event checks.
+
+## 2.0.0-stage2 (2026-11-21, Claude)
+
+- Check map (`m2studio/check/rules.py`): map, record, marker, colour, river,
+  ford/crossing, height and descr_strat rules plus names; whole-grid numpy,
+  rivers by per-label bincounts (0.5 s for every river on the big map). On
+  the EUREX sample it matches 0.8.0's findings exactly (incl. its 9
+  strat.parse lines) and adds strat.object_position for forts/watchtowers.
+  Found and fixed on the way: a port whose land side is its own settlement
+  pixel now goes to that settlement's province (was an orphan).
+- Fixes (`check/fixes.py`) are document edits (one undo step each):
+  heights_black, ford_none, crossing_smooth (own cosine-falloff levelling),
+  object_position (nearest land within 256 tiles).
+- Generators (`edit/generate.py`): compute off-thread, apply as one step:
+  ground from heights (+keep, +sea by distance), climates from ground (name
+  hints), adjust heights, heights from picture (keep coast / picture decides).
+- 55 tests. Not yet run on Windows.
+- Next: stage 3 - Map menu (delete province, resize, bundle), objects
+  editing and scatter, campaign settings/diplomacy, real-world tools and
+  Koppen (needs a GeoTIFF reader of our own), new map. Mercenary/event checks.
+
+## 2.0.0-stage1 (2026-11-20, Claude)
+
+Ian asked for the tool to be rewritten from the ground up as original code:
+new engine and new window, keeping only 0.8.0's feature list and tests as the
+spec, delivered in stages with 0.8.0 kept usable until each stage matches it.
+
+- Written fresh; imports nothing from `unittransfer` or 0.8.0 `studio`. The old
+  engine was read only for file-format facts (layer table, block rule, colour
+  tables, sea rule, marker ownership and dock rules, record shapes).
+- New where the old approach was not reused: a TGA writer that reproduces the
+  game's run-length packets exactly (incl. its "129 = repeat 128 + raw 1"
+  habit); a line-preserving text model; connected areas by run labelling with
+  sorted-search overlap and pointer-jumping (replacing row/column sweeps);
+  one undo model for pixels and text (a new province or recolour is written
+  to the files at once and undone as one step, so there is no "pending"
+  state); history stored inside the mod (`.m2ex-studio/history`), undo of a
+  save is itself a save.
+- Delivered to `tools\M2EX-Studio`; 0.8.0 in `tools\M2EX-Mod-Studio` untouched.
+  The launcher borrows 0.8.0's `vendor` Qt.
+- Checks: 39 tests on Linux; benchmark in `validation/`. Not run on Windows.
+
+### Next
+1. Run on Windows: `run.py --check` on DLVA, then the window; watch first-open
+   time on the 3400 x 1540 map and stroke feel.
+2. Stage 2: validator (map checks with jump-to), then generators.
+3. Stage 3: Map menu (delete province, resize, bundle), objects editing and
+   scatter, campaign settings/diplomacy, Koppen, real-world tools.

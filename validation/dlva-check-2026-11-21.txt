@@ -1,0 +1,20 @@
+Check map on Deus_Lo_Vult_Ascendance_Beta_1180 (read-only copy), 2026-11-21
+3400 x 1540, 1,812 province records, 93 factions; open 1.2 s, check 2.6 s
+
+fatal  marker.extra          2   Tartu_Province, Baqubah_Province: two port pixels each (game log: "we already have a port position in this region" x2)
+fatal  marker.no_settlement  4   DLVA8_Arctic_Icefields_Region, Central Sahara, Eastern/Arid Highland Wasteland
+fatal  marker.orphan         5   port pixels touching no province (2365,693 1188,825 1263,875 959,877 1039,988)
+fatal  mod.units             7   accent Native not in descr_sounds_accents.txt (Tlaxcalan/Native/Innu units)
+fatal  region.record         1   descr_regions.txt line 19882: record "Wasteland" cut short (name, settlement, colour only)
+fatal  region.undeclared     1   122 201 141 (that Wasteland) covers 11,276 land tiles with no full record
+warn   mod.trigger_factions  6   export_descr_ancillaries.txt tests hre, byzantium, turks, moors, milan, egypt (game log: 5,850 resolveFaction errors)
+warn   region.no_pixels    195   records with no tiles and no settlement (M2EX skips them)
+warn   region.record         2   481 provinces triumph 0; Sirjan_Province triumph 6
+warn   region.settlement_twice 1 "wasteland" used by 6 provinces
+warn   river.isolated      133
+warn   river.diagonal       50
+warn   feature.crossing_uneven 1 2782,1237
+note   region.record         1   167 provinces with farming level above 7 (up to 14)
+note   strat.region_unowned 199
+note   loc.missing           1   wasteland not in the lookup file
+note   layer.colour_cap      1   1,621 colours (fine on M2EX)

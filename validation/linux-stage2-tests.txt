@@ -1,0 +1,60 @@
+test_black_heights_and_fix (test_check.Check.test_black_heights_and_fix) ... ok
+test_clean_map_has_no_faults (test_check.Check.test_clean_map_has_no_faults) ... ok
+test_colours_and_records (test_check.Check.test_colours_and_records) ... ok
+test_ford_in_sea_and_fix (test_check.Check.test_ford_in_sea_and_fix) ... ok
+test_lint (test_check.Check.test_lint) ... ok
+test_markers (test_check.Check.test_markers) ... ok
+test_objects_and_fix (test_check.Check.test_objects_and_fix) ... ok
+test_rivers (test_check.Check.test_rivers) ... ok
+test_strat_rules (test_check.Check.test_strat_rules) ... ok
+test_uneven_crossing_and_fix (test_check.Check.test_uneven_crossing_and_fix) ... ok
+test_labels_match_a_flood_fill (test_engine.Connect.test_labels_match_a_flood_fill) ... ok
+test_touching_edge (test_engine.Connect.test_touching_edge) ... ok
+test_accepts_the_data_folder (test_engine.Document.test_accepts_the_data_folder) ... ok
+test_failed_step_leaves_no_trace (test_engine.Document.test_failed_step_leaves_no_trace) ... ok
+test_listeners_hear_one_change_per_step (test_engine.Document.test_listeners_hear_one_change_per_step) ... ok
+test_open (test_engine.Document.test_open) ... ok
+test_game_files_come_back_byte_for_byte (test_engine.Formats.test_game_files_come_back_byte_for_byte) ... ok
+test_terrain_edit (test_engine.Formats.test_terrain_edit) ... ok
+test_text_edits_keep_line_ends (test_engine.Formats.test_text_edits_keep_line_ends) ... ok
+test_tga_round_trips_every_layout (test_engine.Formats.test_tga_round_trips_every_layout) ... ok
+test_tile_blocks_cover_every_pixel_once (test_engine.Formats.test_tile_blocks_cover_every_pixel_once) ... ok
+test_closed_layers_refuse_meaningless_colours (test_engine.Painting.test_closed_layers_refuse_meaningless_colours) ... ok
+test_copy_and_paste (test_engine.Painting.test_copy_and_paste) ... ok
+test_enclosure_fills_only_what_the_stroke_closes (test_engine.Painting.test_enclosure_fills_only_what_the_stroke_closes) ... ok
+test_heights_change_land_only (test_engine.Painting.test_heights_change_land_only) ... ok
+test_marker_rules (test_engine.Painting.test_marker_rules) ... ok
+test_markers_are_never_painted_over (test_engine.Painting.test_markers_are_never_painted_over) ... ok
+test_new_province_and_recolour (test_engine.Painting.test_new_province_and_recolour) ... ok
+test_over_empty_and_same (test_engine.Painting.test_over_empty_and_same) ... ok
+test_province_colour_by_name_and_undo (test_engine.Painting.test_province_colour_by_name_and_undo) ... ok
+test_warnings (test_engine.Painting.test_warnings) ... ok
+test_water_and_land (test_engine.Painting.test_water_and_land) ... ok
+test_regions_read_and_edit (test_engine.RegionsAndStrat.test_regions_read_and_edit) ... ok
+test_sample_counts (test_engine.RegionsAndStrat.test_sample_counts) ... ok
+test_strat_index_and_edits (test_engine.RegionsAndStrat.test_strat_index_and_edits) ... ok
+test_open_paint_and_plan (test_engine.SampleMod.test_open_paint_and_plan) ... ok
+test_conflict_reported (test_engine.Saving.test_conflict_reported) ... ok
+test_only_painted_layers_are_written (test_engine.Saving.test_only_painted_layers_are_written) ... ok
+test_paint_then_undo_saves_nothing (test_engine.Saving.test_paint_then_undo_saves_nothing) ... ok
+test_save_reopen_and_undo (test_engine.Saving.test_save_reopen_and_undo) ... ok
+test_adjust_keeps_the_coast (test_generate.Generate.test_adjust_keeps_the_coast) ... ok
+test_climates (test_generate.Generate.test_climates) ... ok
+test_ground_from_heights (test_generate.Generate.test_ground_from_heights) ... ok
+test_keep_forests (test_generate.Generate.test_keep_forests) ... ok
+test_picture (test_generate.Generate.test_picture) ... ok
+test_undo_all (test_generate.Generate.test_undo_all) ... ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+ok
+
+----------------------------------------------------------------------
+Ran 55 tests in 1.574s
+
+OK

@@ -1,0 +1,8 @@
+{
+ "sample delete province": 0.04,
+ "sample plan resize +4 +4": 0.36,
+ "sample scatter 200": 0.12,
+ "big delete province": 0.18,
+ "big plan resize +4 +4": 7.21,
+ "big scatter 200": 0.53
+}
