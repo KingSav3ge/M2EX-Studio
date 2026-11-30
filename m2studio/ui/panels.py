@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QHeaderView, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton,
@@ -32,6 +32,7 @@ class ProvincesPanel(QWidget):
         self.list = QListWidget()
         self.list.itemActivated.connect(self._pick)
         self.list.itemClicked.connect(self._pick)
+        self.list.currentItemChanged.connect(lambda item, _old: self._pick(item))
         lay.addWidget(self.list, 1)
         self.count = QLabel("")
         lay.addWidget(self.count)
@@ -42,6 +43,10 @@ class ProvincesPanel(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
+        with QSignalBlocker(self.list):
+            self._refresh()
+
+    def _refresh(self) -> None:
         self.list.clear()
         if not self.doc:
             self.count.setText("")
@@ -69,14 +74,21 @@ class ProvincesPanel(QWidget):
         for i in range(self.list.count()):
             it = self.list.item(i)
             if it.data(Qt.UserRole) == name:
+                if it.isHidden():
+                    self.find.clear()
                 self.list.blockSignals(True)
                 self.list.setCurrentItem(it)
                 self.list.scrollToItem(it)
                 self.list.blockSignals(False)
                 return
+        self.list.blockSignals(True)
+        self.list.clearSelection()
+        self.list.setCurrentRow(-1)
+        self.list.blockSignals(False)
 
     def _pick(self, it: QListWidgetItem) -> None:
-        self.chosen.emit(it.data(Qt.UserRole))
+        if it is not None:
+            self.chosen.emit(it.data(Qt.UserRole))
 
 
 class ProblemsPanel(QWidget):

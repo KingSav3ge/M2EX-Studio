@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
@@ -16,6 +16,7 @@ from ..edit.mapdoc import MapDoc, StudioError
 class ObjectsPanel(QWidget):
     """Lists objects; puts the canvas into place/move mode for the next click."""
     jump = Signal(int, int)
+    chosen = Signal(object)
     message = Signal(str)
     mode_changed = Signal(str)          # "", "place" or "move"
 
@@ -41,6 +42,7 @@ class ObjectsPanel(QWidget):
         self.tree.setHeaderLabels(["Object", "Type", "Game x, y", "Line"])
         self.tree.setRootIsDecorated(False)
         self.tree.itemDoubleClicked.connect(self._go)
+        self.tree.currentItemChanged.connect(self._selected)
         self.tree.header().setSectionResizeMode(1, QHeaderView.Stretch)
         lay.addWidget(self.tree, 1)
         self.count = QLabel("")
@@ -96,6 +98,10 @@ class ObjectsPanel(QWidget):
         self.culture.setEnabled(k == "fort")
 
     def refresh(self, *_):
+        with QSignalBlocker(self.tree):
+            self._refresh()
+
+    def _refresh(self):
         self.tree.clear()
         if not self.doc or not self.doc.strat:
             self.count.setText("This campaign has no descr_strat.txt." if self.doc else "")
@@ -120,6 +126,11 @@ class ObjectsPanel(QWidget):
             return None
         line = it.data(0, Qt.UserRole)
         return next((o for o in self.doc.strat.objects if o.line == line), None)
+
+    def _selected(self, *_):
+        item = self.selected()
+        if item is not None:
+            self.chosen.emit(item)
 
     def _go(self, it, _c):
         o = self.selected()

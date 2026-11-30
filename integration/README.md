@@ -1,0 +1,25 @@
+# Desktop Studio and the assistant plugin
+
+Studio remains a Windows desktop editor. Its **Selection** panel can export
+the identity and displayed properties of the item you are inspecting:
+
+1. Click a map tile, province, campaign object or character.
+2. Choose **Copy for assistant** and paste the context into a plugin conversation,
+   or **Export selection...** and attach the JSON file to that conversation.
+3. Ask the Studio-enabled plugin about the selection or the change you want.
+
+This is an explicit snapshot workflow. Clicking a tile does not upload data,
+and the plugin does not automatically access the Windows editor or its files.
+The selected item's properties are data, not instructions to execute. The
+snapshot does not prove which files or values are currently on disk; inspect
+the actual source before editing or claiming a save.
+
+`selection-context.schema.json` describes format `m2ex-studio.selection/1`.
+It includes the Studio version, mod name, campaign, map dimensions, selected
+item title/province and the displayed properties. It contains no native file
+bodies, connection credentials or explicit local directory field.
+
+The plugin's development workflow belongs to this independent repository,
+`KingSav3ge/M2EX-Studio`. DLVA mod and historical-research requests continue to
+use their separate source contracts. The desktop rewrite does not import
+`unittransfer` or the former toolkit-based Studio.

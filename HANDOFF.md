@@ -1,5 +1,37 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage18 (2026-11-29, Codex)
+
+- Request: clicking a selection should show what it is. Retain the independent
+  Windows desktop editor and integrate the existing assistant plugin.
+- Baseline: c5da3ac70f87b3fff9c70ae619920e280b2c53b7 (stage 17).
+  Source proposal: `codex/selection-inspection`; it is not an installed update.
+- New `edit/inspection.py` describes tiles, provinces, objects and characters
+  without editing them. Settlement/port pixels resolve via marker ownership;
+  signed heights come from HGT with no TGA fallback on an unreadable HGT.
+- New `ui/inspection.py` shows a persistent Selection summary above the
+  province editor. Map/list/keyboard selections reveal the dock and scroll
+  to the details; sea clears the old province highlight. View changes and
+  undo refresh values. Campaign lists block selection signals while rebuilding.
+- Explicit **Copy for assistant / Export selection...** provides
+  `m2ex-studio.selection/1` JSON. See `integration/README.md` and its schema.
+  The existing plugin was updated separately to 1.3.0 with a Studio skill
+  and the same schema; published files were read back and compared. This is
+  user-shared context, not remote editor control. Retained Forge App binding,
+  presentation, connection, records and audience were not replaced.
+- Verification: 232 passed, 7 external-fixture tests skipped, 39 subtests;
+  baseline was 209 passed / 7 skipped. All 23 new tests pass, including real
+  Qt map/list clicks, marker ownership, read-only selection, context copy/export,
+  view/undo refresh, signed heights and stale-item clearing. Startup diagnostics,
+  compileall and diff checks pass. Snapshot validates against both schemas.
+  See `validation/selection-stage18.md`, logs and the synthetic Qt screenshot.
+- Limits: Linux Qt offscreen only; no Windows installation or native M2EX run.
+  The native DLVA raster fixture is unavailable here (LFS pointer files are
+  not native data). No large native-map performance claim is made.
+- Next: review/merge the source proposal, overlay the source ZIP on the
+  installed independent `M2EX-Studio` while preserving config/vendor/wheels,
+  then check Windows clicks and signed-height inspection on a disposable map.
+
 ## 2.0.0-stage17 (2026-11-29, Claude)
 
 - Ian: "the current U.I for the Studio [is] very clunky. Each system needs
@@ -451,3 +483,28 @@ spec, delivered in stages with 0.8.0 kept usable until each stage matches it.
 2. Stage 2: validator (map checks with jump-to), then generators.
 3. Stage 3: Map menu (delete province, resize, bundle), objects editing and
    scatter, campaign settings/diplomacy, Koppen, real-world tools.
+
+## 2026-11-29 — Codex — selection inspection (claim)
+
+Status: claimed as an isolated source proposal; no installed mod or Forge changed.
+Baseline: c5da3ac70f87b3fff9c70ae619920e280b2c53b7
+Branch: codex/selection-inspection
+Scope: m2studio/edit/inspection.py, m2studio/ui/inspection.py,
+m2studio/ui/window.py, m2studio/ui/panels.py, m2studio/ui/objects.py,
+m2studio/ui/characters.py, m2studio/__init__.py, tests/test_inspection.py,
+tests/test_selection_window.py, README.md, HANDOFF.md, validation/selection-*.
+
+Ian requested that clicking a selection show what it is in the independent
+Studio. Implement visible read-only map/layer and campaign-item details while
+preserving the province editor, painting modes and signed-height protections.
+The existing Forge replacement authorization is retained; a native Qt window
+is not itself a hosted browser/MCP implementation. No cloud replacement is
+claimed by this desktop selection change.
+
+Scope extension: Ian chose "Keep the desktop editor and integrate the plugin".
+Add an explicit selection-context JSON copy/export workflow and a corresponding
+skill in the existing Forge plugin. Application source remains in the Studio
+repository; hosted Forge records, Site audience and OAuth connection stay as
+they are. Additional paths: integration/, tests/test_inspection.py and
+tests/test_selection_window.py. The plugin update is staged separately from
+this public source repository; it does not contain local credentials or mod data.
