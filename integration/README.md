@@ -1,5 +1,22 @@
 # Desktop Studio and the assistant plugin
 
+There are two directions.
+
+**Forge to Studio (stage 19).** Work Codex does through the Forge goes into
+the Studio through the Forge inbox, `config/plugins/forge/inbox` in the
+Studio folder. Codex writes a package, `m2ex-forge.inbox/1`
+(`forge-inbox.schema.json`): work items, validation results, Forge
+changesets and a handoff. Write it as `name.tmp.json` and rename it to
+`name.json` when complete. The Studio's Forge plugin takes the records in
+and checks the changesets as the Forge does and against the mod's files on
+disk, then applies them through the Studio's undo and reviewed save. Codex
+can also run `python run.py --forge-inbox MOD` (dry run) and
+`python run.py --forge-inbox MOD --apply` itself. Every file ends in
+`inbox/done` or `inbox/refused` with a `.receipt.json`. A receipt is
+evidence of the Studio's checks and save, not of compilation or play.
+
+**Studio to assistant (stage 18).** The rest of this page.
+
 Studio remains a Windows desktop editor. Its **Selection** panel can export
 the identity and displayed properties of the item you are inspecting:
 

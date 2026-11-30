@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M2EX Studio Forge inbox package",
+  "description": "What Codex writes into the Studio's Forge inbox (config/plugins/forge/inbox) to bring Forge work into the Studio. Records are taken in; changesets are checked against the mod's files and applied through the Studio's undo and save.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "from", "created_utc"],
+  "properties": {
+    "format": {"const": "m2ex-forge.inbox/1"},
+    "from": {"type": "string", "minLength": 1, "description": "Who sent it, e.g. Codex"},
+    "created_utc": {"type": "string", "description": "ISO 8601 UTC time"},
+    "note": {"type": "string"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "area", "status", "priority", "revision"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"},
+          "area": {"type": "string", "minLength": 1},
+          "status": {"enum": ["Backlog", "In progress", "Blocked", "Done"]},
+          "priority": {"enum": ["Low", "Normal", "High", "Critical"]},
+          "revision": {"type": "integer", "minimum": 1, "description": "The hosted Forge record's revision"},
+          "title": {"type": "string"},
+          "notes": {"type": "string"},
+          "baseline": {"type": "string", "pattern": "^([0-9a-f]{40})?$"}
+        }
+      }
+    },
+    "validations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "outcome", "evidence", "baseline"],
+        "properties": {
+          "check": {"enum": ["offline validation", "editor", "map compile", "faction selection",
+                             "campaign start", "battle", "movement / end turn", "save / reload"]},
+          "outcome": {"enum": ["passed", "failed", "blocked", "not run"]},
+          "evidence": {"type": "string"},
+          "baseline": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+          "item": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "changesets": {
+      "type": "array",
+      "description": "dlva-editor-changeset/1 or dlva-map-pixel-changeset/1 objects exactly as the Forge exports them",
+      "items": {
+        "type": "object",
+        "required": ["schema"],
+        "properties": {"schema": {"enum": ["dlva-editor-changeset/1", "dlva-map-pixel-changeset/1"]}}
+      }
+    },
+    "handoff": {"type": "string", "description": "The handoff entry or summary, kept with the package"}
+  }
+}

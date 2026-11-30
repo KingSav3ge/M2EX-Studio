@@ -1,4 +1,4 @@
-# M2EX Studio 2.0.0-stage18
+# M2EX Studio 2.0.0-stage19
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
@@ -7,7 +7,10 @@ engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
 those were read only to learn the file formats and to know which features to
 build.
 
-Stage 18 adds a visible **Selection** panel: click a map tile, province,
+Stage 19 makes the DLVA Forge part of the Studio: a plugin system, the Forge as
+its first plugin, and a **Forge inbox** through which work Codex does in the
+Forge comes straight into the Studio (see *The Forge*). Stage 18 added a
+visible **Selection** panel: click a map tile, province,
 campaign object or character to identify it and see its details. Stage 4 was
 the first with everything 0.8.0 did. Stage 1 brought map files, provinces,
 the campaign file, painting, undo
@@ -764,6 +767,67 @@ The box has a **rotation** too: the map turns about the box's centre, so a
 coast that runs at an angle can lie square on the map. Positive turns
 clockwise on screen. Mylae's `bbox_coords.txt` may give one as `rotation =`.
 
+## The Forge
+
+The Forge is Ian's modding workbench: a board of work items, the faction
+registry, validation results, and bounded editors that export changesets.
+Codex works through it. From stage 19 it is also a plugin in the Studio,
+the **Forge** tab on the rail, so what Codex does there can be ported
+straight into the mod through the Studio's own checks, undo, backup and
+History.
+
+| Tab | What it is |
+|---|---|
+| **Inbox** | What Codex sends. Work items, validation results, handoffs and snapshots come in as they arrive; map and native-file changesets wait for **Apply**. The tab shows how many are waiting. |
+| **Board** | Work items: area, status, priority, revision, title, notes, baseline. **Attach selection** keeps the selected tile, province, object or character with an item. **Import snapshot...** brings in a hosted Forge snapshot (dated, read only). |
+| **Factions** | The faction registry index, searchable by name (accents ignored), region and year. **Selected owner** searches for the faction holding the selected province. |
+| **Validation** | Test results someone ran, one check at a time (offline, editor, map compile, faction selection, campaign start, battle, movement / end turn, save / reload) on an exact commit. Recording a result runs nothing. |
+| **Changesets** | Open a Forge changeset by hand, or export region pixels painted here as a Forge map changeset (up to 1,000 pixels). |
+| **Handoff** | The Claude/Codex handoff entry and summary. Work items and results made here that the hosted Forge doesn't have are listed under "For Codex to record in Forge". |
+
+### The Forge inbox
+
+Codex writes into `config/plugins/forge/inbox` (beside the settings). Each
+file is a package (`m2ex-forge.inbox/1`, described in
+`integration/forge-inbox.schema.json`) holding work items, validation
+results, changesets and a handoff, or a single Forge changeset, or a hosted
+Forge snapshot.
+
+- Records come straight in. A work item changed in the Studio and not yet in
+  the hosted Forge is kept and the clash noted, never overwritten.
+- A **native-file changeset** (`dlva-editor-changeset/1`: unit soldiers,
+  health, morale and costs; campaign dates, years per turn and treasuries)
+  is checked as the Forge checks it: the hashes, the encoding byte for byte,
+  and a replay of only the allowed fields, which must give exactly the edited
+  file. The mod's file must still be the changeset's original. **Apply**
+  writes it through the reviewed save; undo it in History.
+- A **map changeset** (`dlva-map-pixel-changeset/1`) is checked with the
+  Forge's rules: city, port, sea and unknown pixels never change, wasteland
+  regions are neither source nor target, no region loses its last pixel, and
+  the edits must re-encode to exactly the changeset's output bytes. The open
+  map's files on disk must be the changeset's originals. **Apply** makes it
+  one undo step; review and save to write it.
+- Each processed file moves to `inbox/done` or `inbox/refused` with a
+  `.receipt.json` beside it saying what happened. Nothing is deleted.
+
+Without the window, `run.py --forge-inbox MOD` checks everything in the inbox
+against MOD (a dry run), and `run.py --forge-inbox MOD --apply` saves the
+changesets through the same save, each a History entry you can undo. Run it
+with the Studio closed, or with nothing unsaved in it.
+
+## Plugins
+
+A plugin adds systems of its own to the rail and hears when a mod opens, the
+selection changes or a save is made. The **Plugins** tab lists the plugins
+found and whether each loaded; switching one off takes effect at the next
+start. Built-in plugins (the Forge) come with the Studio. One of your own is
+a folder under `plugins` beside run.py with a `plugin.json`
+(`m2ex-studio.plugin/1`: id, name, version, `"api": 1`) and a `plugin.py`
+with `register(ctx)`; `m2studio/ui/pluginhost.py` documents what `ctx`
+offers. A plugin is Python running with the Studio's own rights: only add
+ones you trust. A plugin that fails to load is listed with the reason and
+left out; the Studio still starts.
+
 ## The window: one tab per system
 
 The left side of the window has a rail with one tab for each system. A
@@ -780,6 +844,8 @@ system with parts shows them as a row of tabs of its own:
 | **Mod data** | Units and buildings, From another mod, Interface, Files |
 | **Run** | Run with M2EX and read the log |
 | **History** | Saves, Undo steps |
+| **Forge** (plugin) | Inbox, Board, Factions, Validation, Changesets, Handoff |
+| **Plugins** | The plugins found and whether each loaded |
 
 - On the Paint tab, picking a tab picks what the brush does. Heights puts
   the brush on the height layer, Copy and paste picks Select area or Paste,

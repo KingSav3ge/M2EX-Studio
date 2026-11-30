@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel,
                               QMessageBox, QPushButton, QVBoxLayout, QWidget)
 
@@ -12,6 +12,9 @@ from ..edit import inspection
 
 
 class SelectionPanel(QWidget):
+    #: the new SelectionInfo, or None when nothing is selected (plugins listen)
+    changed = Signal(object)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.doc = None
@@ -57,6 +60,7 @@ class SelectionPanel(QWidget):
                              "Click a map tile, province, object or character to inspect it.")
         self.copy_btn.setEnabled(info is not None)
         self.export_btn.setEnabled(info is not None)
+        self.changed.emit(info)
 
     def context_json(self):
         if self.doc is None or self.info is None:

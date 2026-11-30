@@ -25,7 +25,11 @@ from .painting import PaintPanel
 from .panels import HistoryPanel, InspectorPanel, ProblemsPanel, ProvincesPanel, SaveReview, UndoStepsPanel
 from .render import VIEW_LABELS, VIEWS, Renderer
 from .runner import Runner
+from .pluginhost import PluginHost, PluginsPage
 from .systems import ActionPage, SystemTabs, scrolled
+
+#: where your own plugins go: a "plugins" folder beside run.py
+USER_PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 
 
 class NewProvinceDialog(QDialog):
@@ -93,7 +97,7 @@ class NewProvinceDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings_path: Optional[Path] = None):
+    def __init__(self, settings_path: Optional[Path] = None, plugin_dir: Optional[Path] = USER_PLUGINS):
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1500, 950)
@@ -186,6 +190,14 @@ class MainWindow(QMainWindow):
 
         self._menus()
         self._build_systems()
+        # plugins add their own systems after the Studio's, then the last place is restored
+        self.plugin_host = PluginHost(self, plugin_dir)
+        self.plugin_host.load()
+        self.systems.add_system("plugins", "Plugins", PluginsPage(self.plugin_host),
+                                "The plugins the Studio found and whether each loaded")
+        self.selection.changed.connect(self.plugin_host.selection_changed)
+        self.systems.moved.connect(self._moved)
+        self.systems.show(self.settings.get("place", "paint"))
         self._update_actions()
 
     # -- the systems -----------------------------------------------------
@@ -277,8 +289,6 @@ class MainWindow(QMainWindow):
         S.add_part("history", "saves", "Saves", self.history)
         S.add_part("history", "steps", "Undo steps", self.undo_list)
 
-        S.moved.connect(self._moved)
-        S.show(self.settings.get("place", "paint"))
 
     def _moved(self, place: str) -> None:
         self.settings["place"] = place
@@ -515,6 +525,7 @@ class MainWindow(QMainWindow):
         self.campaign_combo.setCurrentIndex(max(0, self.campaign_combo.findData(doc.campaign or "(none)")))
         self.campaign_combo.blockSignals(False)
         self._remember(str(doc.mod.root))
+        self.plugin_host.doc_opened(doc)
         where = f"{doc.campaign}'s own map" if doc.own_map else "the base map"
         msg = (f"Opened {doc.mod.root.name}, {where}: {doc.width} x {doc.height} tiles, "
                f"{len(doc.provinces())} provinces")
@@ -1319,6 +1330,7 @@ class MainWindow(QMainWindow):
         failure = save.signed_failure(entry)
         if failure:
             self.show_error(failure)
+        self.plugin_host.saved(entry)
         self._update_actions()
 
     def _save_now(self) -> bool:

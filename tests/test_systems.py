@@ -22,13 +22,16 @@ from m2studio.ui.window import MainWindow  # noqa: E402
 app = QApplication.instance() or QApplication([])
 NOMOD = Qt.KeyboardModifier.NoModifier
 
-SYSTEMS = ["paint", "provinces", "campaign", "check", "generate", "maptools", "mod", "run", "history"]
+# the Studio's own systems, then the built-in Forge plugin's, then the plugin list
+SYSTEMS = ["paint", "provinces", "campaign", "check", "generate", "maptools", "mod", "run", "history",
+           "forge", "plugins"]
 PARTS = {
     "provinces": ["list", "manage"],
     "campaign": ["settings", "objects", "characters", "factions"],
     "generate": ["map", "world"],
     "mod": ["data", "import", "interface", "files"],
     "history": ["saves", "steps"],
+    "forge": ["inbox", "board", "factions", "validation", "changesets", "handoff"],
 }
 
 

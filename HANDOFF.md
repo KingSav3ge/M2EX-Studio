@@ -1,5 +1,51 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage19 (2026-11-29, Claude)
+
+- Ian: "the forge needs to be rebuilt with the M2EX Studio as the template
+  ... The Forge needs to be the M2EX Studio's plugin", then: "turning the
+  Forge into the Studio so that when Codex used the forge, it's able to
+  port the work directly into the studio."
+- Baseline: stage 18 committed unchanged on `claude/forge-plugin` as
+  7d5b7d7 (it was overlaid but uncommitted on c5da3ac). Inputs:
+  M2EX-Studio-2.0.0-stage18.zip (= the overlaid tree),
+  DLVA Development Forge.zip (assistant plugin 1.3.0),
+  tools/M2EX-Studio.zip (an older install copy; read only).
+- Plugin system: `m2studio/plugins/__init__.py` (manifest
+  `m2ex-studio.plugin/1`, discovery of built-in and `plugins/` folders, API
+  1) and `ui/pluginhost.py` (StudioContext: add_system/add_part, on_doc,
+  on_selection, on_saved, selection_context, settings, data_dir,
+  save_files through save.apply with backup/History; PluginHost isolates a
+  failing plugin; PluginsPage). Window: plugins load after the Studio's
+  systems, before the last place is restored; SelectionPanel.changed
+  signal; doc/save hooks.
+- Forge plugin `m2studio/plugins/forge/`: workspace.py
+  (`m2ex-forge.workspace/1` in config/plugins/forge; revision-checked
+  items; validations by check; registry; received log; sources studio /
+  snapshot / forge), snapshot.py (hosted snapshot schema 1, keeps Studio
+  changes), native.py (Python port of the Forge companion's
+  dlva-editor-changeset/1 checks incl. field replay), mapchange.py
+  (dlva-map-pixel-changeset/1 in and out, Forge TGA encoder, Forge region
+  rules), inbox.py (`m2ex-forge.inbox/1` packages, bare changesets,
+  snapshots; receipts; headless apply), handoff.py, ui.py (Inbox with
+  QFileSystemWatcher, Board, Factions, Validation, Changesets, Handoff).
+- run.py `--forge-inbox [MOD] [--campaign NAME] [--apply]`;
+  `M2EX_STUDIO_CONFIG` overrides the config folder.
+- integration/forge-inbox.schema.json. Assistant plugin 1.4.0 (skills only;
+  App binding unchanged) prepared in
+  Documents/DLVA/work/m2ex-studio-forge-plugin-20261129, not published.
+- Tests: test_plugins (7), test_forge (22), test_forge_inbox (12);
+  test_systems expects the Forge and Plugins tabs. 280 tests: 274 pass,
+  3 skipped (no sample mod), the same 3 scipy errors. With FORGE_SNAPSHOT
+  (the bundled 2026-11-14 snapshot: 391 items, 366 factions) and
+  FORGE_COMPANION (Forge 0.6.0 companion, Node 26) both external tests ran
+  and passed: the companion's plan and apply-copy accepted a Studio export
+  and its output SHA matched.
+- Not verified: a changeset exported by the hosted Forge's own browser
+  editors (none available here; the companion is the same code); Codex
+  actually writing to the inbox; Windows interactive use; DLVA-sized maps
+  through the inbox; any game run.
+
 ## 2.0.0-stage18 (2026-11-29, Codex)
 
 - Request: clicking a selection should show what it is. Retain the independent
