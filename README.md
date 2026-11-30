@@ -1,4 +1,4 @@
-# M2EX Studio 2.0.0-stage17
+# M2EX Studio 2.0.0-stage18
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
@@ -7,8 +7,10 @@ engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
 those were read only to learn the file formats and to know which features to
 build.
 
-This is **stage 4** of the rewrite, and the first with everything 0.8.0
-did. Stage 1 brought map files, provinces, the campaign file, painting, undo
+Stage 18 adds a visible **Selection** panel: click a map tile, province,
+campaign object or character to identify it and see its details. Stage 4 was
+the first with everything 0.8.0 did. Stage 1 brought map files, provinces,
+the campaign file, painting, undo
 and saving; stage 2 Check map with its fixes and the Generate menu; stage 3
 the Map menu (delete province, resize, bundle), campaign objects and
 scattering, the Campaign tab and the real-world tools. Stage 4 adds whole-mod
@@ -789,7 +791,8 @@ system with parts shows them as a row of tabs of its own:
   button is enabled exactly when its menu item is. When one is off for a
   reason, such as signed heights, the line says why.
 - The menus are unchanged. The tab you were on opens again next time.
-- The Province panel stays on the right, beside the map.
+- The Selection panel stays on the right, beside the map. It opens when you
+  select something, including when it was hidden, and scrolls to the new details.
 
 ## The rest of the window
 
@@ -801,7 +804,22 @@ system with parts shows them as a row of tabs of its own:
   the map, see-through, to paint from.
 - **Provinces > List**: every province with its settlement and owner; type to
   find; click to select and zoom to it.
-- **Province** panel: names shown in game, starting owner and settlement
+- **Selection** panel: the selected tile's map and game coordinates, province,
+  settlement and owner, named ground type, feature, climate and height. On a
+  signed-height map the value comes from HGT; an unreadable HGT is identified
+  instead of substituting the TGA. Settlement and port clicks resolve their
+  province using the marker ownership rules. Campaign objects and characters
+  on the tile are listed together, so one does not hide another.
+- A single click or keyboard selection in **Provinces**, **Campaign > Objects**
+  or **Campaign > Characters** shows that item's identity. Characters include
+  their faction, army, traits and ancillaries. Inspection is read-only; hovering
+  leaves the selection unchanged. Changing map view or undoing an edit refreshes
+  the displayed values. Clicking sea clears the previous province highlight.
+- **Copy for assistant / Export selection...** shares the displayed selection
+  as JSON for a plugin conversation. Copying and exporting happen only when
+  you choose them; see [desktop/plugin integration](integration/README.md).
+- The province editor beneath the selection summary keeps the names shown in
+  game, starting owner and settlement
   level, creator faction, rebels, legion, resources, triumph, farming and
   religions. **Apply changes** is one undo step.
 - **Check** tab: stroke warnings and Check map's findings; double-click to
@@ -813,6 +831,15 @@ system with parts shows them as a row of tabs of its own:
   switching campaigns asks about unsaved changes.
 
 ## Checks
+
+Stage 18 on Linux (Python 3.12, NumPy 2.3, Pillow 13, Qt 6.12 offscreen):
+**232 tests pass, 7 external-fixture tests are skipped**. Selection tests cover
+map/list/keyboard clicks, marker ownership, layer identities, signed heights,
+view/undo refresh and explicit JSON copy/export. See
+[the verification record](validation/selection-stage18.md). This update has
+not been tested on Windows or in M2EX.
+
+Earlier checks:
 
 On Linux (Python 3.13, numpy 2.5, Pillow 12.3, Qt 6.12 offscreen):
 **174 tests pass** (`validation/linux-stage15-tests.txt`). New in stage 15:
