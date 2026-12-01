@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
@@ -126,6 +126,7 @@ class CharacterDialog(QDialog):
 
 class CharactersPanel(QWidget):
     jump = Signal(int, int)
+    chosen = Signal(object)
     message = Signal(str)
     mode_changed = Signal(str)
 
@@ -146,6 +147,7 @@ class CharactersPanel(QWidget):
         self.tree.setRootIsDecorated(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.tree.itemDoubleClicked.connect(self._go)
+        self.tree.currentItemChanged.connect(self._selected)
         lay.addWidget(self.tree, 1)
         r1 = QHBoxLayout()
         for text, fn in (("Add...", self._add), ("Edit...", self._edit), ("Delete", self._delete)):
@@ -189,6 +191,10 @@ class CharactersPanel(QWidget):
         self.refresh_list()
 
     def refresh_list(self, *_):
+        with QSignalBlocker(self.tree):
+            self._refresh_list()
+
+    def _refresh_list(self):
         self.tree.clear()
         f = self.doc.strat.faction(self.faction.currentText()) if self.doc and self.doc.strat else None
         if f is None:
@@ -204,6 +210,11 @@ class CharactersPanel(QWidget):
             return None
         line = it.data(0, Qt.UserRole)
         return next((c for c in self.doc.strat.characters() if c.line == line), None)
+
+    def _selected(self, *_):
+        item = self.selected()
+        if item is not None:
+            self.chosen.emit(item)
 
     def _go(self, *_):
         c = self.selected()

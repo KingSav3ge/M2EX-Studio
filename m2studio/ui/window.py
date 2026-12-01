@@ -16,15 +16,20 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import APP_NAME, __version__
 from ..check import fixes, rules
-from ..edit import paint, save
+from ..edit import inspection, paint, save
 from ..edit.mapdoc import Change, MapDoc, StudioError
 from .canvas import MapCanvas
 from .extras import ObjectsLayer, TracingLayer
+from .inspection import SelectionPanel
 from .painting import PaintPanel
 from .panels import HistoryPanel, InspectorPanel, ProblemsPanel, ProvincesPanel, SaveReview, UndoStepsPanel
 from .render import VIEW_LABELS, VIEWS, Renderer
 from .runner import Runner
+from .pluginhost import PluginHost, PluginsPage
 from .systems import ActionPage, SystemTabs, scrolled
+
+#: where your own plugins go: a "plugins" folder beside run.py
+USER_PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 
 
 class NewProvinceDialog(QDialog):
@@ -92,7 +97,7 @@ class NewProvinceDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings_path: Optional[Path] = None):
+    def __init__(self, settings_path: Optional[Path] = None, plugin_dir: Optional[Path] = USER_PLUGINS):
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1500, 950)
@@ -133,16 +138,19 @@ class MainWindow(QMainWindow):
         self.objects_panel.jump.connect(lambda x, y: self.canvas.centre_on(x + 0.5, y + 0.5, max(self.canvas.zoom, 8)))
         self.objects_panel.message.connect(lambda m: (self.statusBar().showMessage(m, 8000), self._update_actions()))
         self.objects_panel.mode_changed.connect(self._objects_mode)
+        self.objects_panel.chosen.connect(self._object_selected)
         self.objects_panel.scatter_btn.clicked.connect(self.scatter)
         from .characters import CharactersPanel
         self.characters_panel = CharactersPanel()
         self.characters_panel.jump.connect(lambda x, y: self.canvas.centre_on(x + 0.5, y + 0.5, max(self.canvas.zoom, 8)))
         self.characters_panel.message.connect(lambda m: (self.statusBar().showMessage(m, 10000), self._update_actions()))
         self.characters_panel.mode_changed.connect(self._objects_mode)
+        self.characters_panel.chosen.connect(self._character_selected)
         from .campaign import CampaignPanel
         self.campaign_panel = CampaignPanel()
         self.campaign_panel.message.connect(lambda m: (self.statusBar().showMessage(m, 8000), self._update_actions()))
         self.inspector = InspectorPanel()
+        self.selection = SelectionPanel()
         self.inspector.applied.connect(self._inspector_applied)
 
         self.undo_list = UndoStepsPanel()
@@ -155,11 +163,19 @@ class MainWindow(QMainWindow):
         dock.setWidget(self.systems)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
         dock.setMinimumWidth(500)
-        idock = QDockWidget("Province")
+        idock = QDockWidget("Selection")
         idock.setObjectName("inspector")
         iscroll = QScrollArea()
-        iscroll.setWidget(self.inspector)
+        details = QWidget()
+        details_lay = QVBoxLayout(details)
+        details_lay.setContentsMargins(0, 0, 0, 0)
+        details_lay.addWidget(self.selection)
+        details_lay.addWidget(self.inspector)
+        details_lay.addStretch(1)
+        self.inspector.setVisible(False)
+        iscroll.setWidget(details)
         iscroll.setWidgetResizable(True)
+        self.inspector_scroll = iscroll
         idock.setWidget(iscroll)
         self.addDockWidget(Qt.RightDockWidgetArea, idock)
         idock.setMinimumWidth(320)
@@ -174,6 +190,14 @@ class MainWindow(QMainWindow):
 
         self._menus()
         self._build_systems()
+        # plugins add their own systems after the Studio's, then the last place is restored
+        self.plugin_host = PluginHost(self, plugin_dir)
+        self.plugin_host.load()
+        self.systems.add_system("plugins", "Plugins", PluginsPage(self.plugin_host),
+                                "The plugins the Studio found and whether each loaded")
+        self.selection.changed.connect(self.plugin_host.selection_changed)
+        self.systems.moved.connect(self._moved)
+        self.systems.show(self.settings.get("place", "paint"))
         self._update_actions()
 
     # -- the systems -----------------------------------------------------
@@ -265,8 +289,6 @@ class MainWindow(QMainWindow):
         S.add_part("history", "saves", "Saves", self.history)
         S.add_part("history", "steps", "Undo steps", self.undo_list)
 
-        S.moved.connect(self._moved)
-        S.show(self.settings.get("place", "paint"))
 
     def _moved(self, place: str) -> None:
         self.settings["place"] = place
@@ -487,8 +509,10 @@ class MainWindow(QMainWindow):
         doc.listeners.append(self._doc_changed)
         self.canvas.set_renderer(renderer)
         self.paint_panel.set_doc(doc)
+        self.selection.set_doc(doc)
         self.provinces.set_doc(doc)
         self.inspector.set_doc(doc)
+        self.inspector.setVisible(False)
         self.objects_panel.set_doc(doc)
         self.campaign_panel.set_doc(doc)
         self.characters_panel.set_doc(doc)
@@ -501,6 +525,7 @@ class MainWindow(QMainWindow):
         self.campaign_combo.setCurrentIndex(max(0, self.campaign_combo.findData(doc.campaign or "(none)")))
         self.campaign_combo.blockSignals(False)
         self._remember(str(doc.mod.root))
+        self.plugin_host.doc_opened(doc)
         where = f"{doc.campaign}'s own map" if doc.own_map else "the base map"
         msg = (f"Opened {doc.mod.root.name}, {where}: {doc.width} x {doc.height} tiles, "
                f"{len(doc.provinces())} provinces")
@@ -563,6 +588,8 @@ class MainWindow(QMainWindow):
             self.canvas.update()
         if self.inspector.name and (ch.texts or ch.markers):
             self.inspector.show_province(self.inspector.name)
+            self.inspector.setVisible(self.inspector.name is not None)
+        self.selection.refresh()
         self._update_actions()
 
     def _stroked(self, message: str, res) -> None:
@@ -589,6 +616,7 @@ class MainWindow(QMainWindow):
             self.renderer.view = code
             self.renderer.full()
             self.canvas.update()
+        self.selection.refresh(code)
 
     def _overlays(self, redraw: bool = True) -> None:
         r = self.renderer
@@ -631,7 +659,7 @@ class MainWindow(QMainWindow):
             self.status_tile.setText("")
             return
         gx, gy = d.game_xy(x, y)
-        r = d.region_at(x, y)
+        r = inspection.region_at(d, x, y)
         where = d.label(r.name) if r else ("sea" if d.water[y, x] else "no province")
         if d.signed_mode:
             sh = paint.signed_height_at(d, x, y)
@@ -648,23 +676,63 @@ class MainWindow(QMainWindow):
 
     def _clicked(self, x: int, y: int) -> None:
         if self.objects_panel.map_click(x, y) or self.characters_panel.map_click(x, y):
+            self.inspect_tile(x, y)
             return
-        r = self.doc.region_at(x, y) if self.doc else None
-        self.select_province(r.name if r else None)
+        self.inspect_tile(x, y)
+
+    def _show_selection(self) -> None:
+        self.inspector_dock.show()
+        self.inspector_dock.raise_()
+        self.inspector_scroll.verticalScrollBar().setValue(0)
+        if self.selection.info:
+            self.statusBar().showMessage(self.selection.info.title, 6000)
+
+    def inspect_tile(self, x: int, y: int) -> None:
+        if self.doc is None:
+            return
+        self.selection.show_tile(x, y, self.renderer.view)
+        self._select_province(self.selection.info.province if self.selection.info else None)
+        self._show_selection()
+
+    def _object_selected(self, item) -> None:
+        if self.doc is None:
+            return
+        self.selection.show_object(item)
+        self._select_province(self.selection.info.province if self.selection.info else None)
+        self._show_selection()
+
+    def _character_selected(self, item) -> None:
+        if self.doc is None:
+            return
+        self.selection.show_character(item)
+        self._select_province(self.selection.info.province if self.selection.info else None)
+        self._show_selection()
 
     def select_province(self, name: Optional[str], centre: bool = False) -> None:
+        self._select_province(name, centre)
+        self.selection.show_province(name)
+        if name:
+            self._show_selection()
+
+    def _select_province(self, name: Optional[str], centre: bool = False) -> None:
         r = self.renderer
         if r is None:
             return
-        old = r.selected_box()
-        r.selected = name
-        new = r.selected_box()
-        for box in (old, new):
-            if box:
-                self.canvas.redraw_tiles(r.patch(box))
+        name = name if name in self.doc.region_named else None
+        new = None
+        if name != r.selected:
+            old = r.selected_box()
+            r.selected = name
+            new = r.selected_box()
+            for box in (old, new):
+                if box:
+                    self.canvas.redraw_tiles(r.patch(box))
+        elif centre:
+            new = r.selected_box()
         self.paint_panel.selected_region = name
         self.provinces.select(name)
         self.inspector.show_province(name)
+        self.inspector.setVisible(name is not None)
         if self.paint_panel.code == "regions" and name:
             self.paint_panel.select_value(name)
         if centre and new:
@@ -1262,6 +1330,7 @@ class MainWindow(QMainWindow):
         failure = save.signed_failure(entry)
         if failure:
             self.show_error(failure)
+        self.plugin_host.saved(entry)
         self._update_actions()
 
     def _save_now(self) -> bool:

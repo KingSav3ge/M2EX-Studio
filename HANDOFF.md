@@ -1,5 +1,133 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage21 (2026-12-01, Claude)
+
+- Ian: "The M2EX Mod Studio Website and Plugin are supposed to be browser
+  and plugin versions of the Standalone Mod Studio." Asked which first; Ian
+  chose the plugin version.
+- New `m2studio/mcp/`: `session.py` (the Studio without a window: open,
+  status, inspect, provinces, palette, paint/make sea/make land/heights via
+  edit.paint, edit_province as the Province panel, check/fix via
+  check.rules/fixes, undo/redo, plan_save/save/history/undo_save via
+  edit.save, forge_inbox) and `server.py` (MCP over stdio, JSON-RPC 2.0,
+  standard library only; 20 `studio_*` tools with read-only/destructive
+  hints; refusals come back as tool errors). `run.py --mcp`.
+- Assistant plugin 1.5.0 prepared (Documents/DLVA/work/
+  m2ex-studio-forge-plugin-20261201): `.mcp.json` starting
+  `${M2EX_STUDIO_PYTHON:-python} -E -s -B ${M2EX_STUDIO_HOME}/run.py --mcp`,
+  `mcpServers` in all three manifests, Studio skill section "Use the Studio
+  itself", and the old "do not replace the desktop interface with a browser
+  port" line replaced by Ian's direction. Not published. Whether Codex
+  reads `mcpServers` from a plugin manifest is not verified.
+- tests/test_mcp.py (7): a whole session over the real protocol in a
+  subprocess (open, inspect, paint, plan, check, save, history, undo save),
+  refusals, markers, province edits, signed heights, palettes, Forge inbox.
+- Next: the browser version on the same engine (Pyodide in the page), for
+  Codex to host at the M2EX Mod Studio site.
+
+## 2.0.0-stage20 (2026-12-01, Claude)
+
+- Ian: the published plugin zip (1.4.0, same skills as prepared in stage
+  19) and the Forge site https://m2exms.ianbcam.chatgpt.site/ (web app
+  0.6.1, whose Studio panel points at the stage 19 inbox) "for further
+  work on the Studio and the plugin"; then chose "Read Forge downloads".
+- Read the site signed in. Its record exports: Export handoff Markdown
+  (`dlva_export_handoff`), `dlva_list_work_items` ({items: id, title, area,
+  status, priority, notes, baseline_sha, revision (can be 0), updated_at})
+  and `dlva_release_readiness` ({ready, baseline_consistent, gates: id,
+  title, command, status passed|failed|blocked|reported|not_run, evidence,
+  baseline_sha, revision}). Formats were read through the site's read-only
+  tools; no file was downloaded.
+- New `plugins/forge/forgefiles.py`; inbox reads `.md` handoffs and the two
+  JSON results. Items without ids are matched by title or get
+  `forge-<slug>`; a real id later takes over a same-titled `forge-` item.
+  `Workspace.check_item` split from `save_item`. Checks gain "archive
+  integrity", outcomes gain "reported". Revision 0 accepted. Validation
+  matching ignores spacing in the evidence.
+- The real handoff (397 items, 8 gates) was checked in the browser for the
+  same line shapes and for distinct derived ids; the Python import of the
+  real file was not run.
+- tests/test_forge_files.py (10). 290 tests: 284 pass, 3 skipped, the same
+  3 SciPy errors; real snapshot and Forge companion checks passed.
+
+## 2.0.0-stage19 (2026-11-29, Claude)
+
+- Ian: "the forge needs to be rebuilt with the M2EX Studio as the template
+  ... The Forge needs to be the M2EX Studio's plugin", then: "turning the
+  Forge into the Studio so that when Codex used the forge, it's able to
+  port the work directly into the studio."
+- Baseline: stage 18 committed unchanged on `claude/forge-plugin` as
+  7d5b7d7 (it was overlaid but uncommitted on c5da3ac). Inputs:
+  M2EX-Studio-2.0.0-stage18.zip (= the overlaid tree),
+  DLVA Development Forge.zip (assistant plugin 1.3.0),
+  tools/M2EX-Studio.zip (an older install copy; read only).
+- Plugin system: `m2studio/plugins/__init__.py` (manifest
+  `m2ex-studio.plugin/1`, discovery of built-in and `plugins/` folders, API
+  1) and `ui/pluginhost.py` (StudioContext: add_system/add_part, on_doc,
+  on_selection, on_saved, selection_context, settings, data_dir,
+  save_files through save.apply with backup/History; PluginHost isolates a
+  failing plugin; PluginsPage). Window: plugins load after the Studio's
+  systems, before the last place is restored; SelectionPanel.changed
+  signal; doc/save hooks.
+- Forge plugin `m2studio/plugins/forge/`: workspace.py
+  (`m2ex-forge.workspace/1` in config/plugins/forge; revision-checked
+  items; validations by check; registry; received log; sources studio /
+  snapshot / forge), snapshot.py (hosted snapshot schema 1, keeps Studio
+  changes), native.py (Python port of the Forge companion's
+  dlva-editor-changeset/1 checks incl. field replay), mapchange.py
+  (dlva-map-pixel-changeset/1 in and out, Forge TGA encoder, Forge region
+  rules), inbox.py (`m2ex-forge.inbox/1` packages, bare changesets,
+  snapshots; receipts; headless apply), handoff.py, ui.py (Inbox with
+  QFileSystemWatcher, Board, Factions, Validation, Changesets, Handoff).
+- run.py `--forge-inbox [MOD] [--campaign NAME] [--apply]`;
+  `M2EX_STUDIO_CONFIG` overrides the config folder.
+- integration/forge-inbox.schema.json. Assistant plugin 1.4.0 (skills only;
+  App binding unchanged) prepared in
+  Documents/DLVA/work/m2ex-studio-forge-plugin-20261129, not published.
+- Tests: test_plugins (7), test_forge (22), test_forge_inbox (12);
+  test_systems expects the Forge and Plugins tabs. 280 tests: 274 pass,
+  3 skipped (no sample mod), the same 3 scipy errors. With FORGE_SNAPSHOT
+  (the bundled 2026-11-14 snapshot: 391 items, 366 factions) and
+  FORGE_COMPANION (Forge 0.6.0 companion, Node 26) both external tests ran
+  and passed: the companion's plan and apply-copy accepted a Studio export
+  and its output SHA matched.
+- Not verified: a changeset exported by the hosted Forge's own browser
+  editors (none available here; the companion is the same code); Codex
+  actually writing to the inbox; Windows interactive use; DLVA-sized maps
+  through the inbox; any game run.
+
+## 2.0.0-stage18 (2026-11-29, Codex)
+
+- Request: clicking a selection should show what it is. Retain the independent
+  Windows desktop editor and integrate the existing assistant plugin.
+- Baseline: c5da3ac70f87b3fff9c70ae619920e280b2c53b7 (stage 17).
+  Source proposal: `codex/selection-inspection`; it is not an installed update.
+- New `edit/inspection.py` describes tiles, provinces, objects and characters
+  without editing them. Settlement/port pixels resolve via marker ownership;
+  signed heights come from HGT with no TGA fallback on an unreadable HGT.
+- New `ui/inspection.py` shows a persistent Selection summary above the
+  province editor. Map/list/keyboard selections reveal the dock and scroll
+  to the details; sea clears the old province highlight. View changes and
+  undo refresh values. Campaign lists block selection signals while rebuilding.
+- Explicit **Copy for assistant / Export selection...** provides
+  `m2ex-studio.selection/1` JSON. See `integration/README.md` and its schema.
+  The existing plugin was updated separately to 1.3.0 with a Studio skill
+  and the same schema; published files were read back and compared. This is
+  user-shared context, not remote editor control. Retained Forge App binding,
+  presentation, connection, records and audience were not replaced.
+- Verification: 232 passed, 7 external-fixture tests skipped, 39 subtests;
+  baseline was 209 passed / 7 skipped. All 23 new tests pass, including real
+  Qt map/list clicks, marker ownership, read-only selection, context copy/export,
+  view/undo refresh, signed heights and stale-item clearing. Startup diagnostics,
+  compileall and diff checks pass. Snapshot validates against both schemas.
+  See `validation/selection-stage18.md`, logs and the synthetic Qt screenshot.
+- Limits: Linux Qt offscreen only; no Windows installation or native M2EX run.
+  The native DLVA raster fixture is unavailable here (LFS pointer files are
+  not native data). No large native-map performance claim is made.
+- Next: review/merge the source proposal, overlay the source ZIP on the
+  installed independent `M2EX-Studio` while preserving config/vendor/wheels,
+  then check Windows clicks and signed-height inspection on a disposable map.
+
 ## 2.0.0-stage17 (2026-11-29, Claude)
 
 - Ian: "the current U.I for the Studio [is] very clunky. Each system needs
@@ -451,3 +579,28 @@ spec, delivered in stages with 0.8.0 kept usable until each stage matches it.
 2. Stage 2: validator (map checks with jump-to), then generators.
 3. Stage 3: Map menu (delete province, resize, bundle), objects editing and
    scatter, campaign settings/diplomacy, Koppen, real-world tools.
+
+## 2026-11-29 — Codex — selection inspection (claim)
+
+Status: claimed as an isolated source proposal; no installed mod or Forge changed.
+Baseline: c5da3ac70f87b3fff9c70ae619920e280b2c53b7
+Branch: codex/selection-inspection
+Scope: m2studio/edit/inspection.py, m2studio/ui/inspection.py,
+m2studio/ui/window.py, m2studio/ui/panels.py, m2studio/ui/objects.py,
+m2studio/ui/characters.py, m2studio/__init__.py, tests/test_inspection.py,
+tests/test_selection_window.py, README.md, HANDOFF.md, validation/selection-*.
+
+Ian requested that clicking a selection show what it is in the independent
+Studio. Implement visible read-only map/layer and campaign-item details while
+preserving the province editor, painting modes and signed-height protections.
+The existing Forge replacement authorization is retained; a native Qt window
+is not itself a hosted browser/MCP implementation. No cloud replacement is
+claimed by this desktop selection change.
+
+Scope extension: Ian chose "Keep the desktop editor and integrate the plugin".
+Add an explicit selection-context JSON copy/export workflow and a corresponding
+skill in the existing Forge plugin. Application source remains in the Studio
+repository; hosted Forge records, Site audience and OAuth connection stay as
+they are. Additional paths: integration/, tests/test_inspection.py and
+tests/test_selection_window.py. The plugin update is staged separately from
+this public source repository; it does not contain local credentials or mod data.

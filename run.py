@@ -12,6 +12,17 @@
                                    land-only signed tools; a dry run unless
                                    --save, which saves through the normal
                                    history (undo it in History)
+    python run.py --forge-inbox [MOD] [--campaign NAME] [--apply]
+                                   take in what Codex sent from the Forge
+                                   (config/plugins/forge/inbox): work items,
+                                   results and handoffs; check its changesets
+                                   against MOD, and with --apply save them
+                                   (undo them in History). A dry run unless
+                                   --apply; exit 1 if anything was refused
+
+    python run.py --mcp            M2EX Studio as a plugin: an MCP tool server on
+                                   stdin/stdout for Claude or Codex (open, inspect,
+                                   paint, check, save with backup and undo)
 
 Qt (PySide6) is used from wherever Python already finds it. If it isn't
 installed, the launcher looks for an unpacked copy in ``vendor`` here or in
@@ -21,12 +32,14 @@ Nothing is installed anywhere else.
 """
 from __future__ import annotations
 
+import os
 import sys
 import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CONFIG = HERE / "config"
+#: M2EX_STUDIO_CONFIG points the Studio at another settings folder (tests, a second profile)
+CONFIG = Path(os.environ.get("M2EX_STUDIO_CONFIG") or HERE / "config")
 SEARCH = [HERE, HERE.parent / "M2EX-Mod-Studio"]
 
 
@@ -158,6 +171,36 @@ def signed_candidate(argv) -> int:
     return 0 if entry["signed_check"]["ok"] else 1
 
 
+def forge_inbox(argv) -> int:
+    """What Codex sent from the Forge: take the records in, check the
+    changesets against MOD and, with --apply, save them through the Studio's
+    save (backup, History, undo a save). Without --apply it is a dry run."""
+    sys.path.insert(0, str(HERE))
+    from m2studio.plugins.forge import inbox
+    from m2studio.plugins.forge.workspace import ForgeError, Workspace
+    args = [a for a in argv if not a.startswith("--")]
+    campaign = None
+    if "--campaign" in argv:
+        i = argv.index("--campaign")
+        if i + 1 >= len(argv):
+            raise SystemExit("--campaign needs a campaign name.")
+        campaign = argv[i + 1]
+        args = [a for a in args if a != campaign]
+    if len(args) > 1:
+        raise SystemExit("Usage: run.py --forge-inbox [MOD] [--campaign NAME] [--apply]")
+    data = CONFIG / "plugins" / "forge"
+    try:
+        ws = Workspace.open(data / "workspace.json")
+    except ForgeError as exc:
+        print("REFUSED:", exc)
+        return 1
+    box = inbox.folder(data)
+    box.mkdir(parents=True, exist_ok=True)
+    mod = Path(args[0]) if args else None
+    refused = inbox.process(ws, box, mod, campaign, apply="--apply" in argv)
+    return 1 if refused else 0
+
+
 def main(argv) -> int:
     if "--check" in argv:
         return check([a for a in argv if a != "--check"])
@@ -165,6 +208,12 @@ def main(argv) -> int:
         return signed_check([a for a in argv if a != "--signed-check"])
     if "--signed-candidate" in argv:
         return signed_candidate([a for a in argv if a != "--signed-candidate"])
+    if "--forge-inbox" in argv:
+        return forge_inbox([a for a in argv if a != "--forge-inbox"])
+    if "--mcp" in argv:
+        sys.path.insert(0, str(HERE))
+        from m2studio.mcp.server import main as mcp_main
+        return mcp_main(CONFIG)
     ensure_qt()
     sys.path.insert(0, str(HERE))
     from m2studio.ui.app import main as app_main
