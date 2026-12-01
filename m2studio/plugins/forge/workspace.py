@@ -28,8 +28,10 @@ AREAS = ("Map / geography", "Factions / history", "AI personalities", "Systems /
          "Runtime / QA", "Release", "Studio / tools")
 #: kept apart on purpose: passing one says nothing about the others
 CHECKS = ("offline validation", "editor", "map compile", "faction selection", "campaign start",
-          "battle", "movement / end turn", "save / reload")
-OUTCOMES = ("passed", "failed", "blocked", "not run")
+          "battle", "movement / end turn", "save / reload", "archive integrity")
+#: "reported" is the hosted Forge's word for an observation the repository
+#: reports but nobody re-ran: it is not a pass
+OUTCOMES = ("passed", "failed", "blocked", "reported", "not run")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -129,16 +131,7 @@ class Workspace:
     def save_item(self, item: WorkItem, expected_revision: Optional[int]) -> WorkItem:
         """Add a new item (``expected_revision`` None) or change one whose
         stored revision is ``expected_revision``. Returns the stored item."""
-        if not ID_RE.match(item.id):
-            raise ForgeError("An item id is 1-120 letters, digits, '.', '_' or '-'.")
-        if item.status not in STATUSES:
-            raise ForgeError(f"Status must be one of: {', '.join(STATUSES)}.")
-        if item.priority not in PRIORITIES:
-            raise ForgeError(f"Priority must be one of: {', '.join(PRIORITIES)}.")
-        if not item.area.strip():
-            raise ForgeError("Choose an area.")
-        if item.baseline and not SHA_RE.match(item.baseline):
-            raise ForgeError("A baseline is a full 40-character commit.")
+        self.check_item(item)
         old = self.items.get(item.id)
         if expected_revision is None:
             if old is not None:
@@ -156,6 +149,20 @@ class Workspace:
         self.items[item.id] = item
         self.write()
         return item
+
+    @staticmethod
+    def check_item(item: WorkItem) -> None:
+        """Refuse an item the board can't hold."""
+        if not ID_RE.match(item.id):
+            raise ForgeError("An item id is 1-120 letters, digits, '.', '_' or '-'.")
+        if item.status not in STATUSES:
+            raise ForgeError(f"Status must be one of: {', '.join(STATUSES)}.")
+        if item.priority not in PRIORITIES:
+            raise ForgeError(f"Priority must be one of: {', '.join(PRIORITIES)}.")
+        if not item.area.strip():
+            raise ForgeError("Choose an area.")
+        if item.baseline and not SHA_RE.match(item.baseline):
+            raise ForgeError("A baseline is a full 40-character commit.")
 
     def query(self, text: str = "", area: str = "", status: str = "") -> List[WorkItem]:
         t = text.casefold().strip()

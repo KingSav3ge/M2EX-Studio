@@ -15,6 +15,11 @@ can also run `python run.py --forge-inbox MOD` (dry run) and
 `inbox/done` or `inbox/refused` with a `.receipt.json`. A receipt is
 evidence of the Studio's checks and save, not of compilation or play.
 
+Without Codex, Ian can drop the Forge site's own downloads into the inbox:
+a Native editor or Region map changeset, or the handoff Markdown from
+Sources & handoff > Export handoff. The Studio also reads the JSON results
+of the Forge's `dlva_list_work_items` and `dlva_release_readiness` tools.
+
 **Studio to assistant (stage 18).** The rest of this page.
 
 Studio remains a Windows desktop editor. Its **Selection** panel can export

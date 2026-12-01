@@ -1,5 +1,30 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage20 (2026-12-01, Claude)
+
+- Ian: the published plugin zip (1.4.0, same skills as prepared in stage
+  19) and the Forge site https://m2exms.ianbcam.chatgpt.site/ (web app
+  0.6.1, whose Studio panel points at the stage 19 inbox) "for further
+  work on the Studio and the plugin"; then chose "Read Forge downloads".
+- Read the site signed in. Its record exports: Export handoff Markdown
+  (`dlva_export_handoff`), `dlva_list_work_items` ({items: id, title, area,
+  status, priority, notes, baseline_sha, revision (can be 0), updated_at})
+  and `dlva_release_readiness` ({ready, baseline_consistent, gates: id,
+  title, command, status passed|failed|blocked|reported|not_run, evidence,
+  baseline_sha, revision}). Formats were read through the site's read-only
+  tools; no file was downloaded.
+- New `plugins/forge/forgefiles.py`; inbox reads `.md` handoffs and the two
+  JSON results. Items without ids are matched by title or get
+  `forge-<slug>`; a real id later takes over a same-titled `forge-` item.
+  `Workspace.check_item` split from `save_item`. Checks gain "archive
+  integrity", outcomes gain "reported". Revision 0 accepted. Validation
+  matching ignores spacing in the evidence.
+- The real handoff (397 items, 8 gates) was checked in the browser for the
+  same line shapes and for distinct derived ids; the Python import of the
+  real file was not run.
+- tests/test_forge_files.py (10). 290 tests: 284 pass, 3 skipped, the same
+  3 SciPy errors; real snapshot and Forge companion checks passed.
+
 ## 2.0.0-stage19 (2026-11-29, Claude)
 
 - Ian: "the forge needs to be rebuilt with the M2EX Studio as the template

@@ -1,4 +1,4 @@
-# M2EX Studio 2.0.0-stage19
+# M2EX Studio 2.0.0-stage20
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
@@ -7,7 +7,8 @@ engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
 those were read only to learn the file formats and to know which features to
 build.
 
-Stage 19 makes the DLVA Forge part of the Studio: a plugin system, the Forge as
+Stage 20 lets the Forge inbox read the hosted Forge's own downloads. Stage 19
+made the DLVA Forge part of the Studio: a plugin system, the Forge as
 its first plugin, and a **Forge inbox** through which work Codex does in the
 Forge comes straight into the Studio (see *The Forge*). Stage 18 added a
 visible **Selection** panel: click a map tile, province,
@@ -791,7 +792,23 @@ Codex writes into `config/plugins/forge/inbox` (beside the settings). Each
 file is a package (`m2ex-forge.inbox/1`, described in
 `integration/forge-inbox.schema.json`) holding work items, validation
 results, changesets and a handoff, or a single Forge changeset, or a hosted
-Forge snapshot.
+Forge snapshot. It also reads the hosted Forge's own record files, so you can
+download from the Forge site and drop the file in yourself:
+
+- **Sources & handoff > Export handoff** (`DLVA_Development_Handoff.md`): its
+  work items and validation gates come in. The Markdown has titles but no item
+  ids, so an item is found by its title or given an id made from it
+  (`forge-<title>`); when the Forge's work-item list arrives later with the
+  real ids, those items take the real ids, keeping anything attached.
+- The Forge's work-item list (`dlva_list_work_items`) and validation gates
+  (`dlva_release_readiness`) as JSON, as Codex can save them.
+
+The Forge's gates map onto the Studio's checks (Source verification to
+offline validation, Native map compilation to map compile, and so on;
+Archive integrity is its own check). A gate the Forge marks **reported** (an
+observation the repository reports, not re-run) stays "reported", never a
+pass. A Markdown file that isn't the Forge's handoff, or whose lines aren't
+in its shape, is refused rather than guessed at.
 
 - Records come straight in. A work item changed in the Studio and not yet in
   the hosted Forge is kept and the clash noted, never overwritten.

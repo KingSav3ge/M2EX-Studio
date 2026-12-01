@@ -18,7 +18,11 @@ one of:
 
 - a bare Forge changeset (``dlva-editor-changeset/1`` or
   ``dlva-map-pixel-changeset/1``), as the hosted editors export it;
-- a hosted Forge snapshot (``schema_version`` 1).
+- a hosted Forge snapshot (``schema_version`` 1);
+- one of the hosted Forge's own record files (see ``forgefiles``): the
+  handoff Markdown from Sources & handoff > Export handoff (``.md``), the
+  ``dlva_list_work_items`` result or the ``dlva_release_readiness`` result.
+  Ian can download the first from the site and drop it in himself.
 
 Records (work items, validation results, handoffs, snapshots) are taken in
 straight away. A record changed in the Studio that the hosted Forge hasn't
@@ -42,9 +46,8 @@ from typing import List, Optional
 
 from ...edit import save
 from ...edit.mapdoc import MapDoc, StudioError
-from . import mapchange, native, snapshot
-from .workspace import (CHECKS, OUTCOMES, PRIORITIES, STATUSES, ForgeError, Validation, WorkItem, Workspace,
-                        now)
+from . import forgefiles, mapchange, native, snapshot
+from .workspace import CHECKS, OUTCOMES, ForgeError, Validation, WorkItem, Workspace, now
 
 FORMAT = "m2ex-forge.inbox/1"
 RECEIPT = "m2ex-forge.receipt/1"
@@ -56,7 +59,7 @@ FAILURES = (ForgeError, StudioError, OSError, ValueError)
 class Incoming:
     """One file in the inbox, read and sorted."""
     path: Path
-    kind: str                      # package | changeset | snapshot | unknown
+    kind: str                      # package | changeset | snapshot | forge-handoff | forge-items | forge-gates | unknown
     sender: str = ""
     created: str = ""
     note: str = ""
@@ -93,8 +96,9 @@ def folder(data_dir: Path) -> Path:
 def pending(inbox: Path) -> List[Path]:
     if not inbox.is_dir():
         return []
-    return sorted((p for p in inbox.iterdir() if p.is_file() and p.suffix.lower() == ".json"
-                   and not p.name.endswith(".tmp.json")), key=lambda p: (p.stat().st_mtime, p.name))
+    return sorted((p for p in inbox.iterdir() if p.is_file() and p.suffix.lower() in (".json", ".md")
+                   and not p.name.lower().endswith((".tmp.json", ".tmp.md", ".receipt.json"))),
+                  key=lambda p: (p.stat().st_mtime, p.name))
 
 
 def read(path: Path) -> Incoming:
@@ -104,6 +108,8 @@ def read(path: Path) -> Incoming:
         data = path.read_bytes()
         if data.lstrip().startswith(b"version https://git-lfs.github.com/spec/v1"):
             raise ForgeError("a Git LFS pointer, not the file")
+        if path.suffix.lower() == ".md":
+            return _read_handoff(path, data.decode("utf-8-sig"))
         raw = json.loads(data.decode("utf-8-sig"))
     except (OSError, ValueError, UnicodeDecodeError, ForgeError) as exc:
         return Incoming(path, "unknown", problem=f"can't be read: {exc}")
@@ -126,7 +132,27 @@ def read(path: Path) -> Incoming:
             return Incoming(path, "snapshot", snapshot=snapshot.read(path.read_bytes()))
         except ForgeError as exc:
             return Incoming(path, "unknown", problem=str(exc))
-    return Incoming(path, "unknown", problem=f"not a Forge package ({FORMAT}), changeset or snapshot")
+    if forgefiles.is_item_list(raw):
+        return Incoming(path, "forge-items", "the Forge", note="work items listed by the hosted Forge",
+                        items=forgefiles.items_from_list(raw))
+    if forgefiles.is_readiness(raw):
+        ready = "ready" if raw.get("ready") else "not ready"
+        return Incoming(path, "forge-gates", "the Forge",
+                        note=f"validation gates from the hosted Forge ({ready} for release)",
+                        validations=forgefiles.validations_from_gates(raw))
+    return Incoming(path, "unknown", problem=f"not a Forge package ({FORMAT}), changeset, snapshot or Forge export")
+
+
+def _read_handoff(path: Path, text: str) -> Incoming:
+    if not forgefiles.is_handoff(text):
+        return Incoming(path, "unknown", problem="a Markdown file, but not the Forge's development handoff")
+    got = forgefiles.parse_handoff(text)
+    src = got["source"]
+    where = f"{src.get('repo')}@{src.get('commit', '')[:12]}" if src else "an unnamed source"
+    head = (f"Forge development handoff ({path.name}); imported source {where}.\n\nSource limits:\n"
+            f"{got['limits']}\n\nThe whole file is kept in inbox/done.")
+    return Incoming(path, "forge-handoff", "the Forge", note=f"Forge handoff export, source {where}",
+                    handoff=head, items=got["items"], validations=got["validations"])
 
 
 # -- records -------------------------------------------------------------------
@@ -136,34 +162,49 @@ def take_records(ws: Workspace, inc: Incoming) -> dict:
     out = {"items": 0, "kept": [], "validations": 0, "refused": [], "snapshot": None}
     if inc.snapshot is not None:
         out["snapshot"] = snapshot.merge(ws, inc.snapshot, inc.path.name)
+    out["merged"] = []
+    by_title = {i.title: i.id for i in ws.items.values() if i.title}
     for row in inc.items:
         try:
             if not isinstance(row, dict):
                 raise ForgeError("not an object")
-            it = WorkItem(id=str(row.get("id", "")), area=str(row.get("area", "")),
-                          status=str(row.get("status", "")), priority=str(row.get("priority", "")),
-                          title=str(row.get("title", "")), notes=str(row.get("notes", "")),
-                          baseline=str(row.get("baseline", "")))
-            rev = row.get("revision", 1)
-            if not isinstance(rev, int) or rev < 1:
-                raise ForgeError("revision must be a whole number from 1")
-            if it.status not in STATUSES or it.priority not in PRIORITIES or not it.area.strip():
-                raise ForgeError("needs a known status, priority and an area")
-            old = ws.items.get(it.id)
+            title = str(row.get("title") or "")
+            real = str(row.get("id") or "")
+            # the Forge's handoff Markdown has titles but no ids: find the item by
+            # its title, else give it a steady id made from the title
+            rid = real or by_title.get(title) or (forgefiles.slug(title) if title else "")
+            it = WorkItem(id=rid, area=str(row.get("area", "")), status=str(row.get("status", "")),
+                          priority=str(row.get("priority", "")), title=title, notes=str(row.get("notes") or ""),
+                          baseline=str(row.get("baseline") or ""))
+            rev = row.get("revision", 0)
+            if not isinstance(rev, int) or isinstance(rev, bool) or rev < 0:
+                raise ForgeError("revision must be a whole number from 0")
+            ws.check_item(it)
+            moved: list = []
+            twin = by_title.get(title) if real else None
+            if twin and twin != rid and twin.startswith("forge-") and ws.items[twin].source == "forge":
+                # an item first known only by its title now has its real id
+                moved = ws.items.pop(twin).selections
+                out["merged"].append(f"{twin} -> {rid}")
+            old = ws.items.get(rid)
             if old is not None and old.source == "studio":
-                out["kept"].append(it.id)          # changed here; the hosted Forge doesn't have it yet
+                out["kept"].append(rid)            # changed here; the hosted Forge doesn't have it yet
                 continue
-            # check the id and baseline the same way a save does, then mark it as Codex's
-            probe = WorkItem(**{**it.__dict__})
-            ws.save_item(probe, None if it.id not in ws.items else ws.items[it.id].revision)
-            if old is not None:
-                probe.selections = old.selections
-            probe.revision, probe.source, probe.updated = rev, "forge", inc.created or now()
-            ws.items[it.id] = probe
+            if old is not None and not real and old.source in ("forge", "snapshot") and old.revision > rev:
+                rev = old.revision                 # the Markdown carries no revision; keep the known one
+            it.selections = (old.selections if old else []) + moved
+            it.revision, it.source = rev, "forge"
+            it.updated = str(row.get("updated") or "") or inc.created or now()
+            ws.items[rid] = it
+            if title:
+                by_title[title] = rid
             out["items"] += 1
         except ForgeError as exc:
-            out["refused"].append(f"work item {row.get('id', '?') if isinstance(row, dict) else '?'}: {exc}")
-    have = {(v.check, v.outcome, v.baseline, v.evidence, v.item) for v in ws.validations}
+            who = (row.get("id") or row.get("title") or "?") if isinstance(row, dict) else "?"
+            out["refused"].append(f"work item {who}: {exc}")
+    def key(v):
+        return (v.check, v.outcome, v.baseline, " ".join(v.evidence.split()), v.item)
+    have = {key(v) for v in ws.validations}
     for row in inc.validations:
         try:
             if not isinstance(row, dict):
@@ -173,16 +214,16 @@ def take_records(ws: Workspace, inc: Incoming) -> dict:
                            item=str(row.get("item", "")), notes=str(row.get("notes", "")))
             if v.check not in CHECKS or v.outcome not in OUTCOMES:
                 raise ForgeError(f"check must be one of {', '.join(CHECKS)}; outcome one of {', '.join(OUTCOMES)}")
-            key = (v.check, v.outcome, v.baseline, v.evidence, v.item)
-            if key in have:
+            k = key(v)
+            if k in have:
                 continue
             ws.record(v)
             v.source = "forge"
-            have.add(key)
+            have.add(k)
             out["validations"] += 1
         except ForgeError as exc:
             out["refused"].append(f"validation {row.get('check', '?') if isinstance(row, dict) else '?'}: {exc}")
-    if inc.kind == "package":
+    if inc.kind in ("package", "forge-handoff"):
         ws.received.append({"file": inc.path.name, "from": inc.sender, "created_utc": inc.created,
                             "received_utc": now(), "note": inc.note, "handoff": inc.handoff})
     ws.write()
@@ -316,7 +357,7 @@ def process(ws: Workspace, inbox: Path, mod_root: Optional[Path] = None, campaig
 
 def _counts(got: dict) -> dict:
     return {"items": got["items"], "validations": got["validations"], "kept": got["kept"],
-            "refused": got["refused"], "snapshot": got["snapshot"]}
+            "merged": got.get("merged", []), "refused": got["refused"], "snapshot": got["snapshot"]}
 
 
 def _log_records(got: dict, log) -> None:

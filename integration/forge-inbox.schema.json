@@ -21,7 +21,7 @@
           "area": {"type": "string", "minLength": 1},
           "status": {"enum": ["Backlog", "In progress", "Blocked", "Done"]},
           "priority": {"enum": ["Low", "Normal", "High", "Critical"]},
-          "revision": {"type": "integer", "minimum": 1, "description": "The hosted Forge record's revision"},
+          "revision": {"type": "integer", "minimum": 0, "description": "The hosted Forge record's revision"},
           "title": {"type": "string"},
           "notes": {"type": "string"},
           "baseline": {"type": "string", "pattern": "^([0-9a-f]{40})?$"}
@@ -36,8 +36,9 @@
         "required": ["check", "outcome", "evidence", "baseline"],
         "properties": {
           "check": {"enum": ["offline validation", "editor", "map compile", "faction selection",
-                             "campaign start", "battle", "movement / end turn", "save / reload"]},
-          "outcome": {"enum": ["passed", "failed", "blocked", "not run"]},
+                             "campaign start", "battle", "movement / end turn", "save / reload",
+                             "archive integrity"]},
+          "outcome": {"enum": ["passed", "failed", "blocked", "reported", "not run"]},
           "evidence": {"type": "string"},
           "baseline": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
           "item": {"type": "string"},

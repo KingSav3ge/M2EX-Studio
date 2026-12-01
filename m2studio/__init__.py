@@ -11,5 +11,5 @@ own code (Python, numpy, Pillow and Qt; nothing else):
   ui/       the window
 """
 
-__version__ = "2.0.0-stage19"
+__version__ = "2.0.0-stage20"
 APP_NAME = "M2EX Studio"
