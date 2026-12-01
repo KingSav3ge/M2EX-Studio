@@ -1,5 +1,30 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage21 (2026-12-01, Claude)
+
+- Ian: "The M2EX Mod Studio Website and Plugin are supposed to be browser
+  and plugin versions of the Standalone Mod Studio." Asked which first; Ian
+  chose the plugin version.
+- New `m2studio/mcp/`: `session.py` (the Studio without a window: open,
+  status, inspect, provinces, palette, paint/make sea/make land/heights via
+  edit.paint, edit_province as the Province panel, check/fix via
+  check.rules/fixes, undo/redo, plan_save/save/history/undo_save via
+  edit.save, forge_inbox) and `server.py` (MCP over stdio, JSON-RPC 2.0,
+  standard library only; 20 `studio_*` tools with read-only/destructive
+  hints; refusals come back as tool errors). `run.py --mcp`.
+- Assistant plugin 1.5.0 prepared (Documents/DLVA/work/
+  m2ex-studio-forge-plugin-20261201): `.mcp.json` starting
+  `${M2EX_STUDIO_PYTHON:-python} -E -s -B ${M2EX_STUDIO_HOME}/run.py --mcp`,
+  `mcpServers` in all three manifests, Studio skill section "Use the Studio
+  itself", and the old "do not replace the desktop interface with a browser
+  port" line replaced by Ian's direction. Not published. Whether Codex
+  reads `mcpServers` from a plugin manifest is not verified.
+- tests/test_mcp.py (7): a whole session over the real protocol in a
+  subprocess (open, inspect, paint, plan, check, save, history, undo save),
+  refusals, markers, province edits, signed heights, palettes, Forge inbox.
+- Next: the browser version on the same engine (Pyodide in the page), for
+  Codex to host at the M2EX Mod Studio site.
+
 ## 2.0.0-stage20 (2026-12-01, Claude)
 
 - Ian: the published plugin zip (1.4.0, same skills as prepared in stage

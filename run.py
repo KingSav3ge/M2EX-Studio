@@ -20,6 +20,10 @@
                                    (undo them in History). A dry run unless
                                    --apply; exit 1 if anything was refused
 
+    python run.py --mcp            M2EX Studio as a plugin: an MCP tool server on
+                                   stdin/stdout for Claude or Codex (open, inspect,
+                                   paint, check, save with backup and undo)
+
 Qt (PySide6) is used from wherever Python already finds it. If it isn't
 installed, the launcher looks for an unpacked copy in ``vendor`` here or in
 the M2EX-Mod-Studio folder next to this one, and failing that unpacks the
@@ -206,6 +210,10 @@ def main(argv) -> int:
         return signed_candidate([a for a in argv if a != "--signed-candidate"])
     if "--forge-inbox" in argv:
         return forge_inbox([a for a in argv if a != "--forge-inbox"])
+    if "--mcp" in argv:
+        sys.path.insert(0, str(HERE))
+        from m2studio.mcp.server import main as mcp_main
+        return mcp_main(CONFIG)
     ensure_qt()
     sys.path.insert(0, str(HERE))
     from m2studio.ui.app import main as app_main

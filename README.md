@@ -1,4 +1,4 @@
-# M2EX Studio 2.0.0-stage20
+# M2EX Studio 2.0.0-stage21
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
@@ -7,7 +7,9 @@ engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
 those were read only to learn the file formats and to know which features to
 build.
 
-Stage 20 lets the Forge inbox read the hosted Forge's own downloads. Stage 19
+Stage 21 is the plugin version of the Studio: `run.py --mcp` puts the
+Studio's engine behind tools Claude or Codex can use (see *The Studio as a
+plugin*). Stage 20 let the Forge inbox read the hosted Forge's own downloads. Stage 19
 made the DLVA Forge part of the Studio: a plugin system, the Forge as
 its first plugin, and a **Forge inbox** through which work Codex does in the
 Forge comes straight into the Studio (see *The Forge*). Stage 18 added a
@@ -831,6 +833,30 @@ Without the window, `run.py --forge-inbox MOD` checks everything in the inbox
 against MOD (a dry run), and `run.py --forge-inbox MOD --apply` saves the
 changesets through the same save, each a History entry you can undo. Run it
 with the Studio closed, or with nothing unsaved in it.
+
+## The Studio as a plugin
+
+The standalone Studio is this window. The plugin version is the same engine
+without the window, as tools an assistant (Claude or Codex) can use:
+`run.py --mcp` starts an MCP tool server on stdin/stdout. The assistant
+plugin (DLVA Development Forge 1.5.0 or later) starts it for you when two
+environment variables are set: `M2EX_STUDIO_HOME` (this folder) and
+`M2EX_STUDIO_PYTHON` (the Python the Studio runs on).
+
+| Tool | What it does |
+|---|---|
+| `studio_open`, `studio_status` | Open a mod on a campaign's map; what is open, unsaved changes, undo steps |
+| `studio_inspect_tile`, `studio_province`, `studio_list_provinces` | What the Selection panel and Provinces list show |
+| `studio_palette`, `studio_paint`, `studio_make_sea`, `studio_make_land`, `studio_heights` | The paint tools: one undo step each, settlement and port tiles left alone, signed heights land-only |
+| `studio_edit_province` | The Province panel's fields |
+| `studio_check`, `studio_fix` | Check map and its automatic fixes |
+| `studio_undo`, `studio_redo` | Undo steps |
+| `studio_plan_save`, `studio_save`, `studio_history`, `studio_undo_save` | The reviewed save: what it would write, the save with its backup, History, undoing a save |
+| `studio_forge_inbox` | Process the Forge inbox against the open mod |
+
+Nothing reaches the mod until `studio_save`, which backs up what it replaces
+just as the window's save does. Don't point the tools at a mod the window has
+open with unsaved work. The browser version is planned on the same engine.
 
 ## Plugins
 
