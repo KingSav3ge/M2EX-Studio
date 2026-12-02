@@ -1,4 +1,4 @@
-# M2EX Studio 2.0.0-stage21
+# M2EX Studio 2.0.0-stage22
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
@@ -7,7 +7,9 @@ engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
 those were read only to learn the file formats and to know which features to
 build.
 
-Stage 21 is the plugin version of the Studio: `run.py --mcp` puts the
+Stage 22 gives the plugin version the Campaign system: campaign settings and
+faction lists, factions and diplomacy, characters and armies, and resources,
+forts and watchtowers (15 more `studio_*` tools, 35 in all). Stage 21 is the plugin version of the Studio: `run.py --mcp` puts the
 Studio's engine behind tools Claude or Codex can use (see *The Studio as a
 plugin*). Stage 20 let the Forge inbox read the hosted Forge's own downloads. Stage 19
 made the DLVA Forge part of the Studio: a plugin system, the Forge as
@@ -839,7 +841,7 @@ with the Studio closed, or with nothing unsaved in it.
 The standalone Studio is this window. The plugin version is the same engine
 without the window, as tools an assistant (Claude or Codex) can use:
 `run.py --mcp` starts an MCP tool server on stdin/stdout. The assistant
-plugin (DLVA Development Forge 1.5.0 or later) starts it for you when two
+plugin (M2EX Mod Studio 1.5.1 or later) starts it for you when two
 environment variables are set: `M2EX_STUDIO_HOME` (this folder) and
 `M2EX_STUDIO_PYTHON` (the Python the Studio runs on).
 
@@ -853,10 +855,25 @@ environment variables are set: `M2EX_STUDIO_HOME` (this folder) and
 | `studio_undo`, `studio_redo` | Undo steps |
 | `studio_plan_save`, `studio_save`, `studio_history`, `studio_undo_save` | The reviewed save: what it would write, the save with its backup, History, undoing a save |
 | `studio_forge_inbox` | Process the Forge inbox against the open mod |
+| `studio_campaign`, `studio_edit_campaign` | The Campaign tab's settings, flags and faction lists (playable, unlockable, nonplayable) |
+| `studio_faction`, `studio_edit_faction`, `studio_add_faction`, `studio_remove_faction` | A faction's AI, money, settlements, characters and diplomacy (standings and relations, optionally both ways); adding one, or removing it with an heir for its settlements |
+| `studio_characters`, `studio_character`, `studio_edit_character`, `studio_add_character`, `studio_remove_character` | The Characters tab: kind, gender, role, age, position, traits, ancillaries and army |
+| `studio_objects`, `studio_add_object`, `studio_move_object`, `studio_delete_object` | Resources, forts and watchtowers |
+
+The campaign tools keep the window's rules: characters stand on land unless
+they are admirals (or `allow_water`), objects go on land and never on a
+settlement or port, names have no commas. Factions, units, traits and
+ancillaries the mod's data files don't define are let through as warnings,
+as the window lets them through; when the file is missing the warning says
+they couldn't be checked. Characters are named by `name`, with `faction`
+or `nth` when several share it. `studio_check` takes rule groups (`strat`,
+`region`, `marker`, `mod`...) as well as full codes, and refuses names it
+doesn't know.
 
 Nothing reaches the mod until `studio_save`, which backs up what it replaces
 just as the window's save does. Don't point the tools at a mod the window has
-open with unsaved work. The browser version is planned on the same engine.
+open with unsaved work. The browser edition (https://m2exms.ianbcam.chatgpt.site)
+runs the same engine in WebAssembly.
 
 ## Plugins
 
@@ -1082,7 +1099,11 @@ layers 0.3 s; undo and redo under 0.01 s; working out a save of three layers
 2.3 s. Through the window, each brush move took 4-7 ms and a 100-tile pencil
 ring with its 9,800-tile fill finished in 0.36 s.
 
-**Not yet run on Windows** and not yet checked in a game.
+Run on Windows (2026-12-01, stage 22: 307 tests, the SciPy errors and the
+DLVA signed-height fixture, whose pinned HGT the installed mod no longer
+has, apart; `validation/campaign-tools-stage22-windows-tests.txt`). The
+window tests need the Studio's Qt on the path, as `run.py` sets it. Not yet
+checked in a game.
 
 ```text
 python -m unittest discover -s tests -v
