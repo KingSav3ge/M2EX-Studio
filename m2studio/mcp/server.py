@@ -250,7 +250,10 @@ class Server:
                           "serverInfo": {"name": "m2ex-studio", "title": "M2EX Studio", "version": __version__},
                           "instructions": "M2EX Studio's engine. Open a mod with studio_open; edits are undo "
                                           "steps in memory until studio_save, which backs up and records a "
-                                          "History entry. Use a disposable copy unless the user named the mod."}
+                                          "History entry. Call studio_plan_save and review its file list before "
+                                          "studio_save. This is a separate session from the desktop window; "
+                                          "save or close its unsaved work before editing the same mod. "
+                                          "Use a disposable copy unless the user named the mod."}
             elif method == "ping":
                 result = {}
             elif method == "tools/list":

@@ -1,6 +1,11 @@
 # Desktop Studio and the assistant plugin
 
-There are two directions.
+**Direct local Codex tools (stage 21).** Double-click **Connect Codex.cmd**
+in the Studio folder to verify and register its 35 local engine tools in
+Codex's native MCP configuration. See [setup and checks](CODEX.md). The hosted
+assistant plugin does not register a Windows process by itself.
+
+There are also two snapshot/inbox directions.
 
 **Forge to Studio (stage 19).** Work Codex does through the Forge goes into
 the Studio through the Forge inbox, `config/plugins/forge/inbox` in the

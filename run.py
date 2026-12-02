@@ -24,6 +24,12 @@
                                    stdin/stdout for Claude or Codex (open, inspect,
                                    paint, check, save with backup and undo)
 
+    python run.py --setup-codex    check the local tool server and register it
+                                   in Codex's native config.toml (no Qt needed)
+    python run.py --check-codex [MOD]
+                                   check all Studio tools; optionally open MOD
+                                   read-only, without changing Codex settings
+
 Qt (PySide6) is used from wherever Python already finds it. If it isn't
 installed, the launcher looks for an unpacked copy in ``vendor`` here or in
 the M2EX-Mod-Studio folder next to this one, and failing that unpacks the
@@ -202,6 +208,11 @@ def forge_inbox(argv) -> int:
 
 
 def main(argv) -> int:
+    for flag in ("--setup-codex", "--check-codex"):
+        if flag in argv:
+            from m2studio.mcp.codex_setup import main as codex_main
+            return codex_main([a for a in argv if a != flag], studio=HERE,
+                              check_only=flag == "--check-codex")
     if "--check" in argv:
         return check([a for a in argv if a != "--check"])
     if "--signed-check" in argv:
