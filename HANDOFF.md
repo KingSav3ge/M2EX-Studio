@@ -1,5 +1,31 @@
 # M2EX Studio - handoff log
 
+## 2026-12-03 — Codex — rebase local integration onto Stage 22
+
+Baseline: 130bf871ddac56bfb92932f4f0ef19b505a169c5 (current main, Stage 22).
+Branch: codex/local-mcp-integration; updates PR #5. The prior Stage 21
+integration ZIPs are superseded and must not be copied over Stage 22.
+
+- Rebased the native Codex setup onto main, resolving README and HANDOFF
+  conflicts by retaining the Stage 22 campaign documentation and history.
+  session.py and campaign.py remain byte-identical to main. server.py retains
+  all 35 tools; its only integration change is the save-plan/session guidance.
+  run.py retains main and adds only the setup/check entrypoints.
+- The diagnostic now requires the 20 map/core tools plus all 15 campaign tools,
+  and tolerates later additive tools rather than enforcing an exact old count.
+  Setup instructions and tests identify Stage 22 and 35 local tools. The
+  published browser edition remains a separate Stage 21 engine; this source
+  rebase does not claim to upgrade it.
+- Added a real-stdio campaign regression: edit campaign settings, faction
+  money, character age and a resource position, check the strat group, review,
+  save only descr_strat.txt and restore original files byte for byte.
+- Verification: 49 targeted tests passed, 3 subtests passed and 1 optional
+  Codex-client test skipped by default. run.py --check and --check-codex
+  passed on Linux; the latter reports 2.0.0-stage22 and 35 tools. New ZIPs
+  contain Stage 22's campaign.py, session.py and tool table, replacing the
+  stale downloads. Existing limitations on Windows host activation and
+  native-game testing remain unchanged.
+
 ## 2.0.0-stage22 (2026-12-01, Claude)
 
 - Ian asked for an assessment of the Studio, then "Campaign tools first":
@@ -38,6 +64,36 @@
   world, Map tools, Mod data editors and imports, new mod, Run, Plugins.
 - Next: Codex can build these 15 operations into the browser edition's
   "Studio operations" (same engine); then Map tools or Mod data.
+
+## 2026-12-02 — Codex — native Codex registration
+
+Baseline: 9f3ed6bbccaaf528b26bc9bc6b04f24423ea8a30 (main, Stage 21).
+Branch: codex/local-mcp-integration. Scope: run.py setup/check entrypoints,
+m2studio/mcp/codex_setup.py, server initialization guidance, two Windows setup
+launchers, integration documentation and tests. Preserve Claude's engine,
+desktop UI and user configuration/mod data. No website/PC relay is claimed.
+
+- Connect Codex.cmd registers the selected installation in Codex's native
+  config.toml, bypassing the unverified assistant-plugin mcpServers mechanism.
+  Runs a real process check before writing. Absolute Python/run.py paths,
+  UTF-8 mode, explicit Studio settings, startup/tool timeouts, atomic config
+  write, byte-preserving backup, idempotency and guarded marked-block updates.
+- Check Codex.cmd / run.py --check-codex verifies 20 tools, identity and initial
+  status, optionally opening a named mod read-only with temporary settings.
+  No Qt dependency and no extra network service. Conflicting registrations and
+  invalid TOML are refused. Python 3.11+ or an existing tomli is needed to merge.
+- Hosted plugin skills are updated separately to distinguish native desktop
+  registration, browser operations and Forge tools; App identity/config stays.
+- Verification: 38 targeted tests passed (setup, native MCP protocol, selection,
+  Forge inbox), plus 3 subtests. run.py --check passed on Linux with Python
+  3.12.14, NumPy 2.3.5, Pillow 13 and Qt installed. Codex CLI
+  0.172.0-alpha.2 accepted the exact generated command/args/env/timeouts via
+  `codex mcp get --json` with a command-line configuration override.
+- Opt-in real Codex app-server test was attempted. This cloud's read-only
+  /home/agent/.codex profile prevented startup (installation_id write), before
+  MCP discovery. No model request was made. Studio's real subprocess tests
+  passed; full Codex-host activation is not claimed. Windows desktop activation,
+  full DLVA map and native-game runs remain unverified.
 
 ## 2.0.0-stage21 (2026-12-01, Claude)
 

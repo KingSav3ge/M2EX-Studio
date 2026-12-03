@@ -840,10 +840,15 @@ with the Studio closed, or with nothing unsaved in it.
 
 The standalone Studio is this window. The plugin version is the same engine
 without the window, as tools an assistant (Claude or Codex) can use:
-`run.py --mcp` starts an MCP tool server on stdin/stdout. The assistant
-plugin (M2EX Mod Studio 1.5.1 or later) starts it for you when two
-environment variables are set: `M2EX_STUDIO_HOME` (this folder) and
-`M2EX_STUDIO_PYTHON` (the Python the Studio runs on).
+`run.py --mcp` starts an MCP tool server on stdin/stdout. To connect Codex
+desktop/CLI on the same PC, double-click **Connect Codex.cmd**, then restart
+Codex. Setup verifies all 35 tools before adding a native Codex registration,
+backing up and preserving existing settings. No manual environment variables
+or plugin-manifest support are needed. **Check Codex.cmd** checks the server
+without changing Codex settings. See [Codex setup](integration/CODEX.md).
+
+The hosted assistant plugin provides the browser editor and Forge tools. It
+does not start a Windows process; local registration is a separate setup step.
 
 | Tool | What it does |
 |---|---|
@@ -872,8 +877,8 @@ doesn't know.
 
 Nothing reaches the mod until `studio_save`, which backs up what it replaces
 just as the window's save does. Don't point the tools at a mod the window has
-open with unsaved work. The browser edition (https://m2exms.ianbcam.chatgpt.site)
-runs the same engine in WebAssembly.
+open with unsaved work. The browser edition runs the Stage 21 engine in its
+own in-memory session; it is separate from these local Codex tools.
 
 ## Plugins
 
