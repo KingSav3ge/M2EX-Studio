@@ -1,5 +1,44 @@
 # M2EX Studio - handoff log
 
+## 2.0.0-stage22 (2026-12-01, Claude)
+
+- Ian asked for an assessment of the Studio, then "Campaign tools first":
+  the browser and plugin versions had the map core only; the Campaign
+  system came next.
+- New `m2studio/mcp/campaign.py` (the Campaign, Characters and Objects tabs
+  without a window, through `game.strat` and `edit.objects`, one MapDoc step
+  each) and 15 tools in `server.py`: studio_campaign, studio_edit_campaign,
+  studio_faction, studio_edit_faction, studio_add_faction,
+  studio_remove_faction, studio_characters, studio_character,
+  studio_edit_character, studio_add_character, studio_remove_character,
+  studio_objects, studio_add_object, studio_move_object,
+  studio_delete_object (35 tools in all).
+- `studio_check`'s `only` silently ran nothing for an unknown name (`strat`
+  matched no code); it now takes groups (`strat` = every `strat.*`) and
+  refuses unknown names.
+- tests/test_mcp_campaign.py (10). On Windows with the Studio's Qt: 307
+  tests, the 3 SciPy errors and 3 DlvaFixture failures apart. The fixture
+  pins the installed mod's map_heights.hgt as of 2026-11-29 (69c3427e...);
+  the Steam copy now has 92d96fab..., so it no longer applies (not a
+  Studio fault; earlier records were Linux runs that skipped it).
+- Tried on a disposable copy (DLVA-regions plus the repo's
+  authoring/current-source36 imperial_campaign; 93 factions, 1,616
+  characters): reads under 0.03 s; faction money and both-way standings,
+  a character edit, a new character at its faction's first settlement, a
+  resource move; plan, save (descr_strat.txt plus the names file the copy
+  lacks), undo save. Check's strat rules there: 4 fatal (ireland and
+  brittany settlements in regions the current descr_regions.txt doesn't
+  have: ne_ireland_region, central_ireland_region, Cornouaille_Leon_Province,
+  Tregor_Penthievre_Rance_Province) - that snapshot predates the current
+  province names; check the live imperial campaign before acting.
+- Assessment record: the desktop Studio opens the DLVA source map (4080 x
+  2040, 1874 provinces, signed) in 2.1 s; Check map there: 8 fatal (3 orphan
+  port pixels at 3105,522 1478,1071 1208,1132; 5 units with accent Native
+  missing from descr_sounds_accents.txt). Still desktop-only: Generate, real
+  world, Map tools, Mod data editors and imports, new mod, Run, Plugins.
+- Next: Codex can build these 15 operations into the browser edition's
+  "Studio operations" (same engine); then Map tools or Mod data.
+
 ## 2.0.0-stage21 (2026-12-01, Claude)
 
 - Ian: "The M2EX Mod Studio Website and Plugin are supposed to be browser

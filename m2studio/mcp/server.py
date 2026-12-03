@@ -90,7 +90,8 @@ def tools(s: Session) -> Dict[str, tuple]:
             "settlement_shown, owner, level. One undo step.",
             _obj({"name": S, "fields": {"type": "object"}}, ["name", "fields"]), False, False,
             lambda a: s.edit_province(a["name"], a["fields"])),
-        "studio_check": ("Run Check map (every rule, or only the named ones) and list the findings and the "
+        "studio_check": ("Run Check map (every rule, or only the named ones: a code such as strat.parse, or "
+                         "a group such as strat, region, marker, mod) and list the findings and the "
                          "automatic fixes with how much each would do.",
                          _obj({"only": {"type": "array", "items": S}, "limit": I}), True, False,
                          lambda a: s.check(a.get("only"), int(a.get("limit", 300)))),
@@ -116,6 +117,107 @@ def tools(s: Session) -> Dict[str, tuple]:
             "Process the Studio's Forge inbox against the open mod: take in work items, results and "
             "handoffs; check changesets; with apply, save them (each a History entry).",
             _obj({"apply": B}), False, True, lambda a: s.forge_inbox(bool(a.get("apply", False)))),
+        **campaign_tools(s.campaign),
+    }
+
+
+TILE = {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2,
+        "description": "A map tile [x, y] (x east, y south, from the north-west corner)."}
+WHO = {"name": {"type": "string"}, "faction": {"type": "string"},
+       "nth": {"type": "integer", "description": "Which of several characters with this name (0 first), "
+                                                 "when faction alone doesn't tell them apart."}}
+CHARACTER_FIELDS = {
+    "type": "object",
+    "description": "Any of: name, kind (named character, general, admiral, spy, ...), gender (male/female), "
+                   "role (leader, heir or \"\"), age, tile [x, y], extras ([\"portrait x\", \"label y\"]), "
+                   "traits ([[trait, level], ...]), ancillaries ([name, ...]), units ([{type, exp 0-9, "
+                   "armour 0-3, weapon 0-3}, ...] or [[type, exp, armour, weapon], ...]). A list given "
+                   "replaces the whole list.",
+}
+
+
+def campaign_tools(c) -> Dict[str, tuple]:
+    """The Campaign, Characters and Objects tabs (descr_strat.txt)."""
+    S, I, N, B = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "boolean"}
+    return {
+        "studio_campaign": (
+            "The open campaign's settings (start/end date, timescale, spawn values...), flags, faction "
+            "rosters (playable, unlockable, nonplayable) and every faction with its AI, money and how many "
+            "settlements and characters it has; also the resource and fort types.",
+            _obj({}), True, False, lambda a: c.campaign()),
+        "studio_edit_campaign": (
+            "Change campaign settings ({start_date: \"1180 summer\", timescale: \"0.5\", ...}), flags "
+            "({night_battles_enabled: true}) and rosters ({playable: [faction, ...]}, the whole list), as "
+            "the Campaign tab does. One undo step.",
+            _obj({"settings": {"type": "object"}, "flags": {"type": "object"}, "rosters": {"type": "object"}}),
+            False, False, lambda a: c.edit_campaign(a.get("settings"), a.get("flags"), a.get("rosters"))),
+        "studio_faction": (
+            "One faction in the campaign: AI, ai_label, money, roster, settlements (with level and "
+            "buildings), characters, and its standings and relations towards others and theirs towards it.",
+            _obj({"name": S}, ["name"]), True, False, lambda a: c.faction(a["name"])),
+        "studio_edit_faction": (
+            "Change a faction's fields (ai, ai_label, denari, denari_kings_purse), standings ({faction: "
+            "-1..1, or null to drop}) and relations ({faction: at_war_with | allied_to | neutral}); "
+            "both_ways applies the standings and relations given from the other side too. One undo step.",
+            _obj({"name": S, "fields": {"type": "object"}, "standings": {"type": "object"},
+                  "relations": {"type": "object"}, "both_ways": B}, ["name"]), False, False,
+            lambda a: c.edit_faction(a["name"], a.get("fields"), a.get("standings"), a.get("relations"),
+                                     bool(a.get("both_ways", False)))),
+        "studio_add_faction": (
+            "Add a faction to the campaign: an empty section (AI, money) and a place in a roster. Give it "
+            "provinces with studio_edit_province (owner) and characters with studio_add_character. Warns "
+            "when descr_sm_factions.txt doesn't define it. One undo step.",
+            _obj({"name": S, "ai": S, "denari": I, "roster": S}, ["name"]), False, False,
+            lambda a: c.add_faction(a["name"], a.get("ai") or "balanced smith", int(a.get("denari", 10000)),
+                                    a.get("roster", "playable"))),
+        "studio_remove_faction": (
+            "Take a faction out of the campaign with its characters, roster places and diplomacy; its "
+            "settlements go to heir, or are removed when no heir is given. One undo step.",
+            _obj({"name": S, "heir": S}, ["name"]), False, False,
+            lambda a: c.remove_faction(a["name"], a.get("heir"))),
+        "studio_characters": (
+            "Characters in the campaign (all, or one faction's), with kind, tile and army size; query "
+            "filters by name or kind.",
+            _obj({"faction": S, "query": S, "limit": I}), True, False,
+            lambda a: c.characters(a.get("faction"), a.get("query", ""), int(a.get("limit", 300)))),
+        "studio_character": (
+            "One character as the Characters tab's editor shows it: kind, gender, role, age, tile, extras, "
+            "traits, ancillaries and army.", _obj(WHO, ["name"]), True, False,
+            lambda a: c.character(a["name"], a.get("faction"), a.get("nth"))),
+        "studio_edit_character": (
+            "Change a character: any of its fields, including tile to move it. Refused on water unless it "
+            "is an admiral or allow_water. Unknown units, traits and ancillaries come back as warnings. "
+            "One undo step.",
+            _obj(dict(WHO, fields=CHARACTER_FIELDS, allow_water=B), ["name", "fields"]), False, False,
+            lambda a: c.edit_character(a["name"], a["fields"], a.get("faction"), a.get("nth"),
+                                       bool(a.get("allow_water", False)))),
+        "studio_add_character": (
+            "Add a character to a faction (fields as for studio_edit_character; name required). Without a "
+            "tile it stands at the faction's first settlement. One undo step.",
+            _obj({"faction": S, "fields": CHARACTER_FIELDS, "allow_water": B}, ["faction", "fields"]),
+            False, False,
+            lambda a: c.add_character(a["faction"], a["fields"], bool(a.get("allow_water", False)))),
+        "studio_remove_character": (
+            "Delete a character and its army. One undo step.", _obj(WHO, ["name"]), False, False,
+            lambda a: c.remove_character(a["name"], a.get("faction"), a.get("nth"))),
+        "studio_objects": (
+            "Resources, forts and watchtowers on the campaign map (all, one kind, or in an area), with the "
+            "resource and fort types the mod has.",
+            _obj({"kind": S, "area": AREA, "limit": I}), True, False,
+            lambda a: c.objects(a.get("kind"), a.get("area"), int(a.get("limit", 500)))),
+        "studio_add_object": (
+            "Place a resource (type required), fort or watchtower on a land tile that isn't a settlement or "
+            "port. One undo step.", _obj({"kind": S, "tile": TILE, "type": S, "extra": S}, ["kind", "tile"]),
+            False, False, lambda a: c.add_object(a["kind"], a["tile"], a.get("type", ""), a.get("extra", ""))),
+        "studio_move_object": (
+            "Move the resource, fort or watchtower at tile to another land tile; type picks one when "
+            "several share the tile. One undo step.",
+            _obj({"kind": S, "tile": TILE, "to": TILE, "type": S}, ["kind", "tile", "to"]), False, False,
+            lambda a: c.move_object(a["kind"], a["tile"], a["to"], a.get("type"))),
+        "studio_delete_object": (
+            "Delete the resource, fort or watchtower at tile. One undo step.",
+            _obj({"kind": S, "tile": TILE, "type": S}, ["kind", "tile"]), False, False,
+            lambda a: c.delete_object(a["kind"], a["tile"], a.get("type"))),
     }
 
 

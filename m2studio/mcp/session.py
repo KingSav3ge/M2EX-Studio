@@ -36,6 +36,8 @@ class Session:
     def __init__(self, config_dir: Optional[Path] = None):
         self.doc: Optional[MapDoc] = None
         self.config_dir = config_dir
+        from .campaign import Campaign
+        self.campaign = Campaign(self)
 
     # -- the mod ---------------------------------------------------------------
     def need(self) -> MapDoc:
@@ -216,6 +218,17 @@ class Session:
 
     # -- checking ------------------------------------------------------------------
     def check(self, only: Optional[List[str]] = None, limit: int = 300) -> dict:
+        """``only`` names rules by code (``strat.parse``) or by the part
+        before the dot (``strat`` for every ``strat.*`` rule)."""
+        if only:
+            codes = [r.code for r in rules.RULES]
+            picked = {c for o in only for c in codes if c == o or c.startswith(o + ".")}
+            unknown = [o for o in only if not any(c == o or c.startswith(o + ".") for c in codes)]
+            if unknown:
+                groups = sorted({c.split(".")[0] for c in codes})
+                raise StudioError(f"No rule called {', '.join(unknown)}. Groups: {', '.join(groups)}; "
+                                  f"or a full code such as {codes[0]}.")
+            only = sorted(picked)
         rep = rules.run(self.need(), only)
         return {"summary": rep.summary(), "fatal": rep.count("fatal"), "warnings": rep.count("warn"),
                 "notes": rep.count("note"), "rules_failed": rep.failed,
