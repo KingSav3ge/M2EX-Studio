@@ -34,6 +34,7 @@ from ..formats.text import TextDoc
 from ..game import vocab
 from ..game.terrain import LAYER, Terrain, layer_size
 from .mapdoc import BASE_REL, CAMPAIGN_REL, StudioError
+from .newmap import MAX_SIDE
 from .save import FileChange, SavePlan
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$")
@@ -170,8 +171,8 @@ def check(spec: NewModSpec) -> List[str]:
     unknown = [g for g in spec.groups if g not in GROUPS]
     if unknown:
         out.append(f"Unknown file groups: {', '.join(unknown)}.")
-    if spec.starter_map and not (24 <= spec.width <= 1024 and 24 <= spec.height <= 1024):
-        out.append("The starter map must be 24 to 1024 tiles on each side.")
+    if spec.starter_map and not (24 <= spec.width <= MAX_SIDE and 24 <= spec.height <= MAX_SIDE):
+        out.append(f"The starter map must be 24 to {MAX_SIDE:,} tiles on each side.")
     if spec.source is not None and not (Path(spec.source) / "data").is_dir():
         out.append(f"{spec.source} has no data folder to copy from.")
     return out

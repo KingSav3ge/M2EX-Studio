@@ -395,8 +395,9 @@ then Undo or Review and save.
 ## New map and campaign
 
 **Map > New map and campaign...** makes everything a map needs to load, in
-one reviewed plan: every layer at the size you ask (24 to 1024 tiles a
-side), descr_terrain.txt, descr_regions.txt, descr_strat.txt, the name
+one reviewed plan: every layer at the size you ask (24 to 4,095 tiles a
+side, up to 4,096 provinces; past DLVA's 4,080 tiles a side or 1,874
+provinces the plan warns that nothing that size is known to run in game yet), descr_terrain.txt, descr_regions.txt, descr_strat.txt, the name
 lookup, names for every province and settlement, a campaign script, events,
 one mercenary pool over the whole map, and victory terms.
 
@@ -417,7 +418,10 @@ one mercenary pool over the whole map, and victory terms.
   getting its share, with borders that wander; each is in one piece. Islets
   too small for a province join the nearest one. Each settlement stands with
   its own province on all four sides, and each province with a coast gets a
-  port on open sea.
+  port on one of its own coast tiles beside open sea, the way working mods
+  place them (a land tile, never on the water, and not one that would cut
+  the province in two). A DLVA-sized map (3,400 x 1,540, 1,900 provinces)
+  builds in about 40 seconds.
 - **Who holds what:** each faction you tick gets one province, spread across
   the map, with its leader (the first name in descr_names.txt) in the
   settlement and the faction's general_unit from the EDU as bodyguard; the

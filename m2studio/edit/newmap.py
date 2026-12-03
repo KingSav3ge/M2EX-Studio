@@ -26,7 +26,8 @@ it would need a copy of the whole mod's models and textures to load.
 the land tiles, every sizeable island getting its share) and grown out from
 them a ring at a time, so each one is in one piece. Islets too small for a
 province join the nearest one. Each province gets a settlement on a tile whose
-four neighbours are its own, and a port on open sea where it has coast.
+four neighbours are its own, and, where it has coast on open sea, a port on
+one of its own coast tiles beside the sea (as working mods place them).
 
 **Who holds what.** Each faction picked gets one province, spread across the
 map, with its leader standing in the settlement and the bodyguard unit the EDU
@@ -63,7 +64,10 @@ from .mapdoc import CAMPAIGN_REL, RWM_NAME, MapDoc, StudioError
 from .save import FileChange, SavePlan
 
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,47}$")
-MIN_SIDE, MAX_SIDE = 24, 1024
+MIN_SIDE, MAX_SIDE = 24, 4095        # 4095: the 2x+1 layers stay within 8,191 pixels
+MAX_PROVINCES = 4096
+PROVEN_PROVINCES = 1874        # the most known to run in game (DLVA, on M2EX)
+PROVEN_SIDE = 4080             # the largest side known to run in game (DLVA, 4080 x 2040)
 STOCK_MAX = 510                 # the unmodified engine's largest side
 MIN_TILES = 16                  # a province smaller than this isn't worth a settlement
 SEA_BLUE = (0, 0, 253)
@@ -152,8 +156,8 @@ def check_spec(doc: MapDoc, spec: NewMapSpec) -> List[str]:
     room = spec.width * spec.height * (spec.share if spec.land == "island" else 0.5)
     if spec.provinces < 1:
         out.append("Ask for at least one province.")
-    elif spec.provinces > 2000:
-        out.append("That's more provinces than the engine can take.")
+    elif spec.provinces > MAX_PROVINCES:
+        out.append(f"The Studio makes at most {MAX_PROVINCES:,} provinces.")
     elif spec.land == "island" and spec.provinces * MIN_TILES > room:
         out.append(f"{spec.provinces} provinces need about {spec.provinces * MIN_TILES:,} land tiles; "
                    f"make the map or the island bigger, or ask for fewer.")
@@ -265,7 +269,7 @@ def island_heights(stage: MapDoc, share: float, seed: int) -> G.GenResult:
 # ---------------------------------------------------------------------------
 # provinces
 
-def _farthest(points: np.ndarray, k: int, rng) -> np.ndarray:
+def _farthest_brute(points: np.ndarray, k: int, rng) -> np.ndarray:
     first = int(rng.integers(len(points)))
     chosen = [first]
     d = ((points - points[first]) ** 2).sum(1)
@@ -276,13 +280,132 @@ def _farthest(points: np.ndarray, k: int, rng) -> np.ndarray:
     return points[chosen].astype(np.float64)
 
 
-def _nearest(points: np.ndarray, centres: np.ndarray) -> np.ndarray:
+def _farthest(points: np.ndarray, k: int, rng) -> np.ndarray:
+    """k points spread apart: each the one farthest from those already
+    chosen (ties to the lowest index), the same choice as comparing every
+    point each time. Kept on a grid, so a new point only updates the cells
+    near it and the farthest is found from each cell's own farthest."""
+    n = len(points)
+    if k <= 64 or n * k <= 20_000_000:
+        return _farthest_brute(points, k, rng)
+    first = int(rng.integers(n))
+    pts = points.astype(np.int64)
+    lo = pts.min(0)
+    span = pts.max(0) - lo + 1
+    cell = max(4, int(np.sqrt(span[0] * span[1] / 4096)))       # about 4,096 cells
+    gw, gh = int(span[0] // cell) + 1, int(span[1] // cell) + 1
+    key = ((pts[:, 1] - lo[1]) // cell) * gw + (pts[:, 0] - lo[0]) // cell
+    order = np.argsort(key, kind="stable")                      # index order within a cell
+    sp = pts[order]
+    start = np.searchsorted(key[order], np.arange(gw * gh + 1))
+    d = ((sp - pts[first]) ** 2).sum(1)
+    big = np.iinfo(np.int64).max
+    cmax = np.full(gw * gh, -1, np.int64)
+    carg = np.full(gw * gh, big, np.int64)                      # lowest original index at the max
+
+    def refresh(c0: int, c1: int) -> None:                      # cells c0..c1-1
+        for c in range(c0, c1):
+            a, b = start[c], start[c + 1]
+            if a == b:
+                continue
+            seg = d[a:b]
+            m = seg.max()
+            cmax[c] = m
+            carg[c] = order[a + int(np.argmax(seg == m))]
+    refresh(0, gw * gh)
+    chosen = [first]
+    for _ in range(1, k):
+        m = cmax.max()
+        cand = np.flatnonzero(cmax == m)
+        i = int(carg[cand].min())
+        chosen.append(i)
+        x, y = pts[i]
+        r = int(np.ceil(np.sqrt(m)))                            # nothing farther can get nearer
+        x0 = max(0, (x - r - lo[0]) // cell); x1 = min(gw - 1, (x + r - lo[0]) // cell)
+        y0 = max(0, (y - r - lo[1]) // cell); y1 = min(gh - 1, (y + r - lo[1]) // cell)
+        for gy in range(int(y0), int(y1) + 1):
+            c0, c1 = gy * gw + int(x0), gy * gw + int(x1) + 1
+            a, b = start[c0], start[c1]
+            if a == b:
+                continue
+            seg = sp[a:b]
+            nd = (seg[:, 0] - x) ** 2 + (seg[:, 1] - y) ** 2
+            np.minimum(d[a:b], nd, out=d[a:b])
+            refresh(c0, c1)
+    return points[chosen].astype(np.float64)
+
+
+def _nearest_brute(points: np.ndarray, centres: np.ndarray) -> np.ndarray:
     out = np.empty(len(points), np.int64)
-    c = centres.astype(np.float32)
+    c = centres.astype(np.float64)
     for s in range(0, len(points), 16384):
-        p = points[s:s + 16384].astype(np.float32)
+        p = points[s:s + 16384].astype(np.float64)
         d = (p[:, None, 0] - c[None, :, 0]) ** 2 + (p[:, None, 1] - c[None, :, 1]) ** 2
         out[s:s + 16384] = np.argmin(d, axis=1)
+    return out
+
+
+def _nearest(points: np.ndarray, centres: np.ndarray) -> np.ndarray:
+    """Index of the nearest centre for each point ((n, 2) x, y), exactly as
+    a full comparison gives it (ties to the lowest index), but bucketed on
+    a grid so a big map with thousands of provinces takes seconds: each
+    cell's points look at the centres in a block around it, widened for
+    any point whose best so far could still be beaten from outside."""
+    n, k = len(points), len(centres)
+    if n == 0:
+        return np.empty(0, np.int64)
+    if k <= 64 or n * k <= 4_000_000:
+        return _nearest_brute(points, centres)
+    p = points.astype(np.float64)
+    c = centres.astype(np.float64)
+    lo = np.minimum(p.min(0), c.min(0))
+    hi = np.maximum(p.max(0), c.max(0))
+    span = np.maximum(hi - lo, 1.0)
+    cell = max(1.0, float(np.sqrt(span[0] * span[1] / k)) * 1.5)   # about two centres a cell
+    gw, gh = int(span[0] // cell) + 1, int(span[1] // cell) + 1
+    pcx = ((p[:, 0] - lo[0]) // cell).astype(np.int64)
+    pcy = ((p[:, 1] - lo[1]) // cell).astype(np.int64)
+    ccx = ((c[:, 0] - lo[0]) // cell).astype(np.int64)
+    ccy = ((c[:, 1] - lo[1]) // cell).astype(np.int64)
+    # centres of each grid cell, as slices of one sorted list
+    corder = np.argsort(ccy * gw + ccx, kind="stable")
+    ckey = (ccy * gw + ccx)[corder]
+    cstart = np.searchsorted(ckey, np.arange(gw * gh), "left")
+    cstop = np.searchsorted(ckey, np.arange(gw * gh), "right")
+    out = np.empty(n, np.int64)
+    pkey = pcy * gw + pcx
+    porder = np.argsort(pkey, kind="stable")
+    bounds = np.flatnonzero(np.diff(pkey[porder])) + 1
+    for grp in np.split(porder, bounds):
+        gx, gy = int(pcx[grp[0]]), int(pcy[grp[0]])
+        todo = grp
+        r = 1
+        while len(todo):
+            x0, x1 = max(gx - r, 0), min(gx + r, gw - 1)
+            y0, y1 = max(gy - r, 0), min(gy + r, gh - 1)
+            cand = np.concatenate([corder[cstart[yy * gw + x0]:cstop[yy * gw + x1]] for yy in range(y0, y1 + 1)])
+            if len(cand) == 0 and (x0, y0, x1, y1) != (0, 0, gw - 1, gh - 1):
+                r += 1
+                continue
+            cand = np.sort(cand)                       # ties to the lowest index, as argmin
+            pp = p[todo]
+            d = (pp[:, None, 0] - c[None, cand, 0]) ** 2 + (pp[:, None, 1] - c[None, cand, 1]) ** 2
+            j = np.argmin(d, axis=1)
+            best = d[np.arange(len(todo)), j]
+            # how far the searched block reaches from each point (a side at the grid's edge reaches all)
+            reach = np.full(len(todo), np.inf)
+            if x0 > 0:
+                reach = np.minimum(reach, pp[:, 0] - (lo[0] + x0 * cell))
+            if x1 < gw - 1:
+                reach = np.minimum(reach, lo[0] + (x1 + 1) * cell - pp[:, 0])
+            if y0 > 0:
+                reach = np.minimum(reach, pp[:, 1] - (lo[1] + y0 * cell))
+            if y1 < gh - 1:
+                reach = np.minimum(reach, lo[1] + (y1 + 1) * cell - pp[:, 1])
+            sure = best < reach ** 2
+            out[todo[sure]] = cand[j[sure]]
+            todo = todo[~sure]
+            r += 1
     return out
 
 
@@ -291,21 +414,21 @@ def _kmeans(points: np.ndarray, k: int, rng, rounds: int = 8) -> np.ndarray:
     if k >= len(points):
         return points[:k].copy()
     centres = _farthest(points, k, rng)
+    px, py = points[:, 0].astype(np.float64), points[:, 1].astype(np.float64)
     for _ in range(rounds):
         who = _nearest(points, centres)
-        for j in range(k):
-            mine = points[who == j]
-            if len(mine):
-                centres[j] = mine.mean(0)
+        cnt = np.bincount(who, minlength=k)
+        sx = np.bincount(who, weights=px, minlength=k)
+        sy = np.bincount(who, weights=py, minlength=k)
+        has = cnt > 0
+        centres[has, 0] = sx[has] / cnt[has]
+        centres[has, 1] = sy[has] / cnt[has]
     # each seed on a land tile of its own cluster, nearest its centre
     who = _nearest(points, centres)
-    seeds = []
-    for j in range(k):
-        mine = points[who == j]
-        if not len(mine):
-            continue
-        seeds.append(mine[np.argmin(((mine - centres[j]) ** 2).sum(1))])
-    return np.array(seeds)
+    d = (px - centres[who, 0]) ** 2 + (py - centres[who, 1]) ** 2
+    order = np.lexsort((np.arange(len(points)), d, who))
+    first = order[np.r_[True, who[order][1:] != who[order][:-1]]]
+    return points[first]
 
 
 def _grow(owner: np.ndarray, passable: np.ndarray, speed: Optional[np.ndarray] = None,
@@ -341,6 +464,18 @@ def _grow(owner: np.ndarray, passable: np.ndarray, speed: Optional[np.ndarray] =
     return owner
 
 
+def _tiles_of(lab: np.ndarray, labels) -> Dict[int, Tuple[np.ndarray, np.ndarray]]:
+    """(ys, xs) of the tiles of each label wanted, from one sort of the map
+    rather than one pass over it per label."""
+    flat = lab.ravel()
+    want = np.asarray(sorted({int(v) for v in labels}), dtype=flat.dtype)
+    idx = np.flatnonzero(np.isin(flat, want))
+    idx = idx[np.argsort(flat[idx], kind="stable")]
+    cuts = np.searchsorted(flat[idx], want, "left"), np.searchsorted(flat[idx], want, "right")
+    w = lab.shape[1]
+    return {int(v): np.divmod(idx[a:b], w) for v, a, b in zip(want, *cuts)}
+
+
 def voronoi(land: np.ndarray, lab: np.ndarray, seeds: Sequence[Tuple[int, int, int]], rng) -> np.ndarray:
     """Each land tile to the nearest seed on its own piece of land, measured
     over a gently warped grid so borders wander; then any part of a
@@ -358,17 +493,23 @@ def voronoi(land: np.ndarray, lab: np.ndarray, seeds: Sequence[Tuple[int, int, i
     piece = np.array([s[2] for s in seeds])
     sxw = sx + wx[sy.astype(int), sx.astype(int)]
     syw = sy + wy[sy.astype(int), sx.astype(int)]
+    where = _tiles_of(lab, np.unique(piece))
     for i in np.unique(piece):
         mine = np.flatnonzero(piece == i)
-        ys, xs = np.nonzero(lab == i)
+        ys, xs = where[int(i)]
         pts = np.stack([xs + wx[ys, xs], ys + wy[ys, xs]], 1)
         who = _nearest(pts, np.stack([sxw[mine], syw[mine]], 1))
         owner[ys, xs] = mine[who]
-    # cut-off parts back to the pool
+    # cut-off parts back to the pool (one sort finds every province's tiles)
+    flat = owner.ravel()
+    idx = np.flatnonzero(flat >= 0)
+    idx = idx[np.argsort(flat[idx], kind="stable")]
+    cuts = np.searchsorted(flat[idx], np.arange(len(seeds) + 1))
     for j, (x, y, _) in enumerate(seeds):
-        ys, xs = np.nonzero(owner == j)
-        if not len(xs):
+        at = idx[cuts[j]:cuts[j + 1]]
+        if not len(at):
             continue
+        ys, xs = np.divmod(at, w)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         sub = owner[y0:y1, x0:x1] == j
         l2, k2 = connect.label(sub)
@@ -402,8 +543,9 @@ def partition(land: np.ndarray, k: int, seed: int = 1) -> Tuple[np.ndarray, List
     for i in rema[:left]:
         share[i] += 1
     seeds: List[Tuple[int, int, int]] = []           # x, y, land piece
+    where = _tiles_of(lab, order)
     for i in order:
-        ys, xs = np.nonzero(lab == i)
+        ys, xs = where[int(i)]
         pts = np.stack([xs, ys], 1)
         want = min(share[i], max(1, len(pts) // MIN_TILES))
         seeds += [(int(x), int(y), int(i)) for x, y in _kmeans(pts, want, rng)]
@@ -451,9 +593,10 @@ def seats(owner: np.ndarray, n: int) -> List[Tuple[int, int]]:
     """A settlement tile per province: as deep inside as it goes (to three
     rings), nearest the province's middle."""
     depth = _interior(owner)
+    where = _tiles_of(owner, range(n))
     out = []
     for j in range(n):
-        ys, xs = np.nonzero(owner == j)
+        ys, xs = where.get(j, (np.empty(0, np.int64), np.empty(0, np.int64)))
         if not len(xs):
             out.append((-1, -1))
             continue
@@ -468,25 +611,60 @@ def seats(owner: np.ndarray, n: int) -> List[Tuple[int, int]]:
 
 
 def ports(owner: np.ndarray, water: np.ndarray, seat_list, avoid=()) -> Dict[int, Tuple[int, int]]:
-    """A port on open sea for each province with a coast: a sea tile beside
-    the province's land, beside no other province's, nearest the settlement."""
+    """A port for each province with a coast on open sea, where working
+    mods keep theirs: on one of the province's own land tiles, with open
+    sea beside it, nearest the settlement. Every neighbour of the tile is
+    the province's own land or water, so the game can only give the port
+    to that province; it is never the settlement's tile or beside it (the
+    settlement keeps its province on all four sides), never next to
+    another port, and never a tile whose loss would cut the province in two."""
     h, w = owner.shape
     open_sea = connect.touching_edge(water)
+    pad = np.full((h + 2, w + 2), -1, np.int64)
+    pad[1:-1, 1:-1] = np.where(water, -1, owner)
+    wpad = np.zeros((h + 2, w + 2), bool)
+    wpad[1:-1, 1:-1] = water
+    spad = np.zeros((h + 2, w + 2), bool)
+    spad[1:-1, 1:-1] = open_sea
+
+    def at(dy, dx, a):
+        return a[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx]
+    me = owner
+    land = (me >= 0) & ~water
+    side = ((0, 1), (0, -1), (1, 0), (-1, 0))
+    ok = land.copy()
+    for dy, dx in side:                    # each side neighbour: own land or water
+        ok &= (at(dy, dx, pad) == me) | at(dy, dx, wpad)
+    ok &= np.any([at(dy, dx, spad) for dy, dx in side], axis=0)
+    # the own-land side neighbours must stay joined without this tile: two
+    # side neighbours next to each other around a corner are joined through it
+    # when that corner is own land too; opposite ones never are, locally
+    own = {d: at(*d, pad) == me for d in side}
+    corner = {(a, b): at(a[0] + b[0], a[1] + b[1], pad) == me
+              for a, b in (((-1, 0), (0, 1)), ((0, 1), (1, 0)), ((1, 0), (0, -1)), ((0, -1), (-1, 0)))}
+    count = sum(own[d].astype(np.int8) for d in side)
+    links = sum((own[a] & own[b] & c).astype(np.int8) for (a, b), c in corner.items())
+    # n own neighbours in a ring of four join up when n - 1 corner links hold (n = 4 has 4 links at most)
+    ok &= (count <= 1) | (links >= count - 1)
+    near_seat = np.zeros(owner.shape, bool)
+    for sx, sy in seat_list:
+        if sx >= 0:
+            for dx, dy in ((0, 0),) + side:
+                if 0 <= sx + dx < w and 0 <= sy + dy < h:
+                    near_seat[sy + dy, sx + dx] = True
+    ok &= ~near_seat
     taken = set(avoid)
     out: Dict[int, Tuple[int, int]] = {}
-    ys, xs = np.nonzero(open_sea)
-    cand: Dict[int, List[Tuple[int, int]]] = {}
-    for x, y in zip(xs.tolist(), ys.tolist()):
-        owners = set()
-        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if 0 <= a < w and 0 <= b < h and owner[b, a] >= 0:
-                owners.add(int(owner[b, a]))
-        if len(owners) == 1:
-            cand.setdefault(owners.pop(), []).append((x, y))
-    for j, tiles in cand.items():
+    flat = np.flatnonzero(ok)
+    who = owner.ravel()[flat]
+    order = np.argsort(who, kind="stable")
+    groups = np.split(flat[order], np.flatnonzero(np.diff(who[order])) + 1) if len(flat) else []
+    for g in groups:
+        j = int(owner.ravel()[g[0]])
         sx, sy = seat_list[j]
-        tiles.sort(key=lambda t: (t[0] - sx) ** 2 + (t[1] - sy) ** 2)
-        for t in tiles:
+        xs, ys = g % w, g // w
+        for i in np.lexsort((g, (xs - sx) ** 2 + (ys - sy) ** 2)).tolist():
+            t = (int(xs[i]), int(ys[i]))
             if t in taken or any((t[0] + a, t[1] + b) in taken for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 continue
             out[j] = t
@@ -594,7 +772,8 @@ def build(doc: MapDoc, spec: NewMapSpec, progress: Progress = None) -> NewMap:
         notes += pnotes
         n = int(owner.max()) + 1
         seat_list = seats(owner, n)
-        thin = [j for j in range(n) if seat_list[j][0] >= 0 and _interior(owner, 1)[seat_list[j][1], seat_list[j][0]] < 1]
+        ring = _interior(owner, 1)
+        thin = [j for j in range(n) if seat_list[j][0] >= 0 and ring[seat_list[j][1], seat_list[j][0]] < 1]
         if thin:
             warnings.append(f"{len(thin)} province(s) are too thin for a settlement with its own "
                             f"province on all four sides; Check map will point at them.")
@@ -613,8 +792,9 @@ def build(doc: MapDoc, spec: NewMapSpec, progress: Progress = None) -> NewMap:
 
         reg = np.empty((spec.height, spec.width, 3), np.uint8)
         reg[:] = sea_rgb
-        for j, p in enumerate(provinces):
-            reg[owner == j] = p.rgb
+        lut = np.array([p.rgb for p in provinces], np.uint8).reshape(-1, 3)
+        mine = owner >= 0
+        reg[mine] = lut[owner[mine]]
         for p in provinces:
             reg[p.seat[1], p.seat[0]] = vocab.SETTLEMENT_RGB
             if p.port:
@@ -678,6 +858,12 @@ def build(doc: MapDoc, spec: NewMapSpec, progress: Progress = None) -> NewMap:
         if max(w, h) > STOCK_MAX:
             warnings.append(f"The map is over {STOCK_MAX} tiles on a side, the unmodified engine's largest; "
                             f"M2EX's own limit applies.")
+        if max(w, h) > PROVEN_SIDE:
+            warnings.append(f"The map is over {PROVEN_SIDE:,} tiles on a side, the largest known to run in "
+                            f"game (DLVA); try it in game before building on it.")
+        if n > PROVEN_PROVINCES:
+            warnings.append(f"{n:,} provinces is more than the {PROVEN_PROVINCES:,} known to run in game "
+                            f"(DLVA); try it in game before building on it.")
         notes.append(f"{n} provinces on {int(land.sum()):,} land tiles; {len(port_at)} with a port.")
         return NewMap(spec, layers, terrain, provinces, notes, warnings)
     finally:
