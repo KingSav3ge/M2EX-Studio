@@ -45,8 +45,8 @@ class CodexSetup(unittest.TestCase):
         setup.install(path, self.server)
         server = setup.server_config(Path(sys.executable), self.base / "Moved Studio", self.base / "new settings")
         setup.install(path, server)
-        self.assertEqual(setup.parse_toml(path.read_text())["mcp_servers"][setup.NAME], server)
-        self.assertEqual(path.read_text().count(setup.BEGIN), 1)
+        self.assertEqual(setup.parse_toml(path.read_text(encoding="utf-8"))["mcp_servers"][setup.NAME], server)
+        self.assertEqual(path.read_text(encoding="utf-8").count(setup.BEGIN), 1)
 
     def test_conflicting_or_invalid_config_is_not_written(self):
         for old in (b'[mcp_servers.m2ex-studio]\ncommand = "my-launcher"\n',
@@ -85,7 +85,7 @@ class CodexSetup(unittest.TestCase):
             self.skipTest("Symlinks unavailable")
         setup.install(link, self.server)
         self.assertTrue(link.is_symlink())
-        self.assertEqual(setup.parse_toml(target.read_text())["model"], "user-choice")
+        self.assertEqual(setup.parse_toml(target.read_text(encoding="utf-8"))["model"], "user-choice")
 
     def test_windows_paths_are_literal_toml_strings(self):
         server = dict(self.server, command='C:\\Users\\Ian é\\Python\\python.exe',
@@ -114,12 +114,13 @@ class CodexSetup(unittest.TestCase):
 
     def test_setup_entrypoint_and_check_do_not_load_qt(self):
         path = self.base / "codex" / "config.toml"
-        proc = subprocess.run([sys.executable, "-E", "-s", "-B", str(ROOT / "run.py"),
+        proc = subprocess.run([sys.executable, "-X", "utf8", "-E", "-s", "-B", str(ROOT / "run.py"),
                                "--setup-codex", "--config", str(path)],
                               capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("35 local tools verified", proc.stdout)
-        self.assertEqual(setup.parse_toml(path.read_text())["mcp_servers"][setup.NAME]["command"], sys.executable)
+        self.assertEqual(setup.parse_toml(path.read_text(encoding="utf-8"))["mcp_servers"][setup.NAME]["command"],
+                         sys.executable)
 
 
 if __name__ == "__main__":

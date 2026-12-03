@@ -1,6 +1,6 @@
 # Desktop Studio and the assistant plugin
 
-**Direct local Codex tools (stage 21).** Double-click **Connect Codex.cmd**
+**Direct local Codex tools (stage 22).** Double-click **Connect Codex.cmd**
 in the Studio folder to verify and register its 35 local engine tools in
 Codex's native MCP configuration. See [setup and checks](CODEX.md). The hosted
 assistant plugin does not register a Windows process by itself.
