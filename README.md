@@ -848,8 +848,11 @@ backing up and preserving existing settings. No manual environment variables
 or plugin-manifest support are needed. **Check Codex.cmd** checks the server
 without changing Codex settings. See [Codex setup](integration/CODEX.md).
 
-The hosted assistant plugin provides the browser editor and Forge tools. It
-does not start a Windows process; local registration is a separate setup step.
+The assistant plugin for Claude and Codex (skills, manifests, Forge snapshot
+tools) has its source in [integration/assistant-plugin](integration/assistant-plugin/README.md).
+In Claude Code it starts these tools itself, given `M2EX_STUDIO_HOME` and
+`M2EX_STUDIO_PYTHON`. In Codex it provides the browser editor and Forge tools
+and starts no Windows process; the registration above is a separate step.
 
 | Tool | What it does |
 |---|---|
