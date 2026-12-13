@@ -13,6 +13,14 @@ Baseline: 3208f30 (main, PR #6).
 - tests/test_assistant_plugin.py checks the manifests agree, the skill names
   all the Studio's tools, the copied schemas and setup guide match, links
   resolve, and the snapshot server answers (needs Node).
+- README.md is now a short introduction (what it does, setup, saving, the
+  assistants, development). The manual moved to docs/GUIDE.md and the stage
+  history and test records to docs/HISTORY.md. Put new feature detail in the
+  guide, not the README. docs/studio.png is the real window on a generated
+  test island.
+- Found, not fixed: edit/generate.py land_mask imports SciPy, which the
+  library's Runtime Python doesn't have, so land from a picture fails there
+  (also in New map and campaign). It is what the 3 SciPy test errors are.
 - Not published: installed copies are unchanged. For Codex: publish from this
   folder next time, so the Claude registrations are kept.
 
