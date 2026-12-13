@@ -1,5 +1,42 @@
 # M2EX Studio - handoff log
 
+## 2026-12-12 — Claude — land from a picture without SciPy (claude/land-from-picture)
+
+Baseline: 72cfced (claude/assistant-plugin; merge that first).
+
+- generate.land_mask no longer imports SciPy, so land from a picture works
+  on the library's Runtime Python, in Generate and in New map and campaign.
+  The 3 x 3 smoothing is NumPy (_majority); islands use connect.label, which
+  now takes corners=True (the default, sides only, is unchanged).
+- Same results as SciPy on 1,500 random masks and at DLVA's heights size
+  (6,801 x 3,081, about 2 s). tests/test_repair.py checks both by brute force.
+- Verification: full suite 325 tests, no failures or errors, 12 skipped. The
+  3 SciPy errors in earlier entries are gone.
+
+## 2026-12-12 — Claude — assistant plugin source (claude/assistant-plugin)
+
+Baseline: 3208f30 (main, PR #6).
+
+- Added integration/assistant-plugin: the packaged Claude and Codex plugin,
+  from the published 1.5.3 as Codex had it installed, numbered 1.5.4.
+- 1.5.3 had lost the Claude server registrations (m2ex-studio and
+  dlva-forge-snapshot), and its Claude and root manifests named the old
+  Forge site. Both are put back as in 1.5.1. Codex still registers the
+  Studio through Connect Codex.cmd only.
+- tests/test_assistant_plugin.py checks the manifests agree, the skill names
+  all the Studio's tools, the copied schemas and setup guide match, links
+  resolve, and the snapshot server answers (needs Node).
+- README.md is now a short introduction (what it does, setup, saving, the
+  assistants, development). The manual moved to docs/GUIDE.md and the stage
+  history and test records to docs/HISTORY.md. Put new feature detail in the
+  guide, not the README. docs/studio.png is the real window on a generated
+  test island.
+- Found, not fixed: edit/generate.py land_mask imports SciPy, which the
+  library's Runtime Python doesn't have, so land from a picture fails there
+  (also in New map and campaign). It is what the 3 SciPy test errors are.
+- Not published: installed copies are unchanged. For Codex: publish from this
+  folder next time, so the Claude registrations are kept.
+
 ## 2026-12-03 — Claude — large maps and port placement (claude/large-maps)
 
 Baseline: 06a000d (main, Stage 22 with PR #5).

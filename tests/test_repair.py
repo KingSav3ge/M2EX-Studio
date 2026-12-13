@@ -101,6 +101,34 @@ class Generators(unittest.TestCase):
         smooth = G.land_mask(pic, "brightness", threshold=100, cleanup=1)
         self.assertFalse(smooth[2, 2])
 
+    def test_land_mask_cleanup_and_islands_by_hand(self):
+        rng = np.random.default_rng(5)
+        for h, w, share in ((1, 1, 1.0), (1, 9, 0.5), (9, 1, 0.5), (23, 31, 0.3), (23, 31, 0.45), (30, 17, 0.6)):
+            land = rng.random((h, w)) < share
+            pic = np.where(land[..., None], 255, 0).astype(np.uint8).repeat(3, 2)
+            # each cell by its 3 x 3, the edge repeated
+            want = np.array([[sum(land[min(max(y + b, 0), h - 1), min(max(x + a, 0), w - 1)]
+                                  for b in (-1, 0, 1) for a in (-1, 0, 1)) >= 5
+                              for x in range(w)] for y in range(h)])
+            self.assertTrue((G.land_mask(pic, "brightness", cleanup=1) == want).all(), (h, w))
+            # islands walked cell by cell, corners joining
+            keep, seen = land.copy(), np.zeros_like(land)
+            for y, x in zip(*np.nonzero(land)):
+                if seen[y, x]:
+                    continue
+                seen[y, x] = True
+                island = [(y, x)]
+                for cy, cx in island:
+                    for b in range(max(cy - 1, 0), min(cy + 2, h)):
+                        for a in range(max(cx - 1, 0), min(cx + 2, w)):
+                            if land[b, a] and not seen[b, a]:
+                                seen[b, a] = True
+                                island.append((b, a))
+                if len(island) < 6:
+                    for c in island:
+                        keep[c] = False
+            self.assertTrue((G.land_mask(pic, "brightness", min_island=6) == keep).all(), (h, w))
+
     def test_scale_heights(self):
         res = G.scale_land_heights(self.doc, 50)
         h = res.layers["heights"]

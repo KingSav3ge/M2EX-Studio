@@ -1,10 +1,11 @@
-"""Four-connected areas of a boolean grid, labelled in numpy.
+"""Connected areas of a boolean grid, labelled in numpy: joined by sides, or
+by corners too when asked.
 
 The grid is cut into horizontal runs of True cells. Two runs belong to the
 same area when they sit on neighbouring rows and overlap by at least one
-column. Overlapping pairs are found for all rows at once with two sorted
-searches, and areas are formed by repeatedly pointing each run at the
-smallest run it touches (with path halving) until nothing changes. The cost
+column (or, when corners count, meet at one). Overlapping pairs are found
+for all rows at once with two sorted searches, and areas are formed by
+repeatedly pointing each run at the smallest run it touches (with path halving) until nothing changes. The cost
 follows the number of runs, which for map shapes is far smaller than the
 number of cells.
 """
@@ -26,9 +27,10 @@ def _runs(mask: np.ndarray):
     return sr.astype(np.int64), sc.astype(np.int64), ec.astype(np.int64)
 
 
-def label(mask: np.ndarray) -> Tuple[np.ndarray, int]:
+def label(mask: np.ndarray, corners: bool = False) -> Tuple[np.ndarray, int]:
     """(labels, count): labels is int32 like ``mask``, 0 outside it and
-    1..count for its areas, numbered by first appearance."""
+    1..count for its areas, numbered by first appearance. Areas join by their
+    sides, and with ``corners`` at their corners too."""
     mask = np.asarray(mask, dtype=bool)
     h, w = mask.shape
     out = np.zeros((h, w), dtype=np.int32)
@@ -40,11 +42,12 @@ def label(mask: np.ndarray) -> Tuple[np.ndarray, int]:
     start_key = row * span + start
     end_key = row * span + end
     # for each run b on row r+1, the runs a on row r with a.start < b.end and a.end > b.start
+    # (with corners, <= and >=: the ends are one past the run's last cell)
     has_above = row > 0
     b_idx = np.nonzero(has_above)[0]
     r_up = row[b_idx] - 1
-    lo = np.searchsorted(end_key, r_up * span + start[b_idx], side="right")
-    hi = np.searchsorted(start_key, r_up * span + end[b_idx], side="left")
+    lo = np.searchsorted(end_key, r_up * span + start[b_idx], side="left" if corners else "right")
+    hi = np.searchsorted(start_key, r_up * span + end[b_idx], side="right" if corners else "left")
     cnt = np.maximum(hi - lo, 0)
     total = int(cnt.sum())
     parent = np.arange(n, dtype=np.int64)

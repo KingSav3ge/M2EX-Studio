@@ -3,7 +3,8 @@
 **Direct local Codex tools (stage 22).** Double-click **Connect Codex.cmd**
 in the Studio folder to verify and register its 35 local engine tools in
 Codex's native MCP configuration. See [setup and checks](CODEX.md). The hosted
-assistant plugin does not register a Windows process by itself.
+assistant plugin does not register a Windows process by itself in Codex; in
+Claude Code it does. Its source is in [assistant-plugin](assistant-plugin/README.md).
 
 There are also two snapshot/inbox directions.
 
