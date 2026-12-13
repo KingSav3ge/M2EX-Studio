@@ -1,5 +1,27 @@
 # M2EX Studio - handoff log
 
+## 2026-12-13 — Claude — browser edition source (claude/web-edition)
+
+Baseline: 8282263 (main). The hosted site's source couldn't be recovered for
+this repository, so this is a new browser edition built from it.
+
+- web/: a static page that runs m2studio in Pyodide 314.0.8 (from jsDelivr).
+  Opens a chosen mod folder, shows every view, inspects tiles and provinces,
+  runs Check map and its fixes, undoes, and downloads a ZIP of changed files
+  with the originals. It never writes to the mod. See web/README.md.
+- Not in it: painting, campaign and data editing, the Forge, the hosted tools.
+  The hosted site is unchanged and nothing is published.
+- Engine, for 32-bit Python without threads: connect.label's run lengths are
+  now machine-sized (five river rules failed in the browser), and
+  tga.encode_many doesn't start threads there. No change on a PC.
+- Checked in the app's Chromium pane on the installed DLVA, read-only (3,400 x
+  1,750, 54,358 files): opens in about 15 s. Check map matches the desktop
+  engine rule for rule except mod.files and mod.unit_cards, which need the
+  game's packs. 17 test modules also ran inside Pyodide; only the tests that
+  need Qt or a subprocess failed.
+- Not checked: the browser's own folder picker (files were handed to the page
+  by script), other browsers, and a downloaded change in the game.
+
 ## 2026-12-12 — Claude — land from a picture without SciPy (claude/land-from-picture)
 
 Baseline: 72cfced (claude/assistant-plugin; merge that first).

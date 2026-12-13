@@ -94,9 +94,14 @@ the same mod.
   `M2EX_STUDIO_PYTHON` set to your Python.
 - **Anything else that speaks MCP:** run `python run.py --mcp`.
 
-The [guide](docs/GUIDE.md#the-studio-as-a-plugin) lists the tools. There is also
-a browser edition, which runs an older version of the engine (stage 21) and has
-fewer features.
+The [guide](docs/GUIDE.md#the-studio-as-a-plugin) lists the tools.
+
+## Use it in a browser
+
+Double-click **M2EX Studio (browser).cmd** to view a map, run Check map and
+download its fixes without Qt. It runs this same engine, and can't write to
+your mod. It doesn't paint or edit the campaign yet. See
+[the browser edition](web/README.md).
 
 ## Development
 
@@ -109,6 +114,7 @@ fewer features.
 | `m2studio/ui` | The window |
 | `m2studio/mcp` | The tools for Claude and Codex |
 | `m2studio/plugins` | Built-in plugins (the DLVA Forge) |
+| `web` | The browser edition |
 | `integration` | Assistant plugin, Codex setup and shared file formats |
 | `tests` | Automated tests, which write only to temporary copies |
 
