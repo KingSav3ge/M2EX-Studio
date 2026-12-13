@@ -2,10 +2,7 @@
 
 An editor for Medieval II: Total War campaign maps on M2EX, written from the
 ground up. It reads and writes the game's files with its own code - Python,
-numpy, Pillow and Qt, nothing else. It does not use the `unittransfer`
-engine, the Medieval 2 GUI Toolkit, or any code from M2EX Mod Studio 0.8.0;
-those were read only to learn the file formats and to know which features to
-build.
+numpy, Pillow and Qt.
 
 Stage 22 gives the plugin version the Campaign system: campaign settings and
 faction lists, factions and diplomacy, characters and armies, and resources,
