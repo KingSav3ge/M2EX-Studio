@@ -40,14 +40,13 @@ The [user guide](docs/GUIDE.md) covers each of these in full.
 - Windows
 - Python with NumPy and Pillow (run on Python 3.12 and 3.13)
 - PySide6-Essentials, for the window
-- SciPy, only to make land from a picture
 
 The launcher uses `..\..\Runtime\python\python.exe` if it exists, as it does in
 the DLVA modding library, and otherwise the `python` on your PATH. On your own
 Python, install the packages with:
 
 ```powershell
-python -m pip install numpy pillow PySide6-Essentials scipy
+python -m pip install numpy pillow PySide6-Essentials
 ```
 
 Don't use `pip --user`: the launcher ignores packages installed that way.
@@ -119,11 +118,10 @@ Run the tests with:
 python -m unittest discover -s tests
 ```
 
-The window tests need PySide6 installed where Python can import it, and three
-tests need SciPy. Set `M2EX_SAMPLE_MOD` to a mod folder to run the real-file
+The window tests need PySide6 installed where Python can import it. Set `M2EX_SAMPLE_MOD` to a mod folder to run the real-file
 tests too.
 
-NumPy, Pillow (HPND), PySide6 (LGPL-3.0) and SciPy are used as installed; none
+NumPy, Pillow (HPND) and PySide6 (LGPL-3.0) are used as installed; none
 are included here.
 
 ## More

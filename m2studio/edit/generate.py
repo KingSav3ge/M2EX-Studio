@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image
 
 from ..game import vocab
+from . import connect
 from .mapdoc import MapDoc, StudioError
 
 #: (ground type, highest grey it covers), lowest first
@@ -383,6 +384,14 @@ def _otsu(values: np.ndarray) -> float:
     return float(np.argmax(between))
 
 
+def _majority(land: np.ndarray) -> np.ndarray:
+    """Each cell as most of the 3 x 3 cells round it are (the edge repeated
+    outwards)."""
+    p = np.pad(land.astype(np.uint8), 1, mode="edge")
+    rows = p[:-2] + p[1:-1] + p[2:]
+    return rows[:, :-2] + rows[:, 1:-1] + rows[:, 2:] >= 5
+
+
 def land_mask(pic: np.ndarray, method: str = "colour", sea_rgb=None, tolerance: int = 40, threshold: int = 128,
               mask: Optional[np.ndarray] = None, invert: bool = False, cleanup: int = 0,
               min_island: int = 0) -> np.ndarray:
@@ -396,7 +405,6 @@ def land_mask(pic: np.ndarray, method: str = "colour", sea_rgb=None, tolerance: 
     land; mask: a black-and-white picture, at or above ``threshold`` is land.
     Then ``invert`` swaps them, ``cleanup`` majority passes smooth the
     coast, and land pieces under ``min_island`` pixels go."""
-    from scipy import ndimage
     p = pic.astype(np.int32)
     lum = 0.299 * p[..., 0] + 0.587 * p[..., 1] + 0.114 * p[..., 2]
     if method == "colour":
@@ -423,9 +431,9 @@ def land_mask(pic: np.ndarray, method: str = "colour", sea_rgb=None, tolerance: 
     if invert:
         land = ~land
     for _ in range(max(0, cleanup)):
-        land = ndimage.uniform_filter(land.astype(np.float32), size=3, mode="nearest") > 0.5
+        land = _majority(land)
     if min_island > 0 and land.any():
-        lab, n = ndimage.label(land, structure=np.ones((3, 3)))
+        lab, _ = connect.label(land, corners=True)
         sizes = np.bincount(lab.ravel())
         small = sizes < min_island
         small[0] = False

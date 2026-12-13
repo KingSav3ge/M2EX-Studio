@@ -1,5 +1,18 @@
 # M2EX Studio - handoff log
 
+## 2026-12-12 — Claude — land from a picture without SciPy (claude/land-from-picture)
+
+Baseline: 72cfced (claude/assistant-plugin; merge that first).
+
+- generate.land_mask no longer imports SciPy, so land from a picture works
+  on the library's Runtime Python, in Generate and in New map and campaign.
+  The 3 x 3 smoothing is NumPy (_majority); islands use connect.label, which
+  now takes corners=True (the default, sides only, is unchanged).
+- Same results as SciPy on 1,500 random masks and at DLVA's heights size
+  (6,801 x 3,081, about 2 s). tests/test_repair.py checks both by brute force.
+- Verification: full suite 325 tests, no failures or errors, 12 skipped. The
+  3 SciPy errors in earlier entries are gone.
+
 ## 2026-12-12 — Claude — assistant plugin source (claude/assistant-plugin)
 
 Baseline: 3208f30 (main, PR #6).

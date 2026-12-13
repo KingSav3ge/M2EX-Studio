@@ -362,8 +362,7 @@ then Undo or Review and save.
   sea), by the colour round the picture's edge, by brightness, or from a
   black-and-white land mask; land and sea can be swapped, the coast smoothed
   (majority passes), and islands under a size dropped. New map and campaign
-  offers the same. Telling land from sea in a picture
-  needs SciPy installed; keeping the coastline doesn't.
+  offers the same.
 - **Scale land heights:** every land height times a percentage, relief kept,
   sea and coastline untouched.
 - **Rivers from the heights:** each land tile drains to its lowest side
