@@ -63,7 +63,7 @@ class NewModDialog(QDialog):
         self.w = QSpinBox()
         self.h = QSpinBox()
         for sp, v in ((self.w, 120), (self.h, 90)):
-            sp.setRange(24, 1024)
+            sp.setRange(24, 4095)
             sp.setValue(v)
         row.addWidget(self.starter)
         row.addWidget(self.w)

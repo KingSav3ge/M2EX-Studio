@@ -56,7 +56,7 @@ class NewMapDialog(QDialog):
         size.addStretch(1)
         form.addRow("Size", size)
         self.provinces = QSpinBox()
-        self.provinces.setRange(1, 2000)
+        self.provinces.setRange(1, N.MAX_PROVINCES)
         self.provinces.setValue(40)
         form.addRow("Provinces", self.provinces)
         self.rivers = QCheckBox("Rivers from the heights (where water gathers running to the sea)")

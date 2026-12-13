@@ -1,5 +1,28 @@
 # M2EX Studio - handoff log
 
+## 2026-12-03 — Claude — large maps and port placement (claude/large-maps)
+
+Baseline: 06a000d (main, Stage 22 with PR #5).
+
+- New map and campaign: sides 24 to 4,095 (the 2x+1 layers stay within
+  8,191 pixels) and up to 4,096 provinces, in the dialog, New mod's starter
+  map and the engine. Warnings past the proven sizes (4,080 a side, 1,874
+  provinces, both DLVA on M2EX).
+- Speed: exact grid-bucketed nearest/farthest searches, bincount k-means,
+  one-sort tile grouping, lookup-table painting. Output is identical to
+  main's for the same seed (compared on three sizes). DLVA size (3,400 x
+  1,540, 1,900 provinces): 704 s -> 38 s build, 19 s save, 1.4 s Check map.
+- Ports: generated ports went on water, so every one was fatal under Check
+  map's marker.sea rule (302 at DLVA size). Now each goes on the province's
+  own land tile beside open sea, nearest the settlement, not beside the
+  settlement, never a tile whose removal would split the province; as in
+  DLVA, where all 625 ports are on land with 1-2 water neighbours. DLVA-size
+  result: 302 ports, Check map 0 fatal, 0 warnings.
+- test_island_campaign now checks for fatal findings (it filtered
+  "error", which Check map never reports) and that ports sit on coast land.
+- Verification: full suite 318 tests, only the known baseline (3 SciPy
+  errors, 3 DlvaFixture Steam-hash failures). Not tried in game.
+
 ## 2026-12-03 — Codex — rebase local integration onto Stage 22
 
 Baseline: 130bf871ddac56bfb92932f4f0ef19b505a169c5 (current main, Stage 22).

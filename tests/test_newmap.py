@@ -64,9 +64,17 @@ class NewMap(unittest.TestCase):
                 k = d.keys[m.y, m.x + 1]
                 self.assertTrue(all(d.keys[b, a] == k for a, b in
                                     ((m.x + 1, m.y), (m.x - 1, m.y), (m.x, m.y + 1), (m.x, m.y - 1))))
+        # ports stand where working mods keep them: on the province's own coast
+        ports = [m for m in d.markers() if m.kind == "port"]
+        self.assertTrue(ports)
+        for m in ports:
+            self.assertFalse(d.water[m.y, m.x])
+            self.assertTrue(any(d.water[b, a] for a, b in ((m.x + 1, m.y), (m.x - 1, m.y), (m.x, m.y + 1),
+                                                          (m.x, m.y - 1)) if d.on_map(a, b)))
+            self.assertEqual(d.marker_of(m.region, "port"), (m.x, m.y))
         rep = rules.run(d)
-        errors = [f for f in rep.findings if f.severity == "error"]
-        self.assertEqual(errors, [], [f.message for f in errors][:5])
+        fatal = [f for f in rep.findings if f.severity == "fatal"]       # the rules' worst severity
+        self.assertEqual(fatal, [], [f.message for f in fatal][:5])
         self.assertEqual(rep.failed, {})
         # the base map's campaign isn't sharing the new map
         self.assertEqual(d.mod.sharing("new_lands"), ["new_lands"])
