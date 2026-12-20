@@ -17,8 +17,10 @@ Studio; now KingSav3ge/TWEX-EMBT), and the tool is "Total War Extended: Engine &
   the exact message.
 - `web/`: M2EX Studio's browser edition (its claude/web-edition branch, 6768d56) moved onto
   `twex.studio`. `engine.zip` holds `twex/__init__.py` and `twex/studio` without its window and plugins.
-  It runs from the zip alone under ordinary Python with Qt blocked (`tests/studio/test_web.py`); it has
-  not been run in a browser since the move. Its two engine fixes for a 32-bit, threadless Python
+  It runs from the zip alone under ordinary Python with Qt blocked (`tests/studio/test_web.py`), and
+  in headless Chromium (Playwright, Pyodide 314.0.8 from jsDelivr) on a small test mod: it opened, showed
+  every view, Check map found a planted black height, the fix applied and the ZIP downloaded, with no
+  page errors. Not yet tried on a full mod, in other browsers, or with the browser's own folder picker. Its two engine fixes for a 32-bit, threadless Python
   (`studio/edit/connect.py`, `studio/formats/tga.py`) came with it.
 
 ## 2026-12-20 — Claude — 1.1.0 (animation part): models, campaign map, skeletons.dat, Blender
