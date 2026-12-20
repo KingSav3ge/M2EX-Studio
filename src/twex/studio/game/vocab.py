@@ -37,14 +37,14 @@ class Swatch:
 
 
 GROUND_TYPES: Tuple[Swatch, ...] = (
-    Swatch("fertility_low", "Fertile low", (0, 128, 128)),
+    Swatch("fertility_low", "Fertile low", (101, 124, 0)),
     Swatch("fertility_medium", "Fertile medium", (96, 160, 64)),
-    Swatch("fertility_high", "Fertile high", (101, 124, 0)),
+    Swatch("fertility_high", "Fertile high", (0, 128, 0)),
     Swatch("wilderness", "Wilderness", (0, 0, 0)),
     Swatch("hills", "Hills", (128, 128, 64)),
     Swatch("mountains_low", "Mountains low", (98, 65, 65)),
     Swatch("mountains_high", "Mountains high", (196, 128, 128)),
-    Swatch("forest_sparse", "Forest sparse", (0, 128, 0)),
+    Swatch("forest_sparse", "Forest sparse", (0, 128, 128)),
     Swatch("forest_dense", "Forest dense", (0, 64, 0)),
     Swatch("swamp", "Swamp", (0, 255, 128)),
     Swatch("beach", "Beach", (255, 255, 255)),
