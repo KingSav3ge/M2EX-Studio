@@ -384,6 +384,11 @@ plugin (a local marketplace, with its commands, edit guard and TWEX as its MCP s
 `claude plugin marketplace add FOLDER` and `claude plugin install twex-agent@tidemarch-local`.
 The plugin's own README (in that folder) has the Windows steps.
 
+The TWEX Agent for Codex (its 32 agents as Codex agents, the modding skill, five `$twex-*` skills
+and an `apply_patch` hook that backs up hand edits the same way) is in
+[codex-agent/](codex-agent/README.md). `python codex-agent/install.py` installs it from this
+repository with the Python you run it with; the Windows bundle carries its own Python.
+
 ## The TWEX Agent team
 
 The TWEX Agent (twex-agent 1.7.0) is a Claude Code plugin that ships inside TWEX. It works the way a
@@ -488,6 +493,7 @@ python -m pyflakes src/twex tests            # the vendor folder is not ours to 
 | `src/twex/paths.py` | TWEX's settings folder (`%APPDATA%\TWEX`, or `TWEX_CONFIG`): the map editor's settings, your plugins, load-test results, build logs |
 | `src/twex/readable.py` | Readable text for every result: what `--text` prints and the window shows |
 | `TWEX.bat`, `launcher/` | The double-click launcher for Windows and its set-up |
+| `codex-agent/` | The TWEX Agent for Codex: agents and the modding skill made from the Claude plugin by `sync.py` (run it after changing an agent or the skill; a test fails until you do), its own skills, hook and installer, and `build_bundle.py` for the Windows bundle |
 | `web/`, `TWEX Map (browser).bat` | The map editor's browser edition: the page, the bridge to `twex.studio`, and its build |
 | `packaging/` | The PyInstaller spec and build script for `TWEX.exe` |
 | `src/twex/vendor` | Warrior_Queen's files carried unchanged, with their licences |

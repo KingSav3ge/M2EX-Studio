@@ -3,6 +3,21 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-20 — Claude — the TWEX Agent for Codex in the repository
+
+Asked by Ian: add the Codex adapter's source (TWEX-1.7.0-Codex-Agent-EMBT.zip) and fix it as the
+Claude plugin was fixed. It is in `codex-agent/`, without the 96 MB Windows runtime.
+
+- `codex-agent/sync.py` makes the Codex agents and the twex-modding skill from the Claude plugin.
+  It reproduces the bundle's files byte for byte except `twex-modder.toml`, which now has the
+  hand-edit undo (`agent-<date>_<session>`) and never-invent-names lines the Claude lead got.
+  `tests/test_codex_sync.py` fails when they drift and runs the adapter's own tests.
+- The hook already wrote `edits.json` and stopped font-list edits; its refusals for descr_strat and
+  battle_models.modeldb now give the Claude guard's reasons.
+- `bin/`, the tests and `install.py` work from the repository (`../src`, the running Python).
+  `build_bundle.py RUNTIME OUT.zip` builds the Windows bundle; it was tried with a stand-in runtime
+  only, not with a real Windows Python or in Codex.
+
 ## 2026-12-20 — Claude — fixes from the first outside test; TWEX:EMBT; the browser edition
 
 Asked by Ian, after Fumantze's test of 1.1.0 with the agent: the repository became TWEX (it was M2EX
