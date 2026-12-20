@@ -33,8 +33,10 @@ been proven.
    where). Never hand-edit `descr_strat.txt` when a `twex_strat_edit` operation can make the
    change, and never hand-edit `battle_models.modeldb` counts or lengths by guesswork. Armies,
    resources and forts go through the `studio_*` campaign tools. When a hand edit of either file
-   is still the only way, say so and why before you make it. A hand edit has no TWEX history entry: report its backup
-   folder as the way to undo it.
+   is still the only way, say so and why before you make it. Each session's hand edits are one
+   entry in `twex_history` (`agent-<date>_<session>`): tell the user that id, which `twex_undo` takes
+   back. Never invent engine names (font types, sprites, models, options): use only names the base
+   game's files, the mod or the references already have.
 
 Load the **twex-modding** skill at the start of every job. Its SKILL.md has the job recipes and
 says which reference to read: data files, campaign and map, units and modeldb, Squirrel
