@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import shutil
+import time
 from typing import List, Optional
 
 from . import check as check_mod
@@ -188,7 +189,7 @@ def _where_unknown_names(m: Mod, log_rep: Optional[dict]) -> List[dict]:
     return out
 
 
-def play(mod, base_data=None, game=None, start: bool = False) -> dict:
+def play(mod, base_data=None, game=None, start: bool = False, watch: bool = True) -> dict:
     """How the game starts this mod (the engine's exe in the game folder, with the mod's .cfg or -mod:),
     and with start, start it. The game writes its log as it runs; read it afterwards with log_report
     or triage."""
@@ -202,9 +203,29 @@ def play(mod, base_data=None, game=None, start: bool = False) -> dict:
     if start:
         if s.exe is None:
             raise ValueError(" ".join(s.problems) or f"No {g.exe} found for this mod.")
-        gamelog.launch(s)
+        if watch:
+            from . import crashlog
+            crashlog.start_watcher(m.root, base_data, game)    # it starts the game, and keeps the logs if it fails
+            out["crash_file_folder"] = str(crashlog.desktop())
+            out["note"] = ("If the game fails or crashes, TWEX writes one file with every log about it to "
+                           + out["crash_file_folder"] + ".")
+        else:
+            gamelog.launch(s)
         out["started"] = True
     return out
+
+
+def game_watch(mod, base_data=None, game=None) -> dict:
+    """Start the game with the mod, wait for it to end, and if it failed or crashed write every log about it
+    into one Markdown file on the desktop. play(start=True) runs this in the background."""
+    from . import crashlog
+    m = open_mod(mod, base_data)
+    g = game_of(m, game)
+    game_dir = Path(base_data) if base_data and (Path(base_data) / g.exe).is_file() else None
+    s = gamelog.setup(m.root, game_dir, g.id)
+    if s.exe is None:
+        raise ValueError(" ".join(s.problems) or f"No {g.exe} found for this mod.")
+    return crashlog.run_and_watch(m.root, s, base_data, game)
 
 
 def log_report(log=None, mod=None, game=None, worst: str = "warning", limit: int = 100) -> dict:
@@ -876,8 +897,30 @@ def load_test(game_dir, game: str = "m2ex", cases: Optional[List[str]] = None, m
     """Start the game with no one watching and judge whether it reached the menu, the campaign map or
     a battle, from its log (the M2TW Build Tool's test). Without run, the plan only."""
     from .engine import loadtest
-    return loadtest.load_test(game_dir, game, cases or ["menu"], mod, campaign, battle, runner, timeout,
-                              out_dir, run)
+    began = time.time() - 2
+    out = loadtest.load_test(game_dir, game, cases or ["menu"], mod, campaign, battle, runner, timeout,
+                             out_dir, run)
+    if run and out.get("failed") and mod:
+        out["crash_file"] = _load_test_crash_file(Path(game_dir), game, mod, out, began)
+    return out
+
+
+def _load_test_crash_file(game_dir: Path, game: str, mod: str, out: dict, since: float) -> Optional[str]:
+    """One file on the desktop with every log about the failed cases (the game's log is the last case's)."""
+    from . import crashlog
+    root = game_dir / mod.replace("\\", "/")
+    if not root.is_dir():
+        return None
+    s = gamelog.setup(root, game_dir, game)
+    rows = ["## The load test", "", "| Case | Result | Detail |", "|---|---|---|"]
+    rows += [f"| {r.get('case')} | {r.get('status')} | {str(r.get('detail', '')).replace('|', '/')[:300]} |"
+             for r in out.get("results", [])]
+    rows += ["", f"Each case's own copy of the log is in `{out.get('out_dir')}`.", ""]
+    why = [f"{out['failed']} of {len(out.get('results', []))} load test case(s) failed"]
+    try:
+        return str(crashlog.write(root, s, since, None, why, game_dir, game, extra=rows))
+    except OSError:
+        return None
 
 
 # -- building archives, compiled text ---------------------------------------------

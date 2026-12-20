@@ -109,6 +109,13 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--base-data", help="the game folder, if the mod isn't inside it")
     q.add_argument("--game", choices=["m2ex", "rex"])
     q.add_argument("--start", action="store_true", help="start the game with the mod")
+    q.add_argument("--no-crash-file", action="store_true",
+                   help="with --start, don't watch the game for a crash file on the desktop")
+    q = sub.add_parser("game-watch", help="start the game with a mod and wait; if it fails or crashes, write every "
+                                          "log about it to one .md on the desktop (play --start runs this)")
+    q.add_argument("mod")
+    q.add_argument("--base-data", help="the game folder, if the mod isn't inside it")
+    q.add_argument("--game", choices=["m2ex", "rex"])
     q = sub.add_parser("log", help="read a system.log.txt: problems grouped, counted and explained")
     q.add_argument("log", nargs="?", help="the log file")
     q.add_argument("--mod", help="find the log from this mod's game folder instead")
@@ -772,7 +779,10 @@ def _run(a):
         out = actions.triage(a.mod, a.base_data, a.campaign, a.game, a.log)
         return out, _text_triage, 0 if out["check"]["ok"] else 1
     if a.cmd == "play":
-        return actions.play(a.mod, a.base_data, a.game, a.start), None, 0
+        return actions.play(a.mod, a.base_data, a.game, a.start, watch=not a.no_crash_file), None, 0
+    if a.cmd == "game-watch":
+        out = actions.game_watch(a.mod, a.base_data, a.game)
+        return out, None, 1 if out["failed"] else 0
     if a.cmd == "log":
         return actions.log_report(a.log, a.mod, a.game, a.worst, a.limit), _text_log, 0
     if a.cmd == "archive":

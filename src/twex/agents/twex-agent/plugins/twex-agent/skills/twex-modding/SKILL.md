@@ -113,6 +113,7 @@ TWEX 1.1 serves 176 `twex_*` tools and, when numpy and Pillow are installed, the
 | The engine's own tools (editors, UI unpack, modeldb, map.rwm, script docs), the model converters | `twex_tools_list` (`tools list`), `twex_tools_run` (`tools run`), `twex_tools_converters` (`tools converters`) | game; game_folder, tool, arg, mod, runner, run, wait; engine_source |
 | This agent | `twex_agents_list`, `twex_agents_install`, `twex_agents_plugin` (`agents list`, `agents install`, `agents plugin`) | project, names; folder; save |
 | Start the game (CLI only) | `twex play MOD [--base-data GAME] [--start]` | |
+| Start it and keep the logs of a failed start | `twex game-watch MOD [--base-data GAME]` (what `play --start` runs in the background: a failed or crashed start leaves `TWEX crash - MOD - <time>.md` on the desktop with every log; ask the user for that file) | |
 | The window, for a person | `twex gui` (Map page: the editor's units, buildings, traits, text, interface and import tools) | |
 
 `twex_engine_build`, `twex_load_test`, `twex_engine_branch_*`, `twex_engine_remote_build` and `twex_tools_run` return a
