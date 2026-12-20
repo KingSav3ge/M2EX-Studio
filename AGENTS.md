@@ -25,8 +25,8 @@ Use the MCP tools (`twex mcp`) or the CLI. Both return JSON and call the same fu
 ## Commands
 
 ```
-twex check MOD --base-data GAME [--only strat factions units models buildings refs map script files ai]
-twex triage MOD --base-data GAME [--log system.log.txt]
+twex check MOD --base-data GAME [--only strat factions units models buildings refs map script files ai] [--baseline GOOD_COPY]
+twex triage MOD --base-data GAME [--log system.log.txt] [--baseline GOOD_COPY]
 twex fix MOD all [--save]                     twex fix MOD --list
 twex history FOLDER                           twex undo FOLDER ENTRY
 twex campaign MOD                             twex detect MOD
@@ -80,7 +80,8 @@ a mod with these while a person has unsaved work on it in TWEX's Map page.
 
 ## Typical jobs
 
-- **"Why won't my mod load?"** `triage`, fix the fatal findings first, `fix all` for the ones
+- **"Why won't my mod load?"** `triage` (with `--baseline` set to the last version that started, when
+  there is one: findings it has too are marked and left out of what to do first), fix the fatal findings first, `fix all` for the ones
   with a fix code, then the rest by hand at the file and line given. For a crash, start from
   `diagnosis.last_error`, then `diagnosis.suspects`: run each one's test before changing anything.
 - **"Set up agents for a mod project."** `agents install PROJECT` shows the plan, `--save` writes

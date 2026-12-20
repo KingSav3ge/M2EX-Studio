@@ -96,6 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--only", nargs="+", metavar="GROUP",
                    help="rule groups: strat factions units models buildings refs map script files ai ex anim sound texture lang battles cfg")
     q.add_argument("--limit", type=int, default=300)
+    q.add_argument("--baseline", metavar="OTHER_MOD",
+                   help="a known-good copy (such as the last version that started): findings it has too are "
+                        "marked, and the exit code counts only new ones")
     q = sub.add_parser("fix", help="apply automatic fixes (dry run until --save)")
     mod_args(q)
     q.add_argument("codes", nargs="*", help="fix codes from twex check, or all")
@@ -104,6 +107,8 @@ def build_parser() -> argparse.ArgumentParser:
     q = sub.add_parser("triage", help="checks, the game's last log and what to do first, in one report")
     mod_args(q)
     q.add_argument("--log", help="the game's system.log.txt, if the mod isn't in a game folder")
+    q.add_argument("--baseline", metavar="OTHER_MOD",
+                   help="the last version known to start: what to do first counts only findings it doesn't have")
     q = sub.add_parser("play", help="how the game starts a mod; with --start, start it")
     q.add_argument("mod")
     q.add_argument("--base-data", help="the game folder, if the mod isn't inside it")
@@ -769,15 +774,15 @@ def _run(a):
     if a.cmd == "campaign":
         return campaign_summary(_mod(a), a.campaign, a.game), _text_campaign, 0
     if a.cmd == "check":
-        out = actions.check(a.mod, a.base_data, a.campaign, a.game, a.only, a.limit)
-        return out, _text_check, 0 if out["ok"] else 1
+        out = actions.check(a.mod, a.base_data, a.campaign, a.game, a.only, a.limit, a.baseline)
+        return out, _text_check, 0 if (out.get("baseline") or out)["ok"] else 1
     if a.cmd == "fix":
         if a.list or not a.codes:
             return actions.list_fixes(), None, 0
         return actions.fix(a.mod, a.codes, a.base_data, a.campaign, a.game, a.save), _text_plan, 0
     if a.cmd == "triage":
-        out = actions.triage(a.mod, a.base_data, a.campaign, a.game, a.log)
-        return out, _text_triage, 0 if out["check"]["ok"] else 1
+        out = actions.triage(a.mod, a.base_data, a.campaign, a.game, a.log, a.baseline)
+        return out, _text_triage, 0 if (out["check"].get("baseline") or out["check"])["ok"] else 1
     if a.cmd == "play":
         return actions.play(a.mod, a.base_data, a.game, a.start, watch=not a.no_crash_file), None, 0
     if a.cmd == "game-watch":

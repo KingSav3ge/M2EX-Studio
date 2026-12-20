@@ -732,6 +732,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         self.check_limit = QSpinBox()
         self.check_limit.setRange(1, 100000)
         self.check_limit.setValue(300)
+        self.baseline = PathField("dir", "Optional: a known-good copy of the mod (such as the last version that "
+                                  "started); findings it has too are marked")
         self.findings = QTableWidget(0, 5)
         self.findings.setHorizontalHeaderLabels(["Severity", "Code", "File", "Line", "What"])
         self.findings.horizontalHeader().setStretchLastSection(True)
@@ -751,6 +753,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         lay.addLayout(group_row)
         lay.addLayout(_row(self._button("Check the mod", self.do_check), "Show at most", self.check_limit,
                            self._button("Triage (checks + the game's log)", self.do_triage)))
+        lay.addLayout(_row("Baseline", self.baseline, stretch=False))
         lay.addWidget(self.findings, 1)
         lay.addWidget(QLabel("Automatic fixes (a check ticks the ones that apply):"))
         lay.addWidget(self.fix_list)
@@ -768,7 +771,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
                 raise ValueError("Tick at least one kind of check.")
             only = None if len(only) == len(self.groups) else only
             limit = self.check_limit.value()
-            return lambda: actions.check(only=only, limit=limit, **a)
+            baseline = self.baseline.text() or None
+            return lambda: actions.check(only=only, limit=limit, baseline=baseline, **a)
         return self.act(build, self._fill_findings)
 
     def _fill_findings(self, rep) -> None:
@@ -779,10 +783,13 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             r = self.findings.rowCount()
             self.findings.insertRow(r)
             for col, value in enumerate((f["severity"], f["code"], f.get("file", ""), f.get("line") or "",
-                                         f["message"] + (f"   (fix: {f['fix']})" if f.get("fix") else ""))):
+                                         f["message"] + (f"   (fix: {f['fix']})" if f.get("fix") else "")
+                                         + ("   (baseline has it too)" if f.get("in_baseline") else ""))):
                 item = QTableWidgetItem(str(value))
                 if col == 0:
                     item.setForeground(QColor(SEVERITY_COLOURS.get(f["severity"], "#000000")))
+                if f.get("in_baseline"):
+                    item.setForeground(QColor("#8a8a8a"))          # the known-good copy has it too
                 self.findings.setItem(r, col, item)
         self.findings.resizeColumnsToContents()
         for i in range(self.fix_list.count()):
@@ -811,7 +818,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         def build():
             a = self.args()
             log = self.triage_log.text() or None
-            return lambda: actions.triage(log=log, **a)
+            baseline = self.baseline.text() or None
+            return lambda: actions.triage(log=log, baseline=baseline, **a)
         return self.act(build)
 
     def _fix_codes(self, codes: List[str]):

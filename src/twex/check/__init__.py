@@ -252,7 +252,8 @@ def _strat_regions(c: Context) -> None:
         if len(who) > 1:
             c.add("strat.region_twice", "fatal", f"{region} has {len(who)} settlements ({', '.join(who)}).", p)
     if regions is not None and owners:
-        empty = sorted(regions - set(owners))
+        cityless = {r.name.lower() for r in c.regions if r.wasteland}
+        empty = sorted(regions - set(owners) - cityless)
         if empty:
             c.add("strat.region_no_settlement", "warning",
                   f"{len(empty)} region(s) in descr_regions.txt have no settlement in the campaign: "
@@ -860,7 +861,12 @@ def _map_regions(c: Context) -> None:
     for r in regions:
         by_colour.setdefault(tuple(r.rgb), []).append(r)
     for rgb, rs in by_colour.items():
-        if len(rs) > 1:
+        if len(rs) > 1 and all(r.wasteland for r in rs):
+            c.add("map.wasteland_colour_twice", "warning", f"{', '.join(r.name for r in rs)} are wastelands "
+                  f"with the same colour {rgb[0]} {rgb[1]} {rgb[2]}. A wasteland has no settlement or owner, "
+                  "but the map still can't tell them apart: give each its own colour unless one region is meant.",
+                  rp, rs[1].line)
+        elif len(rs) > 1:
             c.add("map.colour_twice", "fatal", f"{', '.join(r.name for r in rs)} have the same colour "
                   f"{rgb[0]} {rgb[1]} {rgb[2]}: the game can't tell them apart.", rp, rs[1].line)
     if p is None:
@@ -894,7 +900,7 @@ def _map_regions(c: Context) -> None:
             if len(at) > 1:
                 c.add(code + "_twice", "fatal", f"{r.name} has {len(at)} {label} tiles: at "
                       + "; ".join(_xy(a) for a in at[:4]) + ".", p)
-            elif not at and label == "settlement":
+            elif not at and label == "settlement" and not r.wasteland:     # a wasteland is cityless on purpose
                 c.add("map.settlement_missing", "fatal", f"{r.name} has no settlement tile (a black tile) "
                       f"on map_regions.tga.", p)
         for at in found.get(None, [])[:20]:

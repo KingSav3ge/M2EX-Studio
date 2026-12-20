@@ -4,6 +4,11 @@ M2EX records end with a religions line; REX records don't. Records are found
 by their colour line, so either layout reads with the same code. A record
 may carry a "legion: <name>" line after the region's name (Rome's files
 have it, and M2EX mods use it too); it is skipped.
+
+M2EX and REX also read a short record for a wasteland: a region with no
+settlement, owner or economy, cityless on purpose. It is the region's name,
+the word ``wasteland`` and the colour line (a full record with ``wasteland``
+as its settlement is one too). Region.wasteland says which they are.
 """
 from __future__ import annotations
 
@@ -29,13 +34,26 @@ class Region:
     religions: Optional[str] = None
     line: int = 0
 
+    @property
+    def wasteland(self) -> bool:
+        """Cityless on purpose: ``wasteland`` where the settlement goes."""
+        return self.settlement.lower() == "wasteland"
+
 
 def parse_regions(text: str) -> List[Region]:
     lines = [(n, s) for n, s in clean_lines(text) if not s.lower().startswith("legion:")]
     out: List[Region] = []
     for i, (_, s) in enumerate(lines):
         m = _RGB.match(s)
-        if not m or i < 4 or i + 3 >= len(lines):
+        if not m:
+            continue
+        if i >= 2 and lines[i - 1][1].lower() == "wasteland" and not _RGB.match(lines[i - 2][1]) \
+                and " " not in lines[i - 2][1]:
+            # the short wasteland record: name, wasteland, colour
+            out.append(Region(name=lines[i - 2][1], settlement="wasteland", creator="", rebels="",
+                              rgb=tuple(int(g) for g in m.groups()), line=lines[i - 2][0]))
+            continue
+        if i < 4 or i + 3 >= len(lines):
             continue
 
         def num(j: int) -> int:

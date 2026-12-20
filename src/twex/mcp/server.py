@@ -146,19 +146,23 @@ TOOLS.update({
                    "and line, and the code of an automatic fix where there is one. Follows references from the "
                    "campaign to factions, regions, units and buildings, through the mod and then base_data. "
                    "only names rule groups: strat, factions, units, models, buildings, refs, map, script, files, ai. "
-                   "Reads only.",
-                   _schema({**_MOD, "only": {"type": "array", "items": _S}, "limit": {"type": "integer", "default": 300}}),
+                   "baseline: a known-good copy of the mod (such as the last version that started); each finding "
+                   "then says in_baseline, and baseline counts the new ones. Reads only.",
+                   _schema({**_MOD, "only": {"type": "array", "items": _S}, "limit": {"type": "integer", "default": 300},
+                            "baseline": _S}),
                    lambda a: actions.check(a["mod"], a.get("base_data"), a.get("campaign"), a.get("game"),
-                                           a.get("only"), int(a.get("limit", 300)))),
+                                           a.get("only"), int(a.get("limit", 300)), a.get("baseline"))),
     "twex_fix": ("Apply automatic fixes from twex_check by code (or [\"all\"]). Returns the plan; writes only "
                  "with save.",
                  _schema({**_MOD, "codes": {"type": "array", "items": _S}, "save": _SAVE}, ("mod", "codes")),
                  lambda a: actions.fix(a["mod"], list(a["codes"]), a.get("base_data"), a.get("campaign"),
                                        a.get("game"), bool(a.get("save", False)))),
     "twex_triage": ("One report on a mod's state: the checks, the game's last log and crash report if the mod "
-                    "sits in a game folder (or log names one), and what to do first. Reads only.",
-                    _schema({**_MOD, "log": _S}),
-                    lambda a: actions.triage(a["mod"], a.get("base_data"), a.get("campaign"), a.get("game"), a.get("log"))),
+                    "sits in a game folder (or log names one), and what to do first. baseline: the last version "
+                    "known to start; what to do first then counts only findings it doesn't also have. Reads only.",
+                    _schema({**_MOD, "log": _S, "baseline": _S}),
+                    lambda a: actions.triage(a["mod"], a.get("base_data"), a.get("campaign"), a.get("game"), a.get("log"),
+                                             a.get("baseline"))),
     "twex_log": ("Read a system.log.txt: problems grouped, repeats counted, each tied to the file and line the "
                  "game names, with what the common ones mean; and the newest crash report beside it. Give log, "
                  "or mod to find the log from its game folder. Reads only.",

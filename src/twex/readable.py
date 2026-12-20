@@ -96,7 +96,8 @@ def _text_batch(d: dict) -> str:
 
 def _finding_line(f: dict) -> str:
     where = f"  [{f['file']}{':' + str(f['line']) if f.get('line') else ''}]" if f.get("file") else ""
-    return f"  {f['severity']:<7} {f['code']}: {f['message']}{where}" + (f"  (fix: {f['fix']})" if f.get("fix") else "")
+    old = "  (baseline has it too)" if f.get("in_baseline") else ""
+    return f"  {f['severity']:<7} {f['code']}: {f['message']}{where}" + (f"  (fix: {f['fix']})" if f.get("fix") else "") + old
 
 
 def _text_check(d: dict) -> str:
@@ -104,6 +105,12 @@ def _text_check(d: dict) -> str:
     lines = [f"{d['mod']} ({d['game']}, campaign {d['campaign'] or 'none'})",
              f"{c['fatal']} fatal, {c['error']} errors, {c['warning']} warnings, {c['note']} notes; "
              f"read: {', '.join(d['files_read']) or 'nothing'}", ""]
+    bl = d.get("baseline")
+    if bl:
+        n = bl["new"]
+        lines[-1:] = [f"Against the baseline {bl['folder']}: {n['fatal']} fatal, {n['error']} errors, "
+                      f"{n['warning']} warnings, {n['note']} notes are new; {bl['gone_count']} of its findings are gone.",
+                      ""]
     lines += [_finding_line(f) for f in d["findings"]]
     if d.get("shown", 0) < sum(c.values()):
         lines.append(f"  ... {sum(c.values()) - d['shown']} more (raise --limit)")

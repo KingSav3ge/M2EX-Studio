@@ -9,6 +9,8 @@ replaces under <folder>/.twex/history and can be undone with undo().
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 from pathlib import Path
 import shutil
 import time
@@ -103,14 +105,52 @@ def copy_mod(mod, dest) -> dict:
 
 # -- checks ---------------------------------------------------------------------
 def check(mod, base_data=None, campaign=None, game=None, only: Optional[List[str]] = None,
-          limit: int = 300) -> dict:
+          limit: int = 300, baseline=None) -> dict:
+    """The checks. With baseline (a known-good copy of the mod, such as the last version that
+    started), each finding says whether the baseline has it too, and the report counts the new ones."""
     m = open_mod(mod, base_data)
-    rep = check_mod.run(m, game_of(m, game, campaign), campaign, only)
+    g = game_of(m, game, campaign)
+    rep = check_mod.run(m, g, campaign, only)
+    if baseline:
+        b = open_mod(baseline, base_data)
+        compare_baseline(rep, check_mod.run(b, g, rep["campaign"], only), str(b.root))
+        rep["findings"].sort(key=lambda f: f["in_baseline"])        # stable: the new ones first
     rep["shown"] = min(limit, len(rep["findings"])) if limit else len(rep["findings"])
     if limit:
         rep["findings"] = rep["findings"][:limit]
     rep["fixes"] = {code: {"findings": n, "does": fixes.FIXES[code][0]} for code, n in rep["fixes"].items()
                     if code in fixes.FIXES}
+    return rep
+
+
+_NUMBER = re.compile(r"\d+")
+
+
+def _finding_key(f: dict) -> tuple:
+    # line numbers, counts and coordinates move between versions of a mod
+    return (f["code"], f.get("file", ""), _NUMBER.sub("#", f["message"]))
+
+
+def compare_baseline(rep: dict, base: dict, folder: str) -> dict:
+    """Mark each of rep's findings "in_baseline" true or false, and add rep["baseline"]: the
+    counts of new findings by severity and the baseline's findings that are gone."""
+    left = Counter(_finding_key(f) for f in base["findings"])
+    for f in rep["findings"]:
+        k = _finding_key(f)
+        f["in_baseline"] = left[k] > 0
+        if left[k]:
+            left[k] -= 1
+    gone = []                                   # the baseline's findings this version doesn't have
+    for f in base["findings"]:
+        k = _finding_key(f)
+        if left[k] > 0:
+            left[k] -= 1
+            gone.append(f)
+    new = {s: sum(1 for f in rep["findings"] if f["severity"] == s and not f["in_baseline"])
+           for s in check_mod.SEVERITIES}
+    rep["baseline"] = {"folder": folder, "new": new, "also_in_baseline": {
+        s: rep["counts"][s] - new[s] for s in check_mod.SEVERITIES}, "gone": gone[:100], "gone_count": len(gone),
+        "ok": new["fatal"] == 0 and new["error"] == 0}
     return rep
 
 
@@ -134,12 +174,14 @@ def list_fixes() -> dict:
     return {"fixes": {code: label for code, (label, _fn) in fixes.FIXES.items()}, "rule_groups": check_mod.groups()}
 
 
-def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
+def triage(mod, base_data=None, campaign=None, game=None, log=None, baseline=None) -> dict:
     """Everything known about a mod's state in one report: the checks, the
-    game's last log if there is one, and what to do first."""
+    game's last log if there is one, and what to do first. With baseline (the
+    last version known to start), what to do first counts only the findings
+    the baseline doesn't also have."""
     m = open_mod(mod, base_data)
     g = game_of(m, game, campaign)
-    rep = check(mod, base_data, campaign, game, limit=60)
+    rep = check(mod, base_data, campaign, game, limit=60, baseline=baseline)
     setup = gamelog.setup(m.root, Path(base_data) if base_data and (Path(base_data) / g.exe).is_file() else None, g.id)
     log_path = Path(log) if log else setup.log
     log_rep = gamelog.report(log_path, setup.reports() if setup.game else None, limit=30) if log_path else None
@@ -154,12 +196,21 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
             todo.append(f"The game stopped on an unknown {u['what']} '{u['name']}', named at {where}.{base} "
                         "Put back that file's earlier copy (twex history, then twex undo) or change the name.")
     c = rep["counts"]
+    bl = rep.get("baseline")
+    if bl:
+        c = bl["new"]
+        old = bl["also_in_baseline"]
+        if old["fatal"] or old["error"]:
+            todo.append(f"{old['fatal']} fatal finding(s) and {old['error']} error(s) are also in the baseline "
+                        f"({bl['folder']}). If that version started, they are not what stops this one; "
+                        "they are marked in_baseline and listed after the new ones.")
     if c["fatal"]:
-        todo.append(f"Fix the {c['fatal']} fatal finding(s) first: the game won't load the campaign with them.")
+        new = " new" if bl else ""
+        todo.append(f"Fix the {c['fatal']}{new} fatal finding(s) first: the game won't load the campaign with them.")
     if rep["fixes"]:
         todo.append("Automatic fixes are available: twex fix MOD " + " ".join(rep["fixes"]) + " (a dry run until --save).")
     if c["error"]:
-        todo.append(f"Then the {c['error']} error(s): the game loads, but wrong.")
+        todo.append(f"Then the {c['error']}{' new' if bl else ''} error(s): the game loads, but wrong.")
     if log_rep and log_rep.get("crash"):
         todo.append("The game crashed last time: read the crash summary below.")
     if log_rep and log_rep.get("counts", {}).get("error"):
