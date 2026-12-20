@@ -503,9 +503,10 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             out["campaign"] = self.campaign.text().strip() or None
         return out
 
+    SAVE_NOTE = ("Nothing is written yet. Check the plan, then press \u201cSave this plan (with a backup)\u201d "
+                 "below to write it.")
+
     def show_result(self, data, save: Optional[Callable[[], dict]] = None) -> None:
-        self._last = data
-        self._redraw()
         savable = False
         if save is not None and isinstance(data, dict) and not data.get("saved"):
             if "plan" in data:
@@ -514,6 +515,10 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
                 savable = bool(data.get("files"))
             elif data.get("dry_run"):                          # a copy into TWEX's own folder (ex api-sync)
                 savable = True
+        if savable and str(data.get("note", "")).startswith("A dry run"):
+            data = {**data, "note": self.SAVE_NOTE}             # the command line's wording names --save
+        self._last = data
+        self._redraw()
         self._pending = save if savable else None
         self.save_btn.setEnabled(self._pending is not None)
 

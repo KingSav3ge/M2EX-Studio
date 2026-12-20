@@ -59,6 +59,8 @@ class Window(unittest.TestCase):
         self.assertFalse(plan["saved"])
         self.assertEqual(strat.read_bytes(), before)
         self.assertTrue(self.win.save_btn.isEnabled())
+        self.assertIn("Save this plan (with a backup)", self.win.out.toPlainText())    # not the CLI's "with save"
+        self.assertNotIn("Run it again with save", self.win.out.toPlainText())
         saved = self.win.run(self.win._pending)            # what the Save button does after the question
         self.assertTrue(saved["saved"])
         self.assertIn(b"denari\t5\r\n", strat.read_bytes())
