@@ -185,12 +185,24 @@ def _set_string(d: TextDoc, key: str, value: str) -> None:
         d.replace_span(span[0], span[1], new)
 
 
+def _refuse_json(d: TextDoc) -> None:
+    """Rome Remastered writes descr_sm_factions.txt as JSON; these steps edit the line-based file only."""
+    for ln in d.lines:
+        st = strip_comment(ln).strip().lstrip("\ufeff")
+        if st:
+            if st[0] in '"{[':
+                raise StudioError("This descr_sm_factions.txt is Rome Remastered's JSON form, which the "
+                                  "faction steps can't edit yet: add the faction to it by hand.")
+            return
+
+
 # -- the steps -------------------------------------------------------------------
 def _sm_factions(f: _Files, spec: NewFaction) -> Optional[Dict[str, str]]:
     path = f.data("descr_sm_factions.txt")
     d = f.text(path)
     if d is None:
         raise StudioError("This mod has no descr_sm_factions.txt of its own.")
+    _refuse_json(d)
     bf = BlockFile(d, ModData.FILES["factions"][1])
     if bf.get(spec.name) is not None:
         raise StudioError(f"There's already a faction {spec.name}.")
@@ -600,6 +612,7 @@ def _from_zero(f: _Files, spec: NewFaction) -> None:
     d = f.text(f.data("descr_sm_factions.txt"))
     if d is None:
         raise StudioError("This mod has no descr_sm_factions.txt of its own.")
+    _refuse_json(d)
     bf = BlockFile(d, ModData.FILES["factions"][1])
     if bf.get(spec.name) is not None:
         raise StudioError(f"There's already a faction {spec.name}.")

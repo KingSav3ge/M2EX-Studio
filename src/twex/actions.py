@@ -381,6 +381,10 @@ def script_convert_file(src, source_profile: Optional[str] = None, target_profil
     planned into the mod as script/modules/<name>.nut plus the compat table, saved when do_save."""
     if game and not (source_profile and target_profile):
         s, t = script_convert.default_profiles(get_game(game))
+        if s == "rtw-text" and not source_profile:
+            from . import rr
+            if rr.script_in_rr(src):
+                s = "rr-text"           # a Rome Remastered script: its own commands and conditions
         source_profile, target_profile = source_profile or s, target_profile or t
     if not source_profile or not target_profile:
         raise ValueError("give the profiles (from, to), or the game to use its defaults; see twex script profiles")

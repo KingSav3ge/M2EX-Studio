@@ -27,9 +27,25 @@ class FactionDef:
     fields: Dict[str, str] = field(default_factory=dict)
 
 
+# Rome Remastered's JSON faction file: its keys, as the names the line-based files use
+_RR_FACTION_FIELDS = (
+    (("culture",), "culture"), (("ethnicity",), "ethnicity"), (("string",), "string"),
+    (("description",), "description"), (("default religion",), "religion"),
+    (("logos", "strat symbol model"), "symbol"), (("logos", "strat rebel symbol model"), "rebel_symbol"),
+    (("logos", "loading screen icon"), "loading_logo"), (("logos", "standard index"), "standard_index"),
+    (("logos", "rebel standard index"), "rebel_standard_index"), (("logos", "logo index"), "logo_index"),
+    (("logos", "rebel logo index"), "rebel_logo_index"), (("shadow faction",), "shadowing"),
+    (("default battle ai personality",), "battle_ai_personality"),
+)
+
+
 def parse_sm_factions(text: str) -> List[FactionDef]:
     """descr_sm_factions.txt. Medieval II writes "faction england, spinning",
-    Rome "faction romans_julii": the name is the first word either way."""
+    Rome "faction romans_julii": the name is the first word either way.
+    Rome Remastered's file is JSON (see parse_sm_factions_rr)."""
+    from . import feraljson
+    if feraljson.looks_like(text):
+        return parse_sm_factions_rr(text)
     out: List[FactionDef] = []
     for n, s in clean_lines(text):
         m = re.match(r"faction\s+(" + _NAME + r")", s, re.I)
@@ -40,6 +56,43 @@ def parse_sm_factions(text: str) -> List[FactionDef]:
             if m:
                 out[-1].fields.setdefault(m.group(1).lower(), m.group(2).strip())
     return out
+
+
+def parse_sm_factions_rr(text: str) -> List[FactionDef]:
+    """Rome Remastered's descr_sm_factions.txt: ``"factions": [ "huns": { "culture": "hun", ... }, ... ]``.
+    The fields come back under the names the line-based files use (culture, symbol, rebel_symbol,
+    loading_logo, standard_index...), plus ``tags`` (the faction groups, space separated). A file that can't
+    be read gives no factions; read_sm_factions_rr says why."""
+    facs, _err = read_sm_factions_rr(text)
+    return facs
+
+
+def read_sm_factions_rr(text: str) -> Tuple[List[FactionDef], str]:
+    """parse_sm_factions_rr, with the reason (and line) when the file can't be read."""
+    from . import feraljson as fj
+    try:
+        data = fj.loads(text)
+    except fj.FeralJsonError as e:
+        return [], str(e)
+    block = fj.get(data, "factions")
+    if not isinstance(block, dict):
+        return [], "no \"factions\" list"
+    out: List[FactionDef] = []
+    for name, entry in block.items():
+        f = FactionDef(str(name).lower(), block.lines.get(name, 0))
+        if isinstance(entry, dict):
+            for path, key in _RR_FACTION_FIELDS:
+                v = fj.get(entry, *path)
+                if v is not None and not isinstance(v, (dict, list)):
+                    f.fields[key] = str(v).lower() if isinstance(v, bool) else str(v)
+            tags = entry.get("tags")
+            if isinstance(tags, list):
+                f.fields["tags"] = " ".join(str(t) for t in tags)
+            horde = entry.get("horde")
+            if isinstance(horde, dict) and isinstance(horde.get("horde units"), list):
+                f.fields["horde_units"] = ", ".join(str(u) for u in horde["horde units"])
+        out.append(f)
+    return out, ""
 
 
 def parse_cultures(text: str) -> List[str]:
@@ -66,12 +119,18 @@ class UnitRef:
 def parse_unit_refs(text: str) -> List[UnitRef]:
     """Every entry in file order, duplicates included (formats.units keeps one per type)."""
     out: List[UnitRef] = []
+    overlay = False
     for n, s in clean_lines(text):
         parts = s.split(None, 1)
         key, val = parts[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
         if key == "type":
             out.append(UnitRef(val, n))
+            overlay = False
         elif not out:
+            continue
+        elif key == "rebalance_statblock":
+            overlay = True          # Rome Remastered's second stat block: same unit, read once
+        elif overlay and key not in ("stat_pri", "stat_sec", "stat_ter"):
             continue
         elif key == "dictionary" and val:
             out[-1].dictionary, out[-1].dictionary_line = val.split()[0], n
@@ -84,7 +143,8 @@ def parse_unit_refs(text: str) -> List[UnitRef]:
             out[-1].mount, out[-1].mount_line = val, n          # a mount's name may have spaces in it
         elif key in ("stat_pri", "stat_sec", "stat_ter"):
             fields = [x.strip() for x in val.split(",")]
-            if len(fields) > 2 and fields[2] and fields[2].lower() != "no":
+            if len(fields) > 2 and fields[2] and fields[2].lower() != "no" and \
+                    not (overlay and fields[2] in [m for m, _l in out[-1].missiles]):
                 out[-1].missiles.append((fields[2], n))
     return out
 

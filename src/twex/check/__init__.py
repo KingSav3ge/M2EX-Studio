@@ -95,6 +95,14 @@ class Context:
         return self._once("factions", lambda: moddata.parse_sm_factions(t)) if t is not None else None
 
     @property
+    def rr(self) -> bool:
+        """Rome Remastered data (see twex.rr): some of its files are read in RR's forms."""
+        if self.game.id != "rex":
+            return False
+        from .. import rr as rr_mod
+        return self._once("rr", lambda: rr_mod.is_rr(self.mod))
+
+    @property
     def faction_names(self) -> Optional[set]:
         return {f.name for f in self.factions} if self.factions is not None else None
 
@@ -312,6 +320,17 @@ def _factions(c: Context) -> None:
     if facs is None:
         return
     if not facs:
+        from ..formats import feraljson
+        t = c.text("descr_sm_factions.txt") or ""
+        if feraljson.looks_like(t):
+            _f, err = moddata.read_sm_factions_rr(t)
+            line = None
+            mline = re.match(r"line (\d+): ", err)
+            if mline:
+                line = int(mline.group(1))
+            c.add("factions.rr_unreadable", "fatal", "descr_sm_factions.txt is in Rome Remastered's JSON form, "
+                  f"and it can't be read: {err or 'no factions in it'}.", p, line)
+            return
         c.add("factions.none", "fatal", "descr_sm_factions.txt defines no factions. A mod's file replaces the "
               "game's whole file, so an empty one means a game with no factions.", p)
         return

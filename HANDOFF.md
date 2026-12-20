@@ -3,6 +3,36 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-20 — Claude — TWEX reads Rome Remastered data
+
+Asked by John, after a TWEX 1.1 run on the unpacked RR install gave 305 fatals that came from TWEX
+not reading RR's formats. RR data is read as REX data (game `rex`) with a Rome Remastered flag
+(`twex/rr.py`: `signals`, `is_rr`, the list of RR's own files and the ones it changed).
+Formats come from Feral's guides and example mods (github.com/FeralInteractive/romeremastered);
+`tests/test_rr.py` uses files written for the tests, none copied from the game.
+
+- `formats/feraljson.py` reads Feral's JSON-like files (`;` comments, trailing commas, bare
+  `"key": value` runs, members inside lists). It reads every JSON file in Feral's example mods.
+- descr_sm_factions.txt in JSON: `moddata.parse_sm_factions` (fields under the old names: culture,
+  symbol, rebel_symbol, loading_logo, standard_index, tags), the simulator's reader (hordes too) and
+  `cai.faction_order`. An unreadable JSON file is `factions.rr_unreadable` with its line. The map
+  editor's faction steps refuse the JSON file rather than break it.
+- EDU: `voice_indexes`, `rebalance_statblock` (the lines after it are `Unit.rebalance`, a second
+  stat set; readers use the first), `general_unit_upgrade "event"`, `infinite_ammo`, `inexhaustible`,
+  9 officers. For RR data they are read; for plain REX data they are `ex.unit_line_rr` (REX stops
+  there). `ex units` on RR data says how many units use them.
+- descr_model_strat.txt: `no_variation` lines, `model <faction>, <ethnicity> <path>`. For RR data,
+  no `strat.no_indiv_range` and unfound model files are one `strat.model_files_packed` note (RR
+  packs its character models). descr_skeleton_feral_overrides.txt adds skeleton types.
+- `twex detect` adds `rome_remastered` and its reasons; `twex files catalogue --game rr`;
+  `files mod` on RR data counts RR's own files (and .json) as read. `script convert --game rex`
+  on a script inside RR data uses the converter's `rr-text` profile.
+- NOT VERIFIED on the RR install itself (not reachable from here): re-run `twex check` on it and
+  compare with the 305 fatals. The `no_indiv_range` and packed-model choices are inferred from RR's
+  shipped files loading in the game. Not done yet: readers for data_controlled_*.json,
+  descr_campaigns.txt, EDB `tags`/`alias`/`is_toggled`, descr_faction_groups.txt and the other
+  files in `rr.FILES`.
+
 ## 2026-12-20 — Claude — the TWEX Agent for Codex in the repository
 
 Asked by Ian: add the Codex adapter's source (TWEX-1.7.0-Codex-Agent-EMBT.zip) and fix it as the

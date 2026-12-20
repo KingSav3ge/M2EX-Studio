@@ -236,11 +236,24 @@ def ex_units(mod, base_data=None, game=None, unit: Optional[str] = None, feature
         raise ValueError("no export_descr_unit.txt in the mod or its base data")
     doc = TextDoc.read(p)
     us = units.read(doc)
+    from .. import rr as rr_mod
+    rr = g.id == "rex" and rr_mod.is_rr(m)
     out: dict = {"file": m.rel(p), "game": g.id, "summary": units.summary(us, g.id)}
+    if rr:
+        vi = sum(1 for u in us if u.get("voice_indexes"))
+        rb = sum(1 for u in us if u.get("rebalance_statblock"))
+        out["rome_remastered"] = {
+            "units_with_voice_indexes": vi, "units_with_rebalance_statblock": rb,
+            "note": "Rome Remastered data: its own lines are read as RR reads them. REX doesn't read voice_indexes "
+                    "or rebalance_statblock yet and stops reading a unit at either, so a mod for REX leaves them "
+                    "out." if vi or rb else "Rome Remastered data: its own lines are read as RR reads them."}
     if unit:
         u = units._unit(us, unit)
         out["unit"] = {"name": u.name, "line": u.start + 1, "extras": u.extras(), "attributes": u.attributes,
                        "lines": [{"key": ln.key, "value": ln.value, "line": ln.index + 1} for ln in u.lines]}
+        if u.rebalance:
+            out["unit"]["rebalance_statblock"] = [{"key": ln.key, "value": ln.value, "line": ln.index + 1}
+                                                  for ln in u.rebalance]
         sel = [u]
     else:
         sel = us
@@ -248,7 +261,7 @@ def ex_units(mod, base_data=None, game=None, unit: Optional[str] = None, feature
         hits = [u.name for u in us if feature in u.extras() or feature in u.attributes]
         out["using"] = {"feature": feature, "count": len(hits), "units": hits[:limit]}
     models, mounts, eth, horse, source = _unit_context(m, g)
-    f = units.check_units(sel, g.id, models, {u.name for u in us}, horse, mounts, engine_source, eth)
+    f = units.check_units(sel, g.id, models, {u.name for u in us}, horse, mounts, engine_source, eth, rr=rr)
     order = {"fatal": 0, "error": 1, "warning": 2, "note": 3}
     f.sort(key=lambda x: (order[x["severity"]], x["line"]))
     out["findings"] = f[:limit] if limit else f
@@ -272,8 +285,9 @@ def ex_units_edit(mod, ops: List[dict], base_data=None, game=None, force: bool =
     names = {op.get("unit") for op in ops}
     us = units.read(doc)
     models, mounts, eth, horse, _s = _unit_context(m, g)
+    from .. import rr as rr_mod
     after = units.check_units([u for u in us if u.name in names], g.id, models, {u.name for u in us}, horse,
-                              mounts, engine_source, eth)
+                              mounts, engine_source, eth, rr=g.id == "rex" and rr_mod.is_rr(m))
     p = _plan(m, rel, doc, f"units: {'; '.join(said)[:90]}", "; ".join(said), notes)
     return _commit(p, do_save, {"changes": said, "findings_after": [x for x in after if x["severity"] != "note"]})
 

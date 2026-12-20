@@ -38,9 +38,55 @@ class FactionInfo(Frozen):
     has_family_tree: bool = True
 
 
+# Rome Remastered's horde keys, as the horde_ lines' names
+_RR_HORDE = {"min horde units": "min_units", "max horde units": "max_units",
+             "horde unit reduction per horde": "max_units_reduction_every_horde",
+             "population to horde units": "unit_per_settlement_population",
+             "min named characters": "min_named_characters", "max horde unit army percent": "max_percent_army_stack"}
+
+
+def _parse_sm_factions_rr(text: str) -> Dict[str, FactionInfo]:
+    from ..formats import feraljson as fj
+    try:
+        data = fj.loads(text)
+    except fj.FeralJsonError:
+        return {}
+    block = fj.get(data, "factions")
+    out: Dict[str, FactionInfo] = {}
+    if not isinstance(block, dict):
+        return out
+    for name, e in block.items():
+        if not isinstance(e, dict):
+            continue
+        f = FactionInfo(name=str(name).lower(), culture=str(e.get("culture", "")).lower(),
+                        religion=str(e.get("default religion", "")).lower())
+        if e.get("shadow faction"):
+            f.attributes["shadowing"] = str(e["shadow faction"]).lower()
+        horde = e.get("horde")
+        if isinstance(horde, dict):
+            for k, v in horde.items():
+                if k in _RR_HORDE and isinstance(v, (int, float)):
+                    f.horde[_RR_HORDE[k]] = int(v)
+            f.horde_units = [str(u) for u in horde.get("horde units", []) if isinstance(u, str)]
+            per = horde.get("horde unit disband per settlement")
+            if isinstance(per, list) and per and isinstance(per[0], (int, float)):
+                # the share disbanded on the first settlement taken; the simulator models one share
+                f.horde["disband_percent_on_settlement_capture"] = int(per[0])
+        f.prefers_naval = bool(e.get("prefer naval invasions", False))
+        f.has_family_tree = bool(e.get("allow reproduction", True))
+        if name == "slave":
+            f.special = "slave_faction"
+        out[f.name] = f
+    return out
+
+
 def parse_sm_factions(text: str) -> Dict[str, FactionInfo]:
     """M2EX: "faction england, spawned_on_event", religion, special_faction_type.
-    REX: "faction romans_julii", no religion line. Horde lines are the same."""
+    REX: "faction romans_julii", no religion line. Horde lines are the same.
+    Rome Remastered: the JSON file (_parse_sm_factions_rr)."""
+    from ..formats import feraljson
+    if feraljson.looks_like(text):
+        return _parse_sm_factions_rr(text)
     out: Dict[str, FactionInfo] = {}
     cur: Optional[FactionInfo] = None
     for _n, s in clean_lines(text):

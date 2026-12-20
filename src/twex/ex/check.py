@@ -100,7 +100,8 @@ def _units(c) -> None:
     doc = TextDoc.read(p)
     us = units.read(doc)
     models, mounts, eth, horse, _s = _unit_context(c.mod, c.game)
-    found = units.check_units(us, c.game.id, models, {u.name for u in us}, horse, mounts, None, eth)
+    found = units.check_units(us, c.game.id, models, {u.name for u in us}, horse, mounts, None, eth,
+                              rr=c.rr)
     notes = [f for f in found if f["code"] == "ex.attribute_unknown"]
     for f in found:
         if f["code"] == "ex.attribute_unknown":

@@ -179,8 +179,9 @@ def anim_model_pose(mesh_path, clip, frame: float = 0, mod=None, skeleton: str =
 # campaign map characters
 
 def _strat(m) -> Tuple[Optional[Path], Optional[st.StratFile]]:
+    from .. import rr
     p = m.find(st.FILE)
-    return (p, st.read(p)) if p else (None, None)
+    return (p, st.read(p, rr.is_rr(m))) if p else (None, None)
 
 
 def _text_types(m, g) -> Dict[str, object]:
@@ -278,7 +279,7 @@ def strat_checks(c) -> None:
     for f in (s.battle, s.extra):
         for t in (f.types if f else []):
             types.setdefault(t.name, t)
-    seen_missing = 0
+    seen_missing = packed = 0
     for x in sf.models:
         for k, skel in enumerate(x.skeletons):
             if all_types and skel not in all_types:
@@ -296,13 +297,22 @@ def strat_checks(c) -> None:
                 c.add("strat.slot_missing", "error",
                       f"Strat model '{x.name}': its skeleton {t.name} has no {', '.join(miss)} clip; the map "
                       "needs these to stand and walk (and the default one to skin the model).", path, x.line + 1)
+        rr = getattr(c, "rr", False)
         for f in st.cas_files(x, lambda p: m.find(p)):
+            if not f["found"] and rr:
+                packed += 1
+                continue
             if not f["found"] and seen_missing < 40:
                 seen_missing += 1
                 c.add("strat.model_file_missing", "fatal" if f["kind"] == "model" else "error",
                       f"Strat model '{x.name}': {f['file']} isn't there"
                       + (": the engine stops loading the model database." if f["kind"] == "model"
                          else ": this LOD will be missing."), path, f["line"])
+    if packed:
+        c.add("strat.model_files_packed", "note",
+              f"{packed} model files the strat models name aren't loose. Rome Remastered keeps its character "
+              "models in its packs, which TWEX can't look inside, so they aren't reported missing; unpack them "
+              "(the game's unpack_characters option) to check them.", path)
 
 
 # ---------------------------------------------------------------------------

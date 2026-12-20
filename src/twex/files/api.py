@@ -38,8 +38,15 @@ SKIP_REFS = ("descr_model_battle.txt", "descr_skeleton.txt", "descr_skeleton_ex.
              "descr_strat.txt", "export_descr_unit.txt")
 
 
+# Rome Remastered's files TWEX reads (see twex.rr)
+TWEX_COVERS_RR = {"descr_campaigns.txt": "detect (marks RR data)", "data_controlled_features.json": "detect",
+                  "descr_skeleton_feral_overrides.txt": "anim (its skeleton types)"}
+
+
 def covers(name: str) -> str:
     low = name.lower()
+    if low in TWEX_COVERS_RR:
+        return TWEX_COVERS_RR[low]
     if low in TWEX_COVERS:
         return TWEX_COVERS[low]
     if low.startswith(("descr_sounds", "export_descr_sounds")):
@@ -53,15 +60,41 @@ def _catalogue() -> dict:
     return json.loads(src.read_text(encoding="utf-8"))
 
 
+def _with_rr(files: dict) -> dict:
+    """The engine catalogue plus Rome Remastered's own files (game "rr"); RR reads Rome's files too."""
+    from .. import rr
+    out = {k: list(v) for k, v in files.items()}
+    low = {k.lower(): k for k in out}
+    for name in rr.FILES:
+        k = low.get(name.lower(), name)
+        out.setdefault(k, [])
+        if "rr" not in out[k]:
+            out[k].append("rr")
+    for k, gs in out.items():
+        if "rex" in gs and "rr" not in gs:
+            gs.append("rr")
+    return out
+
+
 def files_catalogue(game: str = "", query: str = "") -> dict:
-    """The data files the engine reads, by game, with what TWEX does with each."""
+    """The data files the engine reads, by game, with what TWEX does with each. Game rr (Rome Remastered)
+    lists Rome's files and RR's own, with what RR changed."""
+    from .. import rr
     cat = _catalogue()
-    g = "rex" if game in ("rex", "rtw") else ("m2ex" if game else "")
+    g = {"rex": "rex", "rtw": "rex", "rr": "rr", "rome_remastered": "rr", "": ""}.get(game, "m2ex")
     q = query.lower()
-    rows = [{"file": f, "games": gs, "twex": covers(f)} for f, gs in sorted(cat["files"].items())
-            if (not g or g in gs) and q in f.lower()]
-    return {"source": cat.get("source"), "count": len(rows), "files": rows,
-            "twex_covers": sum(1 for r in rows if r["twex"])}
+    files = _with_rr(cat["files"])
+    rows = []
+    for f, gs in sorted(files.items()):
+        if (g and g not in gs) or q not in f.lower():
+            continue
+        row = {"file": f, "games": gs, "twex": covers(f)}
+        note = rr.file_note(f)
+        if note and "rr" in gs:
+            row["rome_remastered"] = note
+        rows.append(row)
+    return {"source": cat.get("source") + "; Rome Remastered's files from Feral's guides and the RR install",
+            "count": len(rows), "files": rows, "twex_covers": sum(1 for r in rows if r["twex"])}
 
 
 def files_rescan(engine_source, do_save: bool = False) -> dict:
@@ -80,7 +113,7 @@ def files_rescan(engine_source, do_save: bool = False) -> dict:
 def _own_data_files(m) -> List[Path]:
     out = []
     for p in sorted(m.data.iterdir()) if m.data.is_dir() else []:
-        if p.is_file() and p.suffix.lower() in (".txt", ".xml"):
+        if p.is_file() and p.suffix.lower() in (".txt", ".xml", ".json"):
             out.append(p)
     return out
 
@@ -89,9 +122,14 @@ def files_mod(mod, base_data=None, game=None) -> dict:
     """The mod's data files against the catalogue: which engine files it overrides (and what TWEX does with each),
     and files at the top of data/ the engine never reads, with the name it probably meant."""
     from ..actions import game_of, open_mod
+    from .. import rr
     m = open_mod(mod, base_data)
     g = "rex" if game_of(m, game).id == "rex" else "m2ex"
-    cat = {k.lower(): (k, v) for k, v in _catalogue()["files"].items()}
+    is_rr = g == "rex" and rr.is_rr(m)
+    files = _with_rr(_catalogue()["files"]) if is_rr else _catalogue()["files"]
+    if is_rr:
+        g = "rr"
+    cat = {k.lower(): (k, v) for k, v in files.items()}
     names = [k for k, (_n, gs) in cat.items() if g in gs]
     overrides, unknown, other_game = [], [], []
     for p in _own_data_files(m):
@@ -99,13 +137,16 @@ def files_mod(mod, base_data=None, game=None) -> dict:
         if low in cat:
             name, gs = cat[low]
             if g in gs:
-                overrides.append({"file": name, "twex": covers(name)})
+                row = {"file": name, "twex": covers(name)}
+                if is_rr and rr.file_note(name):
+                    row["rome_remastered"] = rr.file_note(name)
+                overrides.append(row)
             else:
                 other_game.append({"file": p.name, "read_by": gs})
         elif re.match(r"(descr|export|config)_", low):
             near = difflib.get_close_matches(low, names, n=1, cutoff=0.8)
             unknown.append({"file": p.name, "did_you_mean": cat[near[0]][0] if near else None})
-    return {"mod": str(m.root), "game": g, "overrides": overrides, "not_read_by_the_engine": unknown,
+    return {"mod": str(m.root), "game": "rex" if is_rr else g, "rome_remastered": is_rr, "overrides": overrides, "not_read_by_the_engine": unknown,
             "read_only_by_the_other_game": other_game,
             "twex_reads": sum(1 for o in overrides if o["twex"]), "of": len(overrides)}
 

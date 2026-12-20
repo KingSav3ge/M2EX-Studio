@@ -48,6 +48,7 @@ def _ints(value: str) -> List[int]:
 def parse_units(text: str) -> Dict[str, UnitType]:
     units: Dict[str, UnitType] = {}
     cur = None
+    overlay = False
     for n, s in clean_lines(text):
         parts = s.split(None, 1)
         key = parts[0].lower()
@@ -55,7 +56,13 @@ def parse_units(text: str) -> Dict[str, UnitType]:
         if key == "type":
             cur = UnitType(type=val, line=n)
             units[val] = cur
+            overlay = False
         elif cur is None:
+            continue
+        elif key == "rebalance_statblock":
+            # Rome Remastered: a second set of stats follows; the first set (classic) is the one read here
+            overlay = True
+        elif overlay:
             continue
         elif key == "category":
             cur.category = val.lower()

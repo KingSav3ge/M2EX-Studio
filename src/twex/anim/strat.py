@@ -89,6 +89,8 @@ class ModelFile:
     path: str
     name: str = "Default"         # ethnicity for model lines
     ranges: List[str] = field(default_factory=list)
+    faction: str = ""             # Rome Remastered: model <faction>, <ethnicity> <path>
+    no_variation: bool = False    # Rome Remastered: the model used when Unit Variation is off
 
 
 @dataclass
@@ -123,7 +125,36 @@ def _phrases(code: str) -> List[str]:
         i = max(end, k + 1)
 
 
-def parse(doc: TextDoc, path: str = FILE) -> StratFile:
+def _is_path(w: str) -> bool:
+    return "/" in w or "\\" in w
+
+
+def _model_line(rest: str) -> Tuple[str, str, str, List[str]]:
+    """The part of a model line after the word model: (faction, ethnicity, path, ranges).
+    Rome: ``model <path>, <range>...`` or ``model <ethnicity>, <path>, ...``; Rome Remastered also writes
+    the ethnicity (and a faction before it) with a space before the path: ``model carthage, African
+    data/characters/x``."""
+    ph = [p for p in _phrases(rest) if p]
+    if not ph:
+        return "", "Default", "", []
+    k = next((i for i, p in enumerate(ph) if any(_is_path(w) for w in p.split())), None)
+    if k is None:
+        return "", "Default", ph[0], ph[1:]
+    words = ph[k].split()
+    j = next(i for i, w in enumerate(words) if _is_path(w))
+    quals = [q for p in ph[:k] for q in p.split()] + words[:j]
+    path = " ".join(words[j:])
+    faction, eth = "", "Default"
+    if quals:
+        eth = quals[-1]
+        if len(quals) > 1:
+            faction = quals[0]
+    return faction, eth, path, ph[k + 1:]
+
+
+def parse(doc: TextDoc, path: str = FILE, rr: bool = False) -> StratFile:
+    """rr: Rome Remastered data, whose own strat models leave indiv_range out (read from the RR install's
+    descr_model_strat.txt, which the game loads), so it isn't reported missing there."""
     sf = StratFile(path)
     cur: Optional[StratModel] = None
     for n, raw in enumerate(doc.lines):
@@ -131,6 +162,12 @@ def parse(doc: TextDoc, path: str = FILE) -> StratFile:
         ws = [w for _i, w in sk.words(code)]
         if not ws:
             continue
+        no_var = False
+        if ws[0] == "no_variation" and len(ws) > 1:
+            # Rome Remastered: the same line, used when the Unit Variation setting is off
+            no_var = True
+            code = code[code.find("no_variation") + len("no_variation"):]
+            ws = ws[1:]
         head = ws[0]
         if head == "ignore_registry":
             continue
@@ -162,36 +199,32 @@ def parse(doc: TextDoc, path: str = FILE) -> StratFile:
         elif head in ("texture", "texture_no_move", "team_colour_texture", "pbr_texture"):
             cur.textures.append((" ".join(ws[1:]), n))
         elif head == "model":
-            ph = _phrases(code[code.find("model") + len("model"):])
-            if not ph:
-                continue
-            name, rest = "Default", ph
-            if "/" not in ph[0] and "\\" not in ph[0]:
-                name, rest = ph[0], ph[1:]
-            if rest:
-                cur.models.append(ModelFile(n, "model", rest[0], name, rest[1:]))
+            faction, name, mpath, ranges = _model_line(code[code.find("model") + len("model"):])
+            if mpath:
+                cur.models.append(ModelFile(n, "model", mpath, name, ranges, faction, no_var))
         elif head in ("model_flexi", "model_flexi_m", "model_flexi_c", "shadow_model_flexi", "shadow_model_flexi_m",
                       "model_sprite", "model_tri"):
             ph = _phrases(code[code.find(head) + len(head):])
-            if head == "model_sprite" and ph and len(ph) > 1 and not ("/" in ph[0] or "\\" in ph[0]):
-                ph = ph[1:]                     # model_sprite <faction>, <path>, <range>
+            faction = ""
+            if ph and len(ph) > 1 and not _is_path(ph[0]):
+                faction, ph = ph[0], ph[1:]     # <line> <faction>, <path>, <range> (model_sprite; RR flexi lines)
             if ph:
-                cur.models.append(ModelFile(n, head, ph[0], "Default", ph[1:]))
+                cur.models.append(ModelFile(n, head, ph[0], "Default", ph[1:], faction, no_var))
     for m in sf.models:
         if not m.skeletons:
             m.issues.append({"line": m.line + 1, "severity": "fatal", "code": "strat.no_skeleton",
                              "message": f"Strat model '{m.name}' has no skeleton line: the engine refuses the whole "
                                         "database."})
-        if m.indiv_range is None:
+        if m.indiv_range is None and not rr:
             m.issues.append({"line": m.line + 1, "severity": "fatal", "code": "strat.no_indiv_range",
                              "message": f"Strat model '{m.name}' has no indiv_range line: the engine refuses the "
                                         "whole database."})
     return sf
 
 
-def read(path) -> StratFile:
+def read(path, rr: bool = False) -> StratFile:
     p = Path(path)
-    return parse(TextDoc.read(p), str(p))
+    return parse(TextDoc.read(p), str(p), rr)
 
 
 def cas_files(m: StratModel, find) -> List[dict]:
@@ -216,8 +249,13 @@ def cas_files(m: StratModel, find) -> List[dict]:
             files = [p if p.lower().endswith(".cas") else p.split(".")[0] + ".cas"]
         for x in files:
             found = find(x)
-            out.append({"line": f.line + 1, "kind": f.kind, "ethnicity": f.name, "file": x,
-                        "found": bool(found), "path": str(found) if found else None})
+            row = {"line": f.line + 1, "kind": f.kind, "ethnicity": f.name, "file": x,
+                   "found": bool(found), "path": str(found) if found else None}
+            if f.faction:
+                row["faction"] = f.faction
+            if f.no_variation:
+                row["no_variation"] = True
+            out.append(row)
     return out
 
 

@@ -454,10 +454,10 @@ def faction_order(sm_factions_text: Optional[str]) -> Dict[str, int]:
     out: Dict[str, int] = {}
     if not sm_factions_text:
         return out
-    for m in re.finditer(r'^\s*(?:faction\s+(\w+)|"(\w+)"\s*:)', sm_factions_text, re.M):
-        name = m.group(1) or m.group(2)
-        if name not in out:
-            out[name] = len(out)
+    from ..formats import moddata
+    for f in moddata.parse_sm_factions(sm_factions_text):     # both layouts, Rome Remastered's JSON too
+        if f.name not in out:
+            out[f.name] = len(out)
     return out
 
 

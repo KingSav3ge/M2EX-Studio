@@ -278,8 +278,13 @@ class Mod:
             if hit and hit.is_relative_to(self.data):
                 votes[g] += 1
                 reasons.append(f"has {name}")
+        from . import rr
+        rr_why = rr.signals(self)
+        if rr_why:
+            votes["rex"] += 2
+            reasons += [f"Rome Remastered: {w}" for w in rr_why]
         game = "" if votes["m2ex"] == votes["rex"] else max(votes, key=votes.get)
-        return {"game": game, "votes": votes, "reasons": reasons}
+        return {"game": game, "votes": votes, "reasons": reasons, "rome_remastered": bool(rr_why)}
 
     def game(self, name: Optional[str] = None, campaign: Optional[str] = None) -> GameProfile:
         if name:

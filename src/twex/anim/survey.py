@@ -17,6 +17,7 @@ from . import skeleton as sk
 
 BATTLE = "descr_skeleton.txt"
 EXTRA = "descr_skeleton_ex.txt"          # M2EX and REX: text types on top of either route
+FERAL = "descr_skeleton_feral_overrides.txt"   # Rome Remastered: its new and updated skeletons
 ENGINES = "descr_engine_skeleton.txt"
 MONSTERS = "descr_monsters.txt"          # M2EX monster skeletons built from packed ones
 EVENT_WORDS = {"SOUND", "SOUND_BANK", "SHOCKWAVE", "SOUND_VOICE", "SOUND_AMBIENT", "DETACH", "ATTACH"}
@@ -48,6 +49,8 @@ class Survey:
     battle_doc: Optional[TextDoc] = None
     extra_path: Optional[Path] = None
     extra: Optional[sk.SkeletonFile] = None
+    feral_path: Optional[Path] = None
+    feral: Optional[sk.SkeletonFile] = None
     engines_path: Optional[Path] = None
     engines: Optional[sk.SkeletonFile] = None
     packs: List[Packs] = field(default_factory=list)
@@ -67,6 +70,9 @@ class Survey:
         if self.extra:
             for t in self.extra.types:
                 out.setdefault(t.name, (EXTRA, t))
+        if self.feral:
+            for t in self.feral.types:
+                out.setdefault(t.name, (FERAL, t))
         return out
 
     def packed_clip_paths(self) -> Dict[str, str]:
@@ -107,6 +113,12 @@ def survey(mod, game: str, read_packs: bool = True) -> Survey:
     s.extra_path = mod.find(EXTRA)
     if s.extra_path:
         s.extra = sk.parse(TextDoc.read(s.extra_path), g)
+    s.feral_path = mod.find(FERAL)
+    if s.feral_path:
+        try:
+            s.feral = sk.parse(TextDoc.read(s.feral_path), g)
+        except Exception:        # its layout is taken to be descr_skeleton.txt's; one that isn't adds nothing
+            s.feral = None
     s.engines_path = mod.find(ENGINES)
     if s.engines_path:
         s.engines = sk.parse(TextDoc.read(s.engines_path), g, kind="engine")

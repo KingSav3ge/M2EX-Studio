@@ -179,7 +179,8 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                         lambda a: actions.crash_dump(a.get("path"), a.get("mod"), a.get("game"))),
     # the engine's files
     "twex_files_catalogue": ("The data files the engine reads, by game, with what TWEX does with each. Reads only.",
-                             sch({"query": S, "game": G}),
+                             sch({"query": S, "game": {"type": "string", "enum": ["m2ex", "rex", "rr"],
+                                                       "description": "rr: Rome Remastered"}}),
                              lambda a: actions.files_catalogue(a.get("game", ""), a.get("query", ""))),
     "twex_files_mod": ("A mod's data files against the catalogue: which engine files it overrides, files the engine "
                        "never reads (with the name it probably meant), files only the other game reads. Reads only.",

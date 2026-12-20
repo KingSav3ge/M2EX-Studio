@@ -46,6 +46,12 @@ M2EX_NEW = ["dismount_skeleton", "dismount_model", "dismount_as", "dismount_atta
 NEW_ATTRIBUTES = ["can_dismount", "stun_immune", "is_knockdown_immune", "resistance_projectiles", "shielded",
                   "immune_arrows", "immune_fire", "life_steal", "enduring_fortitude", "bodyguard_pool",
                   "single_entity", "no_scale", "extremely_hardy"]
+# Rome Remastered's unit lines and attributes (Feral's EDU guide, github.com/FeralInteractive/romeremastered):
+# voice_indexes picks voice variants of the voice_type; rebalance_statblock starts a second set of the
+# lines from soldier to stat_cost, the unit's other balance; general_unit_upgrade takes the event's name
+RR_LINES = {"voice_indexes": "voice_type", "rebalance_statblock": None}
+RR_ATTRIBUTES = ["infinite_ammo", "inexhaustible", "general_unit_upgrade"]
+RR_OFFICERS_MAX = 9
 SPACING_LABELS = {
     "status_spacing": ["non-combatant", "winning badly", "winning", "winning slightly", "even", "losing slightly",
                        "losing", "losing badly"],
@@ -72,6 +78,8 @@ class Unit:
     stop: int                  # index after its last line
     lines: List[Line] = field(default_factory=list)
     soldiers_block: Optional[dict] = None
+    #: Rome Remastered: the lines after rebalance_statblock (the unit's second set of stats)
+    rebalance: List[Line] = field(default_factory=list)
 
     def get(self, key: str) -> Optional[Line]:
         for ln in self.lines:
@@ -85,7 +93,8 @@ class Unit:
     @property
     def attributes(self) -> List[str]:
         a = self.get("attributes")
-        return [w.strip() for w in re.split(r"[,\s]+", a.value) if w.strip()] if a else []
+        # a quoted word is an argument (Rome Remastered's general_unit_upgrade "marian_reforms"), not an attribute
+        return [w.strip() for w in re.split(r"[,\s]+", a.value) if w.strip() and not w.startswith('"')] if a else []
 
     @property
     def category(self) -> str:
@@ -113,6 +122,7 @@ def read(doc: TextDoc) -> List[Unit]:
     units: List[Unit] = []
     cur: Optional[Unit] = None
     lines = doc.lines
+    overlay = False
     i = 0
     while i < len(lines):
         s = _strip(lines[i])
@@ -126,9 +136,16 @@ def read(doc: TextDoc) -> List[Unit]:
                 cur.stop = _last_content(lines, cur.start, i) + 1
             cur = Unit(val, i, i + 1)
             units.append(cur)
+            overlay = False
         if cur is None:
             i += 1
             continue
+        if overlay:
+            cur.rebalance.append(Line(key, val, i, i + 1))
+            i += 1
+            continue
+        if key == "rebalance_statblock":
+            overlay = True
         if key == "soldiers":
             j, block = _read_block(lines, i + 1)
             nums = [x.strip() for x in val.replace(",", " ").split()]
@@ -218,12 +235,21 @@ def limits(game: str, engine_source: Optional[str] = None) -> dict:
 
 def check_units(units: List[Unit], game: str, models: Optional[set] = None, unit_names: Optional[set] = None,
                 horse_rework: bool = True, mounts: Optional[Dict[str, str]] = None,
-                engine_source: Optional[str] = None, ethnicities: Optional[set] = None) -> List[dict]:
+                engine_source: Optional[str] = None, ethnicities: Optional[set] = None,
+                rr: bool = False) -> List[dict]:
     """Findings for the M2EX/REX unit lines. models: battle model names the game will load (lower case);
-    unit_names: every unit type; mounts: mount name -> class (horse, camel, elephant...)."""
+    unit_names: every unit type; mounts: mount name -> class (horse, camel, elephant...).
+    rr: the file is Rome Remastered's, whose own lines and attributes are read as RR reads them."""
     rank = _order(game, engine_source)
     attrs, ignored = known_attributes(game, engine_source)
     lim = limits(game, engine_source)
+    if rr:
+        for k, after in RR_LINES.items():
+            if after and after in rank:
+                rank[k] = rank[after]
+        attrs = attrs + [a for a in RR_ATTRIBUTES if a not in attrs]
+        lim["officers_max"] = RR_OFFICERS_MAX + 1
+        ethnicities = None          # RR's ethnicity lines name its own ethnicities, not descr_ethnicities_ex.txt's
     cat = scan.load(engine_source)
     counts = cat["edu"].get(game, cat["edu"]["m2ex"]).get("spacing_counts") or {}
     out: List[dict] = []
@@ -242,6 +268,14 @@ def check_units(units: List[Unit], game: str, models: Optional[set] = None, unit
         last = -1
         last_key = ""
         for ln in u.lines:
+            if ln.key in RR_LINES and not rr:
+                add("unit_line_rr", "error", f"{ln.key} is a Rome Remastered line; {game.upper()} doesn't read it, "
+                    "so it stops at it and the lines after it are not read"
+                    + (" (the second stat block after it is RR's other balance)." if ln.key == "rebalance_statblock"
+                       else "."), u, ln)
+                continue
+            if ln.key == "rebalance_statblock":
+                continue
             if ln.key not in rank:
                 near = difflib.get_close_matches(ln.key, list(rank), n=1, cutoff=0.75)
                 add("unit_line_unknown", "error", f"{ln.key} is not a unit line the engine reads; it stops at it, "
@@ -255,6 +289,16 @@ def check_units(units: List[Unit], game: str, models: Optional[set] = None, unit
                     u, ln)
             else:
                 last, last_key = r, ln.key
+        if rr and u.rebalance:
+            for ln in u.rebalance:
+                if ln.key not in rank:
+                    add("unit_line_unknown", "error", f"{ln.key} (in the rebalance_statblock) is not a unit line "
+                        "the game reads.", u, ln)
+            got = {ln.key for ln in u.rebalance}
+            missing = [k for k in ("soldier", "stat_pri", "stat_sec", "stat_cost") if k not in got]
+            if missing:
+                add("rebalance_incomplete", "warning", f"the rebalance_statblock has no {', '.join(missing)} line; "
+                    "it is read as a whole second set from soldier to stat_cost.", u, u.get("rebalance_statblock"))
         have = {ln.key for ln in u.lines}
         for k in REQUIRED:
             if k in expected and k not in have:
@@ -340,15 +384,15 @@ def check_units(units: List[Unit], game: str, models: Optional[set] = None, unit
         sf = u.get("spacing_factor")
         if sf and (not _is_num(sf.value.split()[0] if sf.value else "") or float(sf.value.split()[0]) < 0):
             add("spacing_value", "error", "spacing_factor takes a number of 0 or more.", u, sf)
-        rr = u.get("replenish_rate")
-        if rr:
+        rep = u.get("replenish_rate")
+        if rep:
             lo, hi = lim.get("replenish_rate", [0, 100])
-            v = rr.value.split()[0] if rr.value else ""
+            v = rep.value.split()[0] if rep.value else ""
             if not _is_num(v):
-                add("replenish_rate", "error", "replenish_rate takes a percentage, 0 to 100.", u, rr)
+                add("replenish_rate", "error", "replenish_rate takes a percentage, 0 to 100.", u, rep)
             elif not lo <= float(v) <= hi:
                 add("replenish_rate", "warning", f"replenish_rate {v} is outside {lo:g}-{hi:g}; the engine "
-                    "clamps it.", u, rr)
+                    "clamps it.", u, rep)
         # dismounting
         dis = [ln for ln in u.lines if ln.key.startswith("dismount_") or ln.key.startswith("mount_")
                and ln.key != "mount_effect"]

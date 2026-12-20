@@ -170,7 +170,7 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
                         ).add_subparsers(dest="files_cmd", required=True)
     q = fl.add_parser("catalogue", help="the data files the engine reads, by game, and what TWEX does with each")
     q.add_argument("query", nargs="?", default="")
-    q.add_argument("--game", choices=GAMES)
+    q.add_argument("--game", choices=list(GAMES) + ["rr"], help="rr: Rome Remastered (Rome's files and its own)")
     m(fl.add_parser("mod", help="the mod's data files: overrides, files the engine never reads"))
     q = m(fl.add_parser("refs", help="paths the mod's files name that aren't anywhere"))
     q.add_argument("--file", default="")
