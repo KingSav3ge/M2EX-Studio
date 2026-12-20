@@ -1,0 +1,5028 @@
+{
+"source": "KingSav3ge/m2tw at 51f3291",
+"options": {
+"ai.battle_ai_disable_outflanking": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.battle_ai_force_outflanking": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.debug": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.disable_battle_map_pathfinding": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.disable_naval_ai": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.draw_extents": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.draw_orders": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.draw_threats": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.enter_battles": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"ai.force_campaign_battle_ai_defend": {
+"kind": "value",
+"type": "SM::STRATEGY_MAP_POSITION",
+"games": [
+"m2ex"
+]
+},
+"ai.ignore_win_or_deafeat": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.lion_ambush_super_bodge": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.log_faction_mask": {
+"kind": "alterable_value",
+"type": "FACTION_MASK",
+"games": [
+"m2ex"
+]
+},
+"ai.ltgd_logging": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.no_battle_ai_update": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.no_melee_interrupts": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ai.no_melee_manager": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.battle_notifications": {
+"kind": "preference",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"audio.capture_to": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"audio.disabled": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.enable": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.master_vol": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"audio.missing_log": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"audio.music_vol": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"audio.provider": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"audio.queue_character_voices": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.sfx_vol": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"audio.snd_no_eax": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.speech_enable": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"audio.speech_vol": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"audio.sub_faction_accents": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"camera.battle_smoothing_halflife": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_distance_max": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_distance_min": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_map_smoothing": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_pitch_default": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_pitch_max": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_pitch_min": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_rotate_smoothing_halflife": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_rotate_speed": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_scroll_acceleration": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_scroll_friction": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_scroll_max_velocity": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_yaw_default": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_yaw_max": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_yaw_min": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.campaign_zoom_smoothing_halflife": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.default_in_battle": {
+"kind": "preference",
+"type": "DEFAULT_BATTLE_CAMERA",
+"games": [
+"m2ex"
+]
+},
+"camera.fov": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"camera.generals": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"camera.move": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"camera.no_tilt": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"camera.restrict": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"camera.rotate": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"camera.zoom_speed": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"capture_tga.dir": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"capture_tga.enable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"capture_tga.fps": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"cine.avi": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"cine.capture": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"cine.captureScript": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"cine.height": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"cine.show": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"cine.test": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"cine.width": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"controls.attack_preference": {
+"kind": "preference",
+"type": "ATTACK_PREFERENCE",
+"games": [
+"m2ex"
+]
+},
+"controls.blood_pools": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.campaign_mmb_pan": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.campaign_scroll_max_zoom": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"controls.campaign_scroll_min_zoom": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"controls.edge_pan_rotate": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.keyset": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"controls.lock_cursor": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.preset_done": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.preset_overwrite": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.range_indicator": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.raw_input": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.redo_ctrl_x_done": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.run_preference": {
+"kind": "preference",
+"type": "RUN_PREFERENCE",
+"games": [
+"m2ex"
+]
+},
+"controls.silhouettes": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.unit_cards_on_space": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"controls.unit_type_icons": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"core.assert_ignore_always": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"core.disable_dialogs": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"core.exception_search": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"db.provider": {
+"kind": "value",
+"type": "vector<Impl::ProviderDesc>",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"debug.all_in_custom": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.allow_loading_overspent": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.banner_num": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"debug.base_dir": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.battle_artillery_one_kill": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.battle_no_towers": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.battle_stats_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.battle_stats_play": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.battle_stats_save": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.bridge_type": {
+"kind": "value",
+"type": "char",
+"games": [
+"m2ex"
+]
+},
+"debug.burn_engines_on_start": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_battle": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_custom": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_fmv": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_fmv_faction": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_menu": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_random_battle": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.bypass_to_rtm": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.capture_frame_data": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.capture_frame_data_time": {
+"kind": "value",
+"type": "float",
+"games": [
+"m2ex"
+]
+},
+"debug.check_script_buildings": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.debug_fire_damage": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.default_no_dump": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"debug.default_wfc_subdivision": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"default": "6"
+},
+"debug.diag_to": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": "logs/diagnostics.txt"
+},
+"debug.disable_path_cache": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.display_battle_tick": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.enable_path_logging": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.enable_pathfinding_diags": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.exit_on_stop_tick": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.fire_selftest": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.floating_point_errors": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.floating_point_exceptions": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.floating_point_log": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.force_gateways_open": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.fow_diag": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.ground_cover_disable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.initial_battle_speed": {
+"kind": "value",
+"type": "float",
+"games": [
+"m2ex"
+],
+"default": "1"
+},
+"debug.large_battlefield": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.legacy_save_smoke": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.log_battle_buildings": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.log_missing_files": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.net_broadcast": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"debug.net_log": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.net_log_local": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.net_log_mask": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "NETWORK_DEFAULT_DIAGNOSTIC_MASK"
+},
+"debug.net_mt": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"debug.net_resend_limit": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "6"
+},
+"debug.network_ai": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.no_debug_text": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.no_network_exe_check": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.output_horde_log": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.path_debug_lines": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.projectile_wall_damage_modifier": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"debug.rand_trace": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.resync_test": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"debug.resync_test_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.rnd_cmp1": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.rnd_cmp2": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.rnd_stack_cmp_depth": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"debug.rnd_stack_log_depth": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"debug.roads_disable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_save_effect_maps": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_save_rasters": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_save_suitability_map": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_save_textures": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_show_points": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.roads_show_splines": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.selected_faction_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.show_collision_info": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.show_fatality_markers": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.show_packages": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_check": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"debug.snd_global_list": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_high": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_lines": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_low": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_save_events": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_show_cells": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.snd_verify": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.stop_tick": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"debug.strat_turn_limit": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"default": "-1"
+},
+"debug.test_daytypes": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.trace_d3d_resource": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"debug.trace_soldiers": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.trace_units": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.ui_culture": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.ui_reload": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.ui_show_all_messages": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.vegetation_disable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.vegetation_no_generation": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.vegetation_no_proxies": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.window": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "true"
+},
+"debug.world_rnd_init": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.world_rnd_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"debug.world_rnd_play": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.world_rnd_save": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug.world_rnd_value": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"default": "0xff"
+},
+"debug.wp_close_dist": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"debug.wp_close_threshold": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"debug.wp_wall_close_dist": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"debug.wp_wall_close_threshold": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"debug_display.blank_ui_caches": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug_display.disable_display": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug_display.disable_instep": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug_display.no_unit_cull": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"debug_display.report_missing_images": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"e3.allow_scripted_quit": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"editor.battle": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "debug.bypass_to_battle_editor"
+},
+"editor.campaign": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "debug.bypass_to_strategy_editor"
+},
+"editor.save-as": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"features.bookmark": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"features.cinematic_editor": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"features.default_campaign": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"features.disable_mod": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"features.disable_mod_override": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"features.editor": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"features.mod": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"features.multirun": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"features.quick_battle": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"game.advanced_stats_always": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.advisor_verbosity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.ai_factions": {
+"kind": "preference",
+"type": "FACTION_CAMERA",
+"games": [
+"m2ex"
+]
+},
+"game.allusers": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.army_mode": {
+"kind": "preference",
+"type": "ARMY_MODE",
+"games": [
+"m2ex"
+]
+},
+"game.auto_save": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.blind_advisor": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.campaign_battle_duration": {
+"kind": "preference",
+"type": "int32",
+"games": [
+"m2ex"
+]
+},
+"game.campaign_map_game_speed": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.campaign_map_speed_up": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.campaign_num_time_play": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.chat_msg_duration": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.disable_arrow_markers": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.disable_events": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.english": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.event_cutscenes": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.fatigue": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.first_time_play": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.fog_of_war": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.gamespy_save_passwrd": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.hide_campaign": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.icon_bar": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.label_characters": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.label_settlements": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.limited_ammo": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.micromanage_all_settlements": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_border_style": {
+"kind": "preference",
+"type": "MINIMAP_BORDER_STYLE",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_faction_border_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_faction_border_width": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_fill_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_mode": {
+"kind": "preference",
+"type": "MINIMAP_MODE",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_province_border_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_province_border_width": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_province_colour": {
+"kind": "preference",
+"type": "MINIMAP_LINE_COLOUR",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_river_colour": {
+"kind": "preference",
+"type": "MINIMAP_LINE_COLOUR",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_river_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_shroud_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_stale_opacity": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.minimap_wasteland_darken": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.morale": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.mute_advisor": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.no_campaign_battle_time_limit": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.pref_factions_played": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"game.process_priority_boost": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.radar": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.radar_faction_colours": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.script_console": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.show_demeanour_value": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.show_faction_standing_value": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.supply": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.tutorial_battle_played": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.tutorial_path": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"game.unit_size": {
+"kind": "preference",
+"type": "UNIT_SIZE_SCALE_PREF",
+"games": [
+"m2ex"
+]
+},
+"game.unlimited_men_on_battlefield": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"game.use_quickchat": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"gamespy.cdkey": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.email": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.game_password": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.host": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"gamespy.join": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.lan": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"gamespy.monitor": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"gamespy.name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.namespaceid": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.password": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.profile_nick": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"gamespy.room": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"gamespy.unique_nick": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"hotseat.admin_password": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"hotseat.all": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.allow_validation_failures": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.autoresolve_battles": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.autosave": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.close_after_save": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.disable_console": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.disable_papal_elections": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.email": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.factions": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"hotseat.gamename": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"hotseat.passwords": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.playable": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.save_config": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.save_prefs": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.scroll": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.turns": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.update_ai_camera": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.validate_data": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"hotseat.validate_diplomacy": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"i_like_crashing_my_game": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "false"
+},
+"idv.gfx": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.gta": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.profile": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.rendermgr": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.show": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.snd": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"idv.weather": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"input.autorun": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"input.file": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"input.ignore_revision": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"input.play": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"input.play_cursor": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"input.playback_assert": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"input.save": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"io.file_first": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "true"
+},
+"io.packs_root": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"log.dbgwnd": {
+"kind": "value",
+"type": "vector<Detail::LogDbgWndOption>",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"log.diag_trace": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"log.file": {
+"kind": "value",
+"type": "vector<Detail::LogOutputOption>",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"log.file_flush": {
+"kind": "value",
+"type": "unsigned int",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "10"
+},
+"log.level": {
+"kind": "value",
+"type": "vector<Detail::LogLevelOption>",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"log.timestamp": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "true"
+},
+"log.to": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"mem.accounting": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "false"
+},
+"mem.crt": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "true"
+},
+"mem.eat": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"mem.init": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "DEFAULT_MEM_INIT"
+},
+"mem.leak_depth": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "24"
+},
+"mem.leaks": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "DEFAULT_LEAK_TRACE"
+},
+"misc.all_can_swim": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.always_logfile": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.auto_reload": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.autosave_files_limit": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"misc.autosave_sessions_limit": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"misc.bug_report": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.bypass_sprite": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.bypass_sprite_script": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.bypass_to_strategy": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.bypass_to_strategy_save": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.cheat": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.check_building_infos": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.check_script_docs": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "check-script-docs"
+},
+"misc.command_all": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.create_sprite_script": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.crusade_no_progress_penalty": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.custom_all_available": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.daytime": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+],
+"default": "72.0f"
+},
+"misc.disable_horde": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.disable_vnvs": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.display_error_on_exit": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.display_use_rtm_cam": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.dont_correct_regions": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.dump_db": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "dump-db"
+},
+"misc.editor_directory": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.end_of_turn_autosave": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.enemy_info": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.faction_type": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.file_to_output_window": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.gamespy_pids": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.gamespy_pids_cur": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.gamespy_pids_full": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_content_map": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_forest_canopy": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_forest_edging": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_height_map": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_script_docs": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "generate-script-docs"
+},
+"misc.generate_terrain_map": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.generate_terrain_zone_map": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.hires_radar": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.host_battle": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.host_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": "default name"
+},
+"misc.host_script": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.host_strategy": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.ignore_battle_data": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.incremental_autosave": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.key": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.load_after_save": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.load_saved_path_data": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.lock_campaign": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.meet_enemy_disabled": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.movie_cam": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.movie_cam_audio": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.movie_cam_video": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.no_damage": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.obstacle_cam": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.output_con_cmds": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.output_skeleton_speeds": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.overwrite_tower_upgrade": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"misc.peasant_count": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"misc.perf_times": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.player_name": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"misc.position_scaling": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"misc.pr_enabled": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.profile_game_ticks": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"misc.quit_on_endgame": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.quit_on_start": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.ransom_prisoners_disabled": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.rebuild_cliff_db": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.rebuild_geography_db": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.rebuild_pathfinding_db": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.rebuild_terrain_block_db": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_artillery_position": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_battle_time": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_building_facing": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_defensive_positions": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_gate_diagnostics": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_grid": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_hud_date": {
+"kind": "alterable_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.show_tower_slots": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.tga_disable_capture_disk_write": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.tga_front_buffer_capture": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.timestamp_logfile": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.tv_banner_mode": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.unlock_campaign": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"misc.use_campaign_costs_in_custom": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"model_view.bypass_engine": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"model_view.bypass_engine_shadow": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"model_view.bypass_faction": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"model_view.bypass_mount": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"model_view.enable": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"model_view.number": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"network.debug.drop_every": {
+"kind": "value",
+"type": "uint",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "20"
+},
+"network.debug.packet_delay_every": {
+"kind": "value",
+"type": "uint",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "40"
+},
+"network.debug.queue_delay_every": {
+"kind": "value",
+"type": "uint",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "140"
+},
+"network.debug.simulation": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"network.raise_priority": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"network.use_ip": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"network.use_port": {
+"kind": "preference",
+"type": "card16",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "0x6c66"
+},
+"qa.checksum": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"qa.checksum_default": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.checksum_high": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.diag_warn": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.enable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.first": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"qa.first_default": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.first_high": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.rand": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"qa.ticks": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"qa.ticks_end": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0xFFFFFFFF"
+},
+"qa.ticks_high": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"qa.ticks_start": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0xFFFFFFFF"
+},
+"replay.build_check_from_replay": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.camera": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"replay.capture_and_quit": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.check": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"replay.checksums": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.continue_after_end": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.file": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"replay.flush": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"replay.info": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.play": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.save": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.show_battle_ui": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"replay.speed": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"replay.stop": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"script.disable": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"alias": "script-disable"
+},
+"script.extra_dir": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "script-extra-dir"
+},
+"script.run": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+]
+},
+"script.selftest": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"sync.breakpoint": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": ""
+},
+"sync.cam_period": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "100"
+},
+"sync.cam_rnd_value": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"sync.do_dump": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": ""
+},
+"sync.dump": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"sync.dump_file": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": "temp/sync.dump.txt"
+},
+"sync.file": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"default": "logs/sync.bin"
+},
+"sync.no_dialogs": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"sync.play": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"sync.random_camera": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"sync.save": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "false"
+},
+"sync.soldier_action": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_anim": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_display": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_fatigue": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_impact": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_locomotion": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_misc": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_phys": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.soldier_pos": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_action": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_combat_status": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_experience": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_fatigue": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_formation": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_melee_state": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_morale": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_num_officers": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_num_soldiers": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_pos": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"sync.unit_rot": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"ui.SA_cards": {
+"kind": "preference",
+"type": "COMPONENT_VISIBILITY_STATE",
+"games": [
+"m2ex"
+]
+},
+"ui.base_skin": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "ui-base-skin"
+},
+"ui.buttons": {
+"kind": "preference",
+"type": "COMPONENT_VISIBILITY_STATE",
+"games": [
+"m2ex"
+]
+},
+"ui.enhanced_building_explorer": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ui.force": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"alias": "ui-force"
+},
+"ui.full_battle_HUD": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ui.gutter": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"alias": "ui-gutter"
+},
+"ui.keep_layout": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"alias": "ui-keep-layout"
+},
+"ui.max_page": {
+"kind": "value",
+"type": "int32",
+"games": [
+"m2ex"
+],
+"alias": "ui-max-page"
+},
+"ui.pack": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "ui-pack"
+},
+"ui.radar": {
+"kind": "preference",
+"type": "COMPONENT_VISIBILITY_STATE",
+"games": [
+"m2ex"
+]
+},
+"ui.sheet": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "ui-sheet"
+},
+"ui.show_reload": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ui.show_reload_artillery": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ui.show_tooltips": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"ui.unit_cards": {
+"kind": "preference",
+"type": "COMPONENT_VISIBILITY_STATE",
+"games": [
+"m2ex"
+]
+},
+"ui.unpack": {
+"kind": "value",
+"type": "string",
+"games": [
+"m2ex"
+],
+"alias": "ui-unpack"
+},
+"util.animdb": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.engine_collisions": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.modeldb_decompile": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.no_animdb": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.no_events_pack": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.rwm": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.show_soldier_anims": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.skip_offmap_sr": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.snd_anim_log": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.sound": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.strings": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.unit_models": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.validate_models": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.vegetation": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"util.vegetation_decompile": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.anisotropic_level": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "4"
+},
+"video.anti_alias": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.anti_alias_mode": {
+"kind": "preference",
+"type": "AA_MODE",
+"games": [
+"m2ex"
+]
+},
+"video.antialiasing": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"video.army_size_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.assassination_movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.autodetect": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"video.battle_32_bit": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.battle_ground_cover_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.battle_resolution": {
+"kind": "preference",
+"type": "ScreenResolution",
+"games": [
+"m2ex"
+]
+},
+"video.battle_terrain_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.battle_water_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.bloom": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"video.borderless_window": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.building_detail": {
+"kind": "preference",
+"type": "MODEL_DETAIL",
+"games": [
+"m2ex"
+]
+},
+"video.campaign_32_bit": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.campaign_details_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.campaign_ground_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.campaign_land_bridges_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.campaign_resolution": {
+"kind": "preference",
+"type": "ScreenResolution",
+"games": [
+"m2ex"
+]
+},
+"video.campaign_sea_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.campaign_shadows": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.campaign_texture_detail": {
+"kind": "preference",
+"type": "int",
+"games": [
+"m2ex",
+"rex"
+],
+"default": "0"
+},
+"video.cloud_transitions": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.depth_shadows": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "1"
+},
+"video.depth_shadows_resolution": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "2"
+},
+"video.display_mode": {
+"kind": "preference",
+"type": "DISPLAY_MODE",
+"games": [
+"m2ex"
+]
+},
+"video.dynamic_fires": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.dynamic_lights": {
+"kind": "preference",
+"type": "BATTLEFIELD::DETAIL_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.effect_quality": {
+"kind": "preference",
+"type": "QUALITY_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.ethnicity_variation_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.event_movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.gamma": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "100"
+},
+"video.gloss_mapping": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.graphics_adapter": {
+"kind": "value",
+"type": "int",
+"games": [
+"m2ex"
+]
+},
+"video.grass_distance": {
+"kind": "preference",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"video.ground_buffers_per_node": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "4"
+},
+"video.ground_cover_buffers_per_node": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "4"
+},
+"video.hdr": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"video.infiltration_movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.intro_movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"video.model_buffers_per_node": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "8"
+},
+"video.movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"video.multi_texture": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.no_background_fmv": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.no_vsync": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.num_shadow_blend_stages": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"video.num_shadow_textures": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"video.reflection": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+],
+"default": "true"
+},
+"video.sabotage_movies": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.shadow_quality": {
+"kind": "preference",
+"type": "Gfx::ShadowTier",
+"games": [
+"m2ex"
+],
+"default": "Gfx::ShadowTier::Count"
+},
+"video.show_banners": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.show_package_litter": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.skip_mip_levels": {
+"kind": "preference",
+"type": "int",
+"games": [
+"m2ex",
+"rex"
+]
+},
+"video.splashes": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.sprite_buffers_per_node": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "4"
+},
+"video.stencil_shadows": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.subtitles": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.terrain_quality": {
+"kind": "preference",
+"type": "BATTLEFIELD::DETAIL_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.texture_building_quality": {
+"kind": "preference",
+"type": "TEXTURE_QUALITY_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.texture_filtering": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "0"
+},
+"video.texture_global_quality": {
+"kind": "preference",
+"type": "TEXTURE_QUALITY_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.texture_shadow_quality": {
+"kind": "preference",
+"type": "TEXTURE_QUALITY_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.texture_unit_quality": {
+"kind": "preference",
+"type": "TEXTURE_QUALITY_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.tga_aspect": {
+"kind": "value",
+"type": "float32",
+"games": [
+"m2ex"
+]
+},
+"video.tga_input_scale": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"video.tga_reserve_space": {
+"kind": "value",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.tga_width": {
+"kind": "value",
+"type": "card32",
+"games": [
+"m2ex"
+]
+},
+"video.triple_buffer": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.ui_32_bit": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.ui_config": {
+"kind": "preference",
+"type": "string",
+"games": [
+"m2ex",
+"rex"
+],
+"default": ""
+},
+"video.unit_detail": {
+"kind": "preference",
+"type": "MODEL_DETAIL",
+"games": [
+"m2ex"
+]
+},
+"video.unit_shaders": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.vegetation": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.vegetation_quality": {
+"kind": "preference",
+"type": "BATTLEFIELD::DETAIL_LEVEL",
+"games": [
+"m2ex"
+]
+},
+"video.vsync": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.water_buffers_per_node": {
+"kind": "preference",
+"type": "card32",
+"games": [
+"m2ex"
+],
+"default": "4"
+},
+"video.widescreen": {
+"kind": "preference",
+"type": "bool",
+"games": [
+"m2ex"
+]
+},
+"video.windowed": {
+"kind": "bool_switch",
+"type": "bool",
+"games": [
+"m2ex"
+]
+}
+},
+"log_channels": {
+"aabb": [
+"m2ex"
+],
+"accessor_log": [
+"m2ex"
+],
+"act_animate_log": [
+"m2ex"
+],
+"act_die_log": [
+"m2ex"
+],
+"aerial_ground_log": [
+"m2ex"
+],
+"ai_assassin": [
+"m2ex"
+],
+"ai_autoresolve": [
+"m2ex"
+],
+"ai_battle_config_log": [
+"m2ex"
+],
+"ai_battle_formations_log": [
+"m2ex"
+],
+"ai_battle_gta_ambush_log": [
+"m2ex"
+],
+"ai_battle_gta_assault_crossing_log": [
+"m2ex"
+],
+"ai_battle_gta_log": [
+"m2ex"
+],
+"ai_battle_gta_objectives_log": [
+"m2ex"
+],
+"ai_battle_mm_log": [
+"m2ex"
+],
+"ai_battle_settlements_log": [
+"m2ex"
+],
+"ai_battle_tactics_log": [
+"m2ex"
+],
+"ai_ltgd": [
+"m2ex"
+],
+"ai_path": [
+"m2ex"
+],
+"anim_events": [
+"m2ex"
+],
+"anim_events_sound": [
+"m2ex"
+],
+"anim_trace": [
+"m2ex"
+],
+"animation": [
+"m2ex",
+"rex"
+],
+"army_accessor_log": [
+"m2ex"
+],
+"battle": [
+"m2ex"
+],
+"battle_config_log": [
+"m2ex"
+],
+"battle_path_cache_log": [
+"m2ex"
+],
+"battlefield": [
+"m2ex",
+"rex"
+],
+"battlefield_areas": [
+"m2ex"
+],
+"battlefield_obstacle": [
+"m2ex"
+],
+"battlelog": [
+"m2ex"
+],
+"bfe": [
+"m2ex"
+],
+"bfg_gm": [
+"m2ex"
+],
+"bfg_veg_gm": [
+"m2ex"
+],
+"bft": [
+"m2ex"
+],
+"bfv": [
+"m2ex"
+],
+"binding_log": [
+"m2ex"
+],
+"building_accessor_log": [
+"m2ex"
+],
+"ca_gfx": [
+"m2ex"
+],
+"ca_gfx_texture": [
+"m2ex"
+],
+"ca_io": [
+"m2ex",
+"rex"
+],
+"cameraplayback_log": [
+"m2ex"
+],
+"campaign_accessor_log": [
+"m2ex"
+],
+"campaign_ai_log": [
+"m2ex"
+],
+"clog": [
+"m2ex"
+],
+"clog_script_cam": [
+"m2ex"
+],
+"cmdline": [
+"m2ex"
+],
+"console_log": [
+"m2ex"
+],
+"core_assert": [
+"m2ex",
+"rex"
+],
+"core_assert_bugreport": [
+"m2ex",
+"rex"
+],
+"core_assert_dialog": [
+"m2ex",
+"rex"
+],
+"core_fx": [
+"m2ex",
+"rex"
+],
+"core_gfx": [
+"m2ex",
+"rex"
+],
+"core_options": [
+"m2ex",
+"rex"
+],
+"core_world": [
+"m2ex",
+"rex"
+],
+"core_world_block": [
+"m2ex",
+"rex"
+],
+"core_world_pathfinding": [
+"m2ex",
+"rex"
+],
+"core_world_pathfindingdb": [
+"m2ex",
+"rex"
+],
+"cq_test": [
+"m2ex",
+"rex"
+],
+"craig": [
+"m2ex"
+],
+"data_campaign_ai_db": [
+"m2ex"
+],
+"data_campaign_db": [
+"m2ex"
+],
+"data_diplomacy": [
+"m2ex"
+],
+"data_faction": [
+"m2ex"
+],
+"data_faction_standing": [
+"m2ex"
+],
+"data_invalid": [
+"m2ex",
+"rex"
+],
+"data_log": [
+"m2ex",
+"rex"
+],
+"data_missing": [
+"m2ex"
+],
+"data_movies": [
+"m2ex"
+],
+"data_sett_mech": [
+"m2ex",
+"rex"
+],
+"data_sound": [
+"m2ex"
+],
+"data_sound_bank": [
+"m2ex"
+],
+"data_transgression": [
+"m2ex"
+],
+"debug_rnd": [
+"m2ex",
+"rex"
+],
+"desync": [
+"m2ex"
+],
+"diag": [
+"m2ex"
+],
+"diplomacy": [
+"m2ex"
+],
+"display": [
+"m2ex"
+],
+"doc_log": [
+"m2ex"
+],
+"docgen_log": [
+"m2ex"
+],
+"eater": [
+"m2ex"
+],
+"elephant_action": [
+"m2ex"
+],
+"engines": [
+"m2ex"
+],
+"eop_battle_log": [
+"m2ex"
+],
+"eop_faction_log": [
+"m2ex"
+],
+"eop_game_log": [
+"m2ex"
+],
+"eop_hooks_log": [
+"m2ex"
+],
+"eop_imgui_core_log": [
+"m2ex"
+],
+"eop_imgui_log": [
+"m2ex"
+],
+"eop_settlement_log": [
+"m2ex"
+],
+"eop_unit_log": [
+"m2ex"
+],
+"event_dispatch_log": [
+"m2ex"
+],
+"event_images_db_log": [
+"m2ex"
+],
+"fbx_import_log": [
+"m2ex"
+],
+"fbx_log": [
+"m2ex"
+],
+"font": [
+"m2ex",
+"rex"
+],
+"formation": [
+"m2ex"
+],
+"func_time_log": [
+"m2ex"
+],
+"game": [
+"m2ex",
+"rex"
+],
+"game_accessor_log": [
+"m2ex"
+],
+"game_action": [
+"m2ex",
+"rex"
+],
+"game_action_engine_move": [
+"m2ex"
+],
+"game_actions_common": [
+"m2ex"
+],
+"game_actions_general": [
+"m2ex",
+"rex"
+],
+"game_actions_navy": [
+"m2ex"
+],
+"game_building": [
+"m2ex"
+],
+"game_character": [
+"m2ex"
+],
+"game_commands": [
+"m2ex"
+],
+"game_diplomacy": [
+"m2ex"
+],
+"game_events": [
+"m2ex"
+],
+"game_faction": [
+"m2ex"
+],
+"game_obstacle": [
+"m2ex"
+],
+"game_script": [
+"m2ex",
+"rex"
+],
+"game_script_anc": [
+"m2ex"
+],
+"game_script_counter": [
+"m2ex",
+"rex"
+],
+"game_script_exec": [
+"m2ex"
+],
+"game_script_timer_battle": [
+"m2ex"
+],
+"game_script_timer_display": [
+"m2ex"
+],
+"game_script_timer_script": [
+"m2ex"
+],
+"game_script_timer_strat": [
+"m2ex"
+],
+"game_script_trigger": [
+"m2ex"
+],
+"game_settlement": [
+"m2ex"
+],
+"game_units_group": [
+"m2ex"
+],
+"game_units_task": [
+"m2ex"
+],
+"gameui_accessor_log": [
+"m2ex"
+],
+"gc_display": [
+"rex"
+],
+"gc_parse": [
+"m2ex"
+],
+"gc_pool": [
+"m2ex"
+],
+"hd_features": [
+"m2ex"
+],
+"input_saver": [
+"m2ex"
+],
+"loader_log": [
+"m2ex"
+],
+"loader_lua_log": [
+"m2ex"
+],
+"loader_sq_log": [
+"m2ex"
+],
+"local": [
+"m2ex"
+],
+"local_attack_bg": [
+"m2ex"
+],
+"local_log": [
+"m2ex"
+],
+"local_log_wall_attack": [
+"m2ex"
+],
+"log": [
+"m2ex",
+"rex"
+],
+"log_buffer": [
+"m2ex"
+],
+"log_deploy": [
+"m2ex"
+],
+"log_gfx": [
+"m2ex"
+],
+"log_io": [
+"m2ex",
+"rex"
+],
+"log_melee_attack_analyser": [
+"m2ex"
+],
+"log_melee_missile_analyser": [
+"m2ex"
+],
+"log_melee_outflank_analyser": [
+"m2ex"
+],
+"log_mount_charge": [
+"m2ex"
+],
+"log_name": [
+"m2ex",
+"rex"
+],
+"log_weather_db": [
+"m2ex"
+],
+"logs": [
+"m2ex"
+],
+"lua_log": [
+"m2ex"
+],
+"lualibs_log": [
+"m2ex"
+],
+"map_image_log": [
+"m2ex"
+],
+"mlog": [
+"m2ex"
+],
+"mount_accessor_log": [
+"m2ex"
+],
+"move_indiv": [
+"m2ex"
+],
+"music": [
+"m2ex"
+],
+"net": [
+"m2ex",
+"rex"
+],
+"net_proto": [
+"m2ex",
+"rex"
+],
+"net_udp": [
+"m2ex",
+"rex"
+],
+"neth": [
+"m2ex"
+],
+"netp2p": [
+"m2ex",
+"rex"
+],
+"netp2p_debug": [
+"m2ex",
+"rex"
+],
+"netp2p_debug_packet": [
+"m2ex",
+"rex"
+],
+"network": [
+"m2ex",
+"rex"
+],
+"network_data": [
+"m2ex"
+],
+"npl": [
+"m2ex",
+"rex"
+],
+"pathfinding_log": [
+"m2ex"
+],
+"phase_log": [
+"m2ex"
+],
+"physical_object_log": [
+"m2ex"
+],
+"projectile": [
+"m2ex"
+],
+"rebel_accessor_log": [
+"m2ex"
+],
+"rebel_registry_log": [
+"m2ex"
+],
+"reload_log": [
+"m2ex"
+],
+"rlog": [
+"m2ex"
+],
+"rng_log": [
+"m2ex"
+],
+"runtime_log": [
+"m2ex"
+],
+"runtime_lua_log": [
+"m2ex"
+],
+"runtime_sq_log": [
+"m2ex"
+],
+"script_battle_log": [
+"m2ex"
+],
+"script_err": [
+"m2ex",
+"rex"
+],
+"script_objects3d_log": [
+"m2ex"
+],
+"script_persist": [
+"m2ex"
+],
+"script_sounds_log": [
+"m2ex"
+],
+"shapecutter_check": [
+"m2ex"
+],
+"shapecutter_test": [
+"m2ex"
+],
+"slog": [
+"m2ex"
+],
+"sndgrid_action": [
+"m2ex"
+],
+"sndgrid_cell": [
+"m2ex"
+],
+"sndgrid_start": [
+"m2ex"
+],
+"sound": [
+"m2ex",
+"rex"
+],
+"sound_trackers_log": [
+"m2ex"
+],
+"sq_log": [
+"m2ex"
+],
+"squi_log": [
+"m2ex"
+],
+"squi_scale_log": [
+"m2ex"
+],
+"strat_model_log": [
+"m2ex"
+],
+"sync": [
+"m2ex"
+],
+"sync_cam": [
+"m2ex"
+],
+"system_log": [
+"m2ex",
+"rex"
+],
+"system_rpt": [
+"m2ex",
+"rex"
+],
+"tlog": [
+"m2ex"
+],
+"topography_log": [
+"m2ex"
+],
+"ui": [
+"m2ex",
+"rex"
+],
+"ui_map_modes": [
+"m2ex"
+],
+"ui_menu": [
+"m2ex"
+],
+"ui_pack": [
+"m2ex"
+],
+"ui_sprite": [
+"m2ex"
+],
+"unit_accessor_log": [
+"m2ex"
+],
+"unit_infantry_log": [
+"m2ex"
+],
+"unittype_log": [
+"m2ex"
+],
+"vector_outline_log": [
+"m2ex"
+],
+"veg_db": [
+"rex"
+],
+"veg_resident": [
+"m2ex",
+"rex"
+],
+"vege_log": [
+"m2ex"
+],
+"vegetation_db": [
+"m2ex"
+],
+"version_reg": [
+"m2ex"
+],
+"video_clip_log": [
+"rex"
+],
+"vlt": [
+"rex"
+],
+"world_log": [
+"m2ex"
+]
+}
+}

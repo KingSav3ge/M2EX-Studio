@@ -1,0 +1,8 @@
+; mods/<YOUR_MOD>/data/descr_ex.txt  - M2EX extended settings; lines here override engine defaults.
+; Maximum number of factions. Every faction still needs descr_sm_factions,
+; descr_strat, banners, text and win-condition entries.
+max_factions <N>
+
+; Client (vassal) status, so descr_strat can start factions as clients:
+;   faction <vassal> ... then in its block: client_of <master>
+client_status_enable true

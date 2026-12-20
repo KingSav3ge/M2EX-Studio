@@ -1,0 +1,113 @@
+;********* M2EX ADMIRAL TRAITS (paste into the trait section of export_descr_character_traits.txt) *********
+;  Works alongside the base game's own admiral traits (Sailor, Landlubber, FamousPirate).
+;  Admirals only use NavalCommand and Loyalty. Command, HitPoints and "Dread" do nothing for them.
+;------------------------------------------
+Trait SeaWolf
+    Characters admiral
+    NoGoingBackLevel  2
+    AntiTraits Landlubber
+
+    Level Bold_Captain
+        Description Bold_Captain_desc
+        EffectsDescription Bold_Captain_effects_desc
+        Threshold  2
+
+        Effect NavalCommand 1
+
+    Level Sea_Wolf
+        Description Sea_Wolf_desc
+        EffectsDescription Sea_Wolf_effects_desc
+        Threshold  5
+
+        Effect NavalCommand 2
+
+    Level Terror_of_the_Seas
+        Description Terror_of_the_Seas_desc
+        EffectsDescription Terror_of_the_Seas_effects_desc
+        Threshold  9
+
+        Effect NavalCommand 3
+        Effect Chivalry -1
+
+;------------------------------------------
+Trait Navigator
+    Characters admiral
+
+    Level Skilled_Navigator
+        Description Skilled_Navigator_desc
+        EffectsDescription Skilled_Navigator_effects_desc
+        Threshold  3
+
+        Effect MovementPoints 2
+
+    Level Master_Navigator
+        Description Master_Navigator_desc
+        EffectsDescription Master_Navigator_effects_desc
+        Threshold  8
+
+        Effect MovementPoints 4
+
+;------------------------------------------
+Trait Corsair
+    Characters admiral
+    AntiTraits HonourableCaptain
+
+    Level Plunderer
+        Description Plunderer_desc
+        EffectsDescription Plunderer_effects_desc
+        Threshold  2
+
+        Effect Chivalry -1
+
+    Level Pirate_Lord
+        Description Pirate_Lord_desc
+        EffectsDescription Pirate_Lord_effects_desc
+        Threshold  5
+
+        Effect Chivalry -2
+        Effect Loyalty -1
+
+;------------------------------------------
+Trait HonourableCaptain
+    Characters admiral
+    AntiTraits Corsair
+
+    Level Gallant_Captain
+        Description Gallant_Captain_desc
+        EffectsDescription Gallant_Captain_effects_desc
+        Threshold  2
+
+        Effect Chivalry 1
+
+    Level Paragon_of_the_Fleet
+        Description Paragon_of_the_Fleet_desc
+        EffectsDescription Paragon_of_the_Fleet_effects_desc
+        Threshold  5
+
+        Effect Chivalry 2
+        Effect Loyalty 1
+
+;------------------------------------------
+Trait CautiousCommander
+    Characters admiral
+
+    Level Cautious
+        Description Cautious_desc
+        EffectsDescription Cautious_effects_desc
+        Threshold  3
+
+        Effect NavalCommand 1
+        Effect MovementPoints -2
+
+;------------------------------------------
+Trait StormSurvivor
+    Characters admiral
+
+    Level Weathered
+        Description Weathered_desc
+        EffectsDescription Weathered_effects_desc
+        Threshold  4
+
+        Effect Loyalty 1
+        Effect NavalCommand 1
+

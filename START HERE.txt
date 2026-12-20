@@ -1,0 +1,16 @@
+TWEX - Total War Expanded: Engine & Mod Build Tool
+==================================================
+
+1. Install Python 3.10 or newer from https://www.python.org/downloads/windows/
+   (tick "Add python.exe to PATH" in the installer).
+2. Double-click TWEX.bat. The first time it sets itself up (a few minutes, needs
+   the internet once); after that it opens straight away.
+3. In the window, Browse... to your mod folder (the one with data inside it).
+
+Drop a mod folder onto TWEX.bat to open TWEX on that mod.
+TWEX.bat --repair sets it up again if something went wrong.
+
+Nothing is written to your mod until you press Save on a plan you have previewed,
+and every save can be undone from the History tab.
+
+More: README.md and docs\WINDOW.md.

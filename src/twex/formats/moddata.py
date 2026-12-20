@@ -1,0 +1,209 @@
+"""Readers for the data files a check needs to follow references through.
+
+They take what a checker needs (names, where they are, what they point at)
+and skip the rest, so an odd line in a mod becomes a finding in twex check
+instead of stopping the read. Both games; where the two write a file
+differently the difference is noted on the function.
+
+The rules that use these come from M2EX Studio's Check map (KingSav3ge /
+Ian Cameron) and rex_data_lint in the REX/M2EX testing hub (Warrior_Queen);
+the readers themselves are new.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import re
+from typing import Dict, List, Tuple
+
+from .text import clean_lines
+
+_NAME = r"[A-Za-z_][\w\-']*"
+
+
+@dataclass
+class FactionDef:
+    name: str
+    line: int
+    fields: Dict[str, str] = field(default_factory=dict)
+
+
+def parse_sm_factions(text: str) -> List[FactionDef]:
+    """descr_sm_factions.txt. Medieval II writes "faction england, spinning",
+    Rome "faction romans_julii": the name is the first word either way."""
+    out: List[FactionDef] = []
+    for n, s in clean_lines(text):
+        m = re.match(r"faction\s+(" + _NAME + r")", s, re.I)
+        if m:
+            out.append(FactionDef(m.group(1).lower(), n))
+        elif out:
+            m = re.match(r"(\w+)\s+(.+)", s)
+            if m:
+                out[-1].fields.setdefault(m.group(1).lower(), m.group(2).strip())
+    return out
+
+
+def parse_cultures(text: str) -> List[str]:
+    return [m.group(1).lower() for _n, s in clean_lines(text)
+            for m in [re.match(r"culture\s+(\w+)", s, re.I)] if m]
+
+
+@dataclass
+class UnitRef:
+    """One export_descr_unit.txt entry, as far as references go."""
+    type: str
+    line: int
+    dictionary: str = ""
+    dictionary_line: int = 0
+    soldier: str = ""
+    soldier_line: int = 0
+    owners: List[str] = field(default_factory=list)
+    owners_line: int = 0
+    mount: str = ""
+    mount_line: int = 0
+    missiles: List[Tuple[str, int]] = field(default_factory=list)    # projectile, line (stat_pri/sec/ter)
+
+
+def parse_unit_refs(text: str) -> List[UnitRef]:
+    """Every entry in file order, duplicates included (formats.units keeps one per type)."""
+    out: List[UnitRef] = []
+    for n, s in clean_lines(text):
+        parts = s.split(None, 1)
+        key, val = parts[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
+        if key == "type":
+            out.append(UnitRef(val, n))
+        elif not out:
+            continue
+        elif key == "dictionary" and val:
+            out[-1].dictionary, out[-1].dictionary_line = val.split()[0], n
+        elif key == "soldier" and val:
+            out[-1].soldier, out[-1].soldier_line = val.split(",")[0].strip(), n
+        elif key == "ownership":
+            out[-1].owners = [x.strip().lower() for x in val.split(",") if x.strip()]
+            out[-1].owners_line = n
+        elif key == "mount" and val:
+            out[-1].mount, out[-1].mount_line = val, n          # a mount's name may have spaces in it
+        elif key in ("stat_pri", "stat_sec", "stat_ter"):
+            fields = [x.strip() for x in val.split(",")]
+            if len(fields) > 2 and fields[2] and fields[2].lower() != "no":
+                out[-1].missiles.append((fields[2], n))
+    return out
+
+
+def parse_type_names(text: str, keyword: str = "type") -> Dict[str, int]:
+    """Names defined as "<keyword> <name>" at the start of a line, lower case, with their
+    line: descr_mount.txt (type, names may have spaces), descr_projectile.txt (projectile),
+    descr_skeleton.txt (type)."""
+    out: Dict[str, int] = {}
+    for n, s in clean_lines(text):
+        m = re.match(keyword + r"\s+(.+)$", s, re.I)
+        if m:
+            out.setdefault(" ".join(m.group(1).split()).lower(), n)
+    return out
+
+
+@dataclass
+class BuildingTree:
+    name: str
+    line: int
+    levels: List[str] = field(default_factory=list)
+    recruits: List[Tuple[str, int]] = field(default_factory=list)        # unit type, line
+    faction_refs: List[Tuple[str, int]] = field(default_factory=list)    # name, line
+
+
+def parse_buildings(text: str) -> Tuple[List[BuildingTree], List[str]]:
+    """export_descr_buildings.txt: the building trees and the hidden resources.
+    Medieval II recruits with recruit_pool "Unit", Rome with recruit "unit"."""
+    trees: List[BuildingTree] = []
+    hidden: List[str] = []
+    for n, s in clean_lines(text):
+        m = re.match(r"hidden_resources\s+(.+)", s, re.I)
+        if m:
+            hidden += m.group(1).split()
+            continue
+        m = re.match(r"building\s+(\w+)", s, re.I)
+        if m:
+            trees.append(BuildingTree(m.group(1).lower(), n))
+            continue
+        if not trees:
+            continue
+        b = trees[-1]
+        m = re.match(r"levels\s+(.+)", s, re.I)
+        if m and not b.levels:
+            # commas between the names are read as spaces (Stainless Steel writes "levels a, b, c")
+            b.levels = [x.lower() for x in re.split(r"[\s,]+", m.group(1).split(";")[0]) if x]
+        m = re.match(r'recruit(?:_pool)?\s+"([^"]+)"', s, re.I)
+        if m:
+            b.recruits.append((m.group(1), n))
+        for fm in re.finditer(r"factions\s*\{([^}]*)\}", s, re.I):
+            for name in re.split(r"[\s,]+", fm.group(1)):
+                if name:
+                    b.faction_refs.append((name.lower(), n))
+    return trees, hidden
+
+
+def parse_string_keys(text: str) -> Dict[str, int]:
+    """The {keys} of a strings file (data/text/...) with the line each is on."""
+    out: Dict[str, int] = {}
+    for n, raw in enumerate(text.splitlines(), 1):
+        m = re.match(r"\s*\{([^}]+)\}", raw)
+        if m:
+            out.setdefault(m.group(1), n)
+    return out
+
+
+def parse_model_types(text: str) -> Dict[str, int]:
+    """descr_model_battle.txt (Rome): model type -> line."""
+    out: Dict[str, int] = {}
+    for n, s in clean_lines(text):
+        m = re.match(r"type\s+(.+)$", s, re.I)
+        if m:
+            out.setdefault(m.group(1).strip().lower(), n)
+    return out
+
+
+def parse_modeldb_names(text: str) -> set:
+    """The names in a battle_models.modeldb, lower case. The file is a text
+    archive of length-prefixed strings ("14 mailed_knights 1 4"); every
+    string that isn't a path is taken, which is more than the model names
+    (faction and skeleton names are in there too), so a check against this
+    set can miss a wrong name but never reports a right one."""
+    names = set()
+    for m in re.finditer(r"(?m)^(\d+) (\S+)", text):
+        name = m.group(2)
+        if len(name) == int(m.group(1)) and "/" not in name:
+            names.add(name.lower())
+    return names
+
+
+def parse_script_events(text: str) -> List[Tuple[str, int]]:
+    """The events a campaign script waits for: monitor_event <Event> ..."""
+    return [(m.group(1), n) for n, s in clean_lines(text)
+            for m in [re.match(r"monitor_event\s+(\w+)", s, re.I)] if m]
+
+
+_CONDITION_AT = (re.compile(r"monitor_event\s+\w+\s+(?:not\s+)?(\w+)", re.I),
+                 re.compile(r"monitor_conditions\s+(?:not\s+)?(\w+)", re.I),
+                 re.compile(r"(?:and|or|if|while)\s+(?:not\s+)?(\w+)", re.I))
+
+
+def parse_script_conditions(text: str) -> List[Tuple[str, int]]:
+    """The conditions a campaign script tests: the word after monitor_event's
+    event, monitor_conditions, and, or, if and while (a leading not is skipped)."""
+    out = []
+    for n, s in clean_lines(text):
+        for rx in _CONDITION_AT:
+            m = rx.match(s)
+            if m:
+                out.append((m.group(1), n))
+                break
+    return out
+
+
+def parse_ex_settings(text: str) -> Dict[str, Tuple[str, int]]:
+    """descr_ex.txt and the other one-setting-per-line _ex files: key -> (value, line)."""
+    out: Dict[str, Tuple[str, int]] = {}
+    for n, s in clean_lines(text):
+        parts = s.split(None, 1)
+        if len(parts) == 2 and re.fullmatch(r"\w+", parts[0]):
+            out.setdefault(parts[0].lower(), (parts[1].strip(), n))
+    return out

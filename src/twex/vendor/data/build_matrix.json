@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "updated": "2026-12-11",
+  "builds": [
+    {
+      "commit": "fe8291f3f",
+      "engines": [
+        "rex",
+        "m2ex"
+      ],
+      "date": "2026-12-11",
+      "label": "merge 2022 + PR 434",
+      "features": [
+        "message_prompt",
+        "script_prompt_callback",
+        "ui_cards",
+        "add_religion",
+        "night_battles_enabled",
+        "precious_mine_count",
+        "senate_script",
+        "merge_2022_senate",
+        "store_counter",
+        "select_captial",
+        "stop_point_at_indicator",
+        "hd_visuals",
+        "autoreplenish",
+        "battle_scripting",
+        "rr_scripting_tour"
+      ]
+    },
+    {
+      "commit": "143b967f",
+      "engines": [
+        "rex",
+        "m2ex"
+      ],
+      "date": "2026-12-10",
+      "label": "pre-merge scripting port",
+      "features": [
+        "message_prompt",
+        "script_prompt_callback",
+        "ui_cards",
+        "add_religion",
+        "night_battles_enabled",
+        "precious_mine_count",
+        "senate_script",
+        "store_counter",
+        "select_captial",
+        "stop_point_at_indicator"
+      ]
+    },
+    {
+      "commit": "97da5ac",
+      "engines": [
+        "rex",
+        "m2ex"
+      ],
+      "date": "2026-12-10",
+      "label": "native prompt and UI cards",
+      "features": [
+        "message_prompt",
+        "script_prompt_callback",
+        "ui_cards",
+        "add_religion",
+        "night_battles_enabled",
+        "precious_mine_count",
+        "senate_script",
+        "store_counter",
+        "select_captial",
+        "stop_point_at_indicator"
+      ]
+    }
+  ],
+  "packs": []
+}

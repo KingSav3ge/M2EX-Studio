@@ -1,5 +1,11 @@
 __pycache__/
 *.pyc
-config/
-vendor/
-wheels/
+*.egg-info/
+build/
+dist/
+.venv/
+/reference/
+/out/
+.venv-build/
+twex-setup.log
+twex-window.log
