@@ -79,7 +79,7 @@ def find_msbuild() -> str:
     if vswhere.is_file():
         r = subprocess.run([str(vswhere), "-latest", "-prerelease", "-products", "*", "-requires",
                             "Microsoft.Component.MSBuild", "-find", "MSBuild\\**\\Bin\\amd64\\MSBuild.exe"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, errors="replace")
         lines = [l.strip() for l in r.stdout.splitlines() if l.strip()]
         if lines:
             return lines[0]

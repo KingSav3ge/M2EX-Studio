@@ -258,6 +258,15 @@ def _strat_regions(c: Context) -> None:
                       f"{f.name} starts with no settlement and no character, and isn't marked as emerging later.", p, f.line)
 
 
+def _unit_case(c: Context, code: str, where: str, name: str, spelled: str, path, line) -> None:
+    """A unit named with other capitals than export_descr_unit.txt gives it. M2EX Studio's checks
+    (run on real mods) treat it as the same unit; how the engine treats it isn't confirmed, so it is a
+    warning, not a fatal error."""
+    c.add(code, "warning", f"{where} '{name}', which export_descr_unit.txt spells '{spelled}'. Other checks "
+          "count this as the same unit, but whether the game does isn't confirmed: match the capitals to be "
+          "safe.", path, line)
+
+
 @rule("strat")
 def _strat_units(c: Context) -> None:
     st, p = c.strat, c.strat_path
@@ -268,10 +277,13 @@ def _strat_units(c: Context) -> None:
     for f in st.factions:
         for ch in f.characters:
             for u in ch.units:
-                if u.type not in known:
-                    hint = f" (export_descr_unit.txt has '{low[u.type.lower()]}')" if u.type.lower() in low else ""
+                if u.type in known:
+                    continue
+                if u.type.lower() in low:
+                    _unit_case(c, "strat.unit_case", f"{ch.name} of {f.name} leads", u.type, low[u.type.lower()], p, u.line)
+                else:
                     c.add("strat.unit_unknown", "fatal",
-                          f"{ch.name} of {f.name} leads '{u.type}', which export_descr_unit.txt doesn't have{hint}.", p, u.line)
+                          f"{ch.name} of {f.name} leads '{u.type}', which export_descr_unit.txt doesn't have.", p, u.line)
 
 
 @rule("strat")
@@ -433,11 +445,16 @@ def _buildings(c: Context) -> None:
             c.add("buildings.no_levels", "error", f"building {t.name} has no levels line.", p, t.line)
     if c.units is not None:
         known = {u.type for u in c.units}
+        low = {u.type.lower(): u.type for u in c.units}
         reported = set()
         for t in trees:
             for unit, line in t.recruits:
-                if unit not in known and unit not in reported:
-                    reported.add(unit)
+                if unit in known or unit in reported:
+                    continue
+                reported.add(unit)
+                if unit.lower() in low:
+                    _unit_case(c, "buildings.unit_case", f"{t.name} recruits", unit, low[unit.lower()], p, line)
+                else:
                     c.add("buildings.unit_unknown", "fatal",
                           f"{t.name} recruits '{unit}', which export_descr_unit.txt doesn't have.", p, line)
     if c.faction_names:
@@ -582,7 +599,7 @@ def _mercenaries(c: Context) -> None:
     p, text = _campaign_text(c, "descr_mercenaries.txt")
     if text is None:
         return
-    units = {u.type.lower() for u in c.units} if c.units is not None else None
+    units = {u.type.lower(): u.type for u in c.units} if c.units is not None else None
     regions = {r.name.lower() for r in c.regions} if c.regions is not None else None
     for n, line in clean_lines(text):
         w = line.split()
@@ -591,6 +608,8 @@ def _mercenaries(c: Context) -> None:
             name = m.group(1).strip() if m else ""
             if name and name.lower() not in units:
                 c.add("mercs.unit_unknown", "fatal", f"Mercenary unit '{name}' isn't in export_descr_unit.txt.", p, n)
+            elif name and units[name.lower()] != name:
+                _unit_case(c, "mercs.unit_case", "The mercenary pool offers", name, units[name.lower()], p, n)
         elif w[0] == "regions" and regions is not None:
             for name in w[1:]:
                 if name.lower() not in regions:
@@ -655,13 +674,18 @@ def _region_refs(c: Context) -> None:
                     c.add("regions.religion_unknown", "fatal", f"{r.name} names the religion {name}, which "
                           f"descr_religions.txt doesn't define.", p, r.line)
     if rebel_text is not None and c.units is not None:
-        units = {u.type.lower() for u in c.units}
+        units = {u.type.lower(): u.type for u in c.units}
         rp = c.file("descr_rebel_factions.txt")
         for n, line in clean_lines(rebel_text):
             m = re.match(r"unit\s+(.+)$", line)
-            if m and m.group(1).strip().lower() not in units:
-                c.add("rebels.unit_unknown", "fatal", f"Rebel unit '{m.group(1).strip()}' isn't in "
+            if not m:
+                continue
+            name = m.group(1).strip()
+            if name.lower() not in units:
+                c.add("rebels.unit_unknown", "fatal", f"Rebel unit '{name}' isn't in "
                       f"export_descr_unit.txt.", rp, n)
+            elif units[name.lower()] != name:
+                _unit_case(c, "rebels.unit_case", "The rebels field", name, units[name.lower()], rp, n)
 
 
 # ---------------------------------------------------------------------------

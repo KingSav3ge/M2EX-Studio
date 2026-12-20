@@ -132,11 +132,23 @@ class RunDialog(QDialog):
         self.proc = None
         self.timer.stop()
         rep = G.newest_report(self.setup, self.started)
+        saved = self._crash_file(code)
         self._show_setup(f"<b>The game closed</b> (exit code {code})." + (" It crashed: see the report below."
-                                                                            if rep else ""))
+                                                                            if rep else "")
+                         + (f"<br><b>Every log about it is in one file:</b> {saved}" if saved else ""))
         self.read_log()
         if rep is not None:
             self._crash(rep)
+
+    def _crash_file(self, code) -> Optional[str]:
+        """twex: if the start failed, every log about it in one Markdown file on the desktop."""
+        try:
+            from ... import crashlog, gamelog as twex_gamelog
+            s = twex_gamelog.setup(self.doc.mod.root, self.setup.game, "m2ex")
+            path = crashlog.after_run(self.doc.mod.root, s, self.started, code)
+            return str(path) if path else None
+        except Exception:                       # never let the report stop the window
+            return None
 
     # -- reading -----------------------------------------------------------------
     def pick_log(self) -> None:

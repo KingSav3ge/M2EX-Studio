@@ -41,6 +41,7 @@ def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
     if shutil.which("git") is None:
         raise BranchError("git is not installed or not on PATH")
     p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace",                  # git speaks UTF-8; Windows' default is its code page
                        stdin=subprocess.DEVNULL, timeout=120,
                        env={**__import__("os").environ, "GIT_TERMINAL_PROMPT": "0"})
     if check and p.returncode != 0:
@@ -79,7 +80,7 @@ def _run_steps(steps: List[dict], run: bool) -> dict:
         out["note"] = "A plan: nothing was run. Run it again with run to carry it out."
         return out
     for s in steps:
-        p = subprocess.run(s["argv"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        p = subprocess.run(s["argv"], capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL,
                            timeout=s.get("timeout", 3600), cwd=s.get("cwd"))
         s["exit"] = p.returncode
         s["output"] = (p.stdout + p.stderr)[-2000:]

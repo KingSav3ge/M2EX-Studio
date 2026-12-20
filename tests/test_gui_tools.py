@@ -46,7 +46,7 @@ CLI_TO_WINDOW = {
     "engine plan": "do_engine_plan", "engine status": "do_engine_status", "engine install": "do_install",
     "sim run": "do_sim", "sim batch": "do_sim", "sim diff": "do_sim_diff", "sim config": "fill_sim_defaults",
     "sim baseline": "do_sim_baseline", "sim baseline-compare": "do_sim_baseline_compare",
-    "mcp": "do_mcp_tools", "gui": "__init__", "map": "show_map", "archive build": "do_archive_build",
+    "mcp": "do_mcp_tools", "game-watch": "do_play", "gui": "__init__", "map": "show_map", "archive build": "do_archive_build",
     "archive strings": "do_strings", "test-load": "do_load_test", "ui sprites": "do_ui_read",
     "ui set-sprites": "do_ui_preview", "ui layout": "do_ui_read", "ui set-layout": "do_ui_preview",
     "engine build": "do_engine_build",
@@ -159,9 +159,9 @@ class Tools(unittest.TestCase):
         how = self.win.do_play(start=False)
         self.assertFalse(how["started"])
         self.assertIn("M2EX.exe", how["command"][0])
-        with mock.patch("twex.gamelog.launch") as launch:
+        with mock.patch("twex.crashlog.start_watcher") as watcher:      # it starts the game and keeps the logs
             self.assertTrue(self.win.do_play()["started"])
-            launch.assert_called_once()
+            watcher.assert_called_once()
         self.win.copy_dest.setText(str(self.tmp / "copy"))
         self.win.do_copy(ask=False)
         self.assertTrue((self.tmp / "copy" / STRAT).is_file())
