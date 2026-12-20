@@ -1,9 +1,0 @@
-{
-  "format": "m2ex-studio.plugin/1",
-  "id": "forge",
-  "name": "DLVA Forge",
-  "version": "1.0.0",
-  "api": 1,
-  "module": "m2studio.plugins.forge",
-  "description": "Ian's modding workbench inside the Studio: the work board, the faction registry, validation records, Forge map and native-file changesets, and Claude/Codex handoffs. DLVA is its first project."
-}

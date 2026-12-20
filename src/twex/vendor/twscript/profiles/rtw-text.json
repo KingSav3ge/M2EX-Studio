@@ -1,0 +1,12 @@
+{
+  "id": "rtw-text",
+  "label": "Original Rome: Total War campaign text",
+  "family": "text-script",
+  "version": "1.5",
+  "parse": true,
+  "emit": true,
+  "status": "implemented",
+  "requires_data": [],
+  "notes": "Current parser and text emitter. Classic RTW campaign_script grammar.",
+  "condition_heads": []
+}

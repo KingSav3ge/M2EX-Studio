@@ -1,108 +1,192 @@
-"""A small mod written on disk for tests: 32 x 24 tiles, two provinces side
-by side (A on the left, B on the right), sea along the bottom third, A's
-settlement at (3, 3), B's at (28, 3) and B's port on the coast at (28, 15)."""
+"""Two tiny mods written to disk for tests, one per game.
+
+The map is 16 x 8 tiles: four regions side by side (Alpha, Beta, Gamma,
+Delta, four tiles wide each) with sea along the bottom two rows. The first
+faction holds Alpha, the second Beta, and the rebels hold Gamma and Delta.
+"""
 from pathlib import Path
 
-import numpy as np
-from PIL import Image
+from twex.formats.tga import Image, write_tga
 
-A_RGB, B_RGB, SEA_RGB = (90, 40, 30), (30, 100, 50), (0, 90, 200)
+COLOURS = {"Alpha": (90, 40, 30), "Beta": (30, 100, 50), "Gamma": (200, 180, 20), "Delta": (120, 20, 160)}
+SEA = (41, 140, 233)
+W, H = 16, 8
 
 
-def make_mod(root: Path, width: int = 32, height: int = 24) -> Path:
-    base = root / "data/world/maps/base"
+def _map() -> Image:
+    rgb = bytearray()
+    names = list(COLOURS)
+    for y in range(H):
+        for x in range(W):
+            c = SEA if y >= 6 else COLOURS[names[x // 4]]
+            if y == 2 and x % 4 == 1:
+                c = (0, 0, 0)                     # settlement marker
+            rgb += bytes(c)
+    return Image(W, H, bytes(rgb))
+
+
+def _regions(religions: bool) -> str:
+    out = []
+    for name, rgb in COLOURS.items():
+        out.append(f"{name}_Province\r\n\t{name}town\r\n\tslave\r\n\t{name}_Rebels\r\n"
+                   f"\t{rgb[0]} {rgb[1]} {rgb[2]}\r\n\tgold, wine\r\n\t5\r\n\t4\r\n")
+        if religions:
+            out.append("\treligions { catholic 100 orthodox 0 }\r\n")
+    return "; test regions\r\n" + "".join(out)
+
+
+def _settlement(region: str, level: str, pop: int, creator: str, castle: bool = False) -> str:
+    return (f"settlement{' castle' if castle else ''}\r\n{{\r\n\tlevel {level}\r\n\tregion {region}_Province\r\n\r\n"
+            f"\tyear_founded 0\r\n\tpopulation {pop}\r\n\tplan_set default_set\r\n\tfaction_creator {creator}\r\n"
+            "\tbuilding\r\n\t{\r\n\t\ttype core_building wooden_pallisade\r\n\t}\r\n}\r\n\r\n")
+
+
+def _army(name: str, extra: str, x: int, y: int, units) -> str:
+    return (f"character\t{name}, named character, {extra}age 30, x {x}, y {y}\r\ntraits GoodCommander 1\r\narmy\r\n"
+            + "".join(f"unit\t\t{u}\t\t\t\texp 1 armour 0 weapon_lvl 0\r\n" for u in units) + "\r\n")
+
+
+M2_EDU = """type             Peasants
+dictionary       Peasants      ; a comment
+category         infantry
+class            light
+soldier          Peasants, 60, 0, 0.8
+attributes       sea_faring, can_withdraw
+stat_health      1, 0
+stat_pri         4, 1, no, 0, 0, melee, melee_simple, piercing, spear, 25, 1
+stat_pri_armour  0, 1, 0, flesh
+stat_mental      3, low, untrained
+stat_cost        1, 110, 90, 30, 40, 110, 4, 20
+ownership        england, france, slave
+
+type             Feudal Knights
+dictionary       Feudal_Knights
+category         cavalry
+class            heavy
+soldier          Feudal_Knights, 40, 0, 1
+stat_health      1, 0
+stat_pri         13, 6, no, 0, 0, melee, melee_blade, piercing, spear, 25, 1
+stat_pri_armour  7, 5, 4, metal
+stat_mental      9, normal, trained
+stat_cost        1, 590, 250, 100, 85, 590, 4, 140
+ownership        england
+
+type             Sergeant Spearmen
+dictionary       Sergeant_Spearmen
+category         infantry
+class            spearmen
+soldier          Sergeant_Spearmen, 75, 0, 1
+stat_health      1, 0
+stat_pri         7, 2, no, 0, 0, melee, melee_blade, piercing, spear, 25, 1
+stat_pri_armour  5, 2, 6, metal
+stat_mental      7, normal, trained
+stat_cost        1, 430, 155, 75, 60, 430, 4, 100
+ownership        france
+
+type             Cog
+dictionary       Cog
+category         ship
+class            light
+soldier          Peasants, 20, 0, 1
+stat_cost        1, 600, 100, 0, 0, 600
+ownership        england, france
+""".replace("\n", "\r\n")
+
+RTW_EDU = """type             roman hastati
+dictionary       roman_hastati
+category         infantry
+class            heavy
+soldier          roman_hastati, 40, 0, 1
+stat_health      1, 0
+stat_pri         7, 2, pilum, 35, 2, thrown, blade, piercing, spear, 13 ,1
+stat_pri_armour  5, 4, 5, metal
+stat_mental      6, normal, trained
+stat_cost        1, 440, 170, 50, 80, 440
+ownership        romans_julii
+
+type             warband swordsmen
+dictionary       warband_swordsmen
+category         infantry
+class            light
+soldier          warband_sword, 60, 0, 1
+stat_health      1, 0
+stat_pri         9, 3, no, 0, 0, melee, simple, slashing, sword, 25 ,1
+stat_pri_armour  3, 3, 5, flesh
+stat_mental      5, impetuous, untrained
+stat_cost        1, 400, 200, 40, 60, 400
+ownership        gauls, slave
+
+type             peasant
+dictionary       peasant
+category         infantry
+class            light
+soldier          peasant, 60, 0, 0.7
+stat_health      1, 0
+stat_pri         1, 1, no, 0, 0, melee, simple, piercing, knife, 25 ,1
+stat_pri_armour  0, 1, 0, flesh
+stat_mental      0, low, untrained
+stat_cost        1, 100, 100, 20, 30, 100
+ownership        romans_julii, gauls, slave
+""".replace("\n", "\r\n")
+
+
+def _write(root: Path, strat: str, regions: str, edu: str) -> Path:
+    base = root / "data" / "world" / "maps" / "base"
+    camp = root / "data" / "world" / "maps" / "campaign" / "imperial_campaign"
     base.mkdir(parents=True)
-    (base / "descr_terrain.txt").write_bytes(
-        (f"dimensions\r\n{{\r\n\twidth  {width}\r\n\theight  {height}\r\n}}\r\n"
-         "heights\r\n{\r\n\tmin_sea_height  -100.000\r\n\tmax_land_height  1000.000\r\n}\r\n"
-         "roughness\r\n{\r\n\tmin  50.000\r\n\tmax  200.000\r\n}\r\n"
-         "fractal\r\n{\r\n\tmultiplier  0.500\r\n}\r\n"
-         "lattitude\r\n{\r\n\tmin  22.000\r\n\tmax  56.000\r\n}\r\n").encode())
-    recs = []
-    for name, rgb in (("A", A_RGB), ("B", B_RGB)):
-        recs.append(f"{name}_Province\r\n\t{name}town\r\n\tslave\r\n\tslave\r\n"
-                    f"\t{rgb[0]} {rgb[1]} {rgb[2]}\r\n\tgold\r\n\t5\r\n\t4\r\n"
-                    "\treligions { catholic 100 orthodox 0 }\r\n")
-    (base / "descr_regions.txt").write_bytes("".join(recs).encode())
-    sea_row = height * 2 // 3
-    reg = np.empty((height, width, 3), np.uint8)
-    reg[:] = A_RGB
-    reg[:, width // 2:] = B_RGB
-    reg[sea_row:] = SEA_RGB
-    reg[3, 3] = (0, 0, 0)
-    reg[3, width - 4] = (0, 0, 0)
-    reg[sea_row - 1, width - 4] = (255, 255, 255)
-    Image.fromarray(reg).save(base / "map_regions.tga", compression="tga_rle")
-    for code, land, sea, rule in (
-        ("heights", (70, 70, 70), (0, 0, 200), "centre"),
-        ("ground_types", (96, 160, 64), (128, 0, 0), "centre"),
-        ("climates", (200, 100, 50), (200, 100, 50), "centre"),
-        ("features", (0, 0, 0), (0, 0, 0), "tile"),
-        ("trade_routes", (0, 0, 0), (0, 0, 0), "tile"),
-        ("roughness", (0, 0, 0), (0, 0, 0), "double"),
-        ("fog", (255, 255, 255), (255, 255, 255), "centre"),
-    ):
-        sw, sh = ((width, height) if rule == "tile" else (2 * width, 2 * height)
-                  if rule == "double" else (2 * width + 1, 2 * height + 1))
-        img = np.empty((sh, sw, 3), np.uint8)
-        img[:] = land
-        if sea != land:
-            img[sea_row * 2 + 1:] = sea
-        Image.fromarray(img).save(base / f"map_{code}.tga", compression="tga_rle")
-    (base / "map.rwm").write_bytes(b"compiled map cache")
-    camp = root / "data/world/maps/campaign/imperial_campaign"
     camp.mkdir(parents=True)
-    (camp / "descr_strat.txt").write_bytes((
-        "campaign imperial_campaign\r\nplayable\r\n\tslave\r\nend\r\n"
-        "start_date 1180 summer\r\nend_date 1200 winter\r\ntimescale 2.00\r\n\r\n"
-        "resource gold, 5, 20\r\n\r\n"
-        "faction slave, balanced smith\r\ndenari 10000\r\n\r\n"
-        + "".join(f"settlement\r\n{{\r\n\tlevel village\r\n\tregion {n}_Province\r\n\r\n"
-                  "\tyear_founded 0\r\n\tpopulation 500\r\n\tplan_set default_set\r\n"
-                  "\tfaction_creator slave\r\n}\r\n\r\n" for n in ("A", "B"))
-        + "character\tBob, general, male, age 30, x 4, y 20\r\narmy\r\nunit\t\tPeasants\t\texp 0 armour 0 weapon_lvl 0\r\n"
-    ).encode())
-    (camp / "descr_regions_and_settlement_name_lookup.txt").write_bytes(
-        b"A_Province\r\nAtown\r\nB_Province\r\nBtown\r\n")
-    text = root / "data/text/imperial_campaign_regions_and_settlement_names.txt"
-    text.parent.mkdir(parents=True)
-    text.write_bytes("﻿¬ test names\r\n{A_Province}Aland\r\n{Atown}Atown\r\n"
-                     "{B_Province}Bland\r\n{Btown}Btown\r\n".encode("utf-16-le"))
+    write_tga(base / "map_regions.tga", _map())
+    (base / "descr_regions.txt").write_bytes(regions.encode("cp1252"))
+    (camp / "descr_strat.txt").write_bytes(strat.encode("cp1252"))
+    (root / "data" / "export_descr_unit.txt").write_bytes(edu.encode("cp1252"))
     return root
 
 
-MOD_DATA = {
-    "descr_sm_factions.txt": "faction slave\r\nculture southern_european\r\nreligion catholic\r\n\r\n"
-                             "faction england\r\nculture northern_european\r\nreligion catholic\r\n",
-    "descr_cultures.txt": "culture northern_european\r\n{\r\n}\r\nculture southern_european\r\n{\r\n}\r\n",
-    "descr_religions.txt": "religions\r\n{\r\n\tcatholic\r\n\torthodox\r\n}\r\n",
-    "descr_names.txt": "faction: slave\r\n\tcharacters\r\n\t\tBob\r\n\r\nfaction: england\r\n\tcharacters\r\n\t\tAlfred\r\n",
-    "descr_sounds_accents.txt": "accent English\r\n\tfactions england, slave\r\n",
-    "descr_skeleton.txt": "type fs_swordsman\r\n\tanim x\r\n",
-    "descr_model_battle.txt": "type peasant\r\nskeleton fs_swordsman\r\ntexture england, unit_models/x.tga\r\n\r\n"
-                              "type knight\r\nskeleton fs_swordsman\r\ntexture merc, unit_models/y.tga\r\n",
-    "export_descr_unit.txt": "type             Peasants\r\ndictionary       Peasants\r\ncategory         infantry\r\n"
-                             "soldier          peasant, 60, 0, 1\r\naccent           English\r\n"
-                             "ownership        slave, england\r\nera 0            slave\r\nrecruit_priority_offset 0\r\n\r\n"
-                             "type             Knights\r\ndictionary       Knights\r\ncategory         cavalry\r\n"
-                             "soldier          knight, 40, 0, 1\r\nownership        england\r\nrecruit_priority_offset 0\r\n",
-    "export_descr_character_traits.txt": "Trait GoodCommander\r\n    Characters family\r\n",
-    "export_descr_ancillaries.txt": "Ancillary drillmaster\r\n    Type Military\r\n",
-    "unit_models/x.tga": "",
-    "unit_models/y.tga": "",
-}
-UNIT_TEXT = ("¬ units\r\n{Peasants}Peasants\r\n{Peasants_descr}Farmers.\r\n{Peasants_descr_short}Farmers.\r\n"
-             "{Knights}Knights\r\n{Knights_descr}Riders.\r\n{Knights_descr_short}Riders.\r\n")
+def make_m2ex_mod(root: Path) -> Path:
+    strat = (
+        "; test campaign\r\ncampaign\t\timperial_campaign\r\nplayable\r\n\tengland\r\n\tfrance\r\nend\r\n"
+        "unlockable\r\nend\r\nnonplayable\r\n\tslave\r\nend\r\n\r\n"
+        "start_date\t1080 summer\r\nend_date\t1530 winter\r\ntimescale\t2.00\r\n"
+        "unit_upkeep_multiplier 1.0\r\n\r\nresource\tgold,\t2,\t4\r\n\r\n"
+        "faction\tengland, balanced smith\r\nai_label\t\tdefault\r\ndenari\t10000\r\ndenari_kings_purse\t2500\r\n"
+        + _settlement("Alpha", "large_town", 3000, "england")
+        + _army("William", "male, leader, ", 2, 4, ["Feudal Knights", "Peasants", "Peasants"])
+        + "character_record\t\tMatilda, \tfemale, age 43, alive, never_a_leader\r\n\r\n"
+        "faction\tfrance, balanced napoleon\r\nai_label\t\tdefault\r\ndenari\t8000\r\ndenari_kings_purse\t2000\r\n"
+        + _settlement("Beta", "town", 1500, "france", castle=True)
+        + _army("Philip", "male, leader, ", 6, 4, ["Sergeant Spearmen", "Peasants"])
+        + "character\tHenri, admiral, male, age 30, x 6, y 0\r\narmy\r\nunit\t\tCog\t\t\t\texp 0 armour 0 weapon_lvl 0\r\n\r\n"
+        "faction\tslave, balanced smith\r\ndenari\t5000\r\n"
+        + _settlement("Gamma", "village", 600, "slave") + _settlement("Delta", "village", 500, "slave")
+        + _army("Rebel One", "male, ", 10, 4, ["Peasants"]).replace("named character", "general")
+        + _army("Rebel Two", "male, ", 14, 4, ["Peasants"]).replace("named character", "general")
+        + "faction_standings\tengland, 0.20\tfrance\r\n"
+        "faction_relationships\tengland, at_war_with\tslave\r\n"
+        "faction_relationships\tfrance, at_war_with\tslave\r\n\r\n"
+        "region Alpha_Province\r\nfarming_level 0\r\n\r\nscript\r\ncampaign_script.txt\r\n")
+    return _write(root, strat, _regions(True), M2_EDU)
 
 
-def add_mod_data(root: Path) -> Path:
-    """The global data files of a tiny but consistent mod: two factions, two
-    units with models, names, sounds, a trait and an ancillary."""
-    data = root / "data"
-    for name, text in MOD_DATA.items():
-        (data / name).parent.mkdir(parents=True, exist_ok=True)
-        (data / name).write_bytes(text.encode("latin-1"))
-    (data / "text" / "export_units.txt").write_bytes(b"\xff\xfe" + UNIT_TEXT.encode("utf-16-le"))
-    strat = data / "world/maps/campaign/imperial_campaign/descr_strat.txt"
-    strat.write_bytes(strat.read_bytes() + b"traits GoodCommander 1\r\nancillaries drillmaster\r\n")
-    return root
+def make_rex_mod(root: Path) -> Path:
+    strat = (
+        "campaign\t\timperial_campaign\r\nplayable\r\n\tromans_julii\r\nend\r\nunlockable\r\n\tgauls\r\nend\r\n"
+        "nonplayable\r\n\tslave\r\nend\r\n\r\nland_bridge_toggle\r\n\r\n"
+        "start_date\t-270 summer\r\nend_date\t14 summer\r\n\r\nunit_cost_multiplier\t\t1.5\r\n\r\n"
+        "brigand_spawn_value 10\r\npirate_spawn_value 28\r\n\r\nlandmark\tpharos\t3,\t2\r\n"
+        "resource\tgold,\t2,\t4\r\n\r\n"
+        "faction\tromans_julii, comfortable caesar random\r\nsuperfaction romans_senate\r\ndenari\t5000\r\n"
+        + _settlement("Alpha", "large_town", 4000, "romans_julii")
+        + _army("Flavius Julius", "leader, ", 2, 4, ["roman hastati", "roman hastati", "peasant"]).replace(
+            "age 30, x", "age 47, , x")
+        + "character_record\t\tAmulius Julius, \tmale, command 0, influence 0, management 0, subterfuge 0, "
+          "age 13, alive, never_a_leader\r\n\r\n"
+        "faction\tgauls, balanced genghis\r\ndenari\t4000\r\n"
+        + _settlement("Beta", "town", 1800, "gauls")
+        + _army("Brennus", "leader, ", 6, 4, ["warband swordsmen", "peasant"])
+        + "faction\tslave, balanced smith\r\ndenari\t5000\r\n"
+        + _settlement("Gamma", "town", 900, "slave") + _settlement("Delta", "town", 700, "slave")
+        + _army("Rebel One", "", 10, 4, ["peasant"]).replace("named character", "general")
+        + "core_attitudes\tromans_julii,\t400\t\tgauls\r\ncore_attitudes\tromans_julii,\t600\t\tslave\r\n"
+        "faction_relationships\tromans_julii,\t\t600\t\tslave, gauls\r\n"
+        "faction_relationships\tgauls,\t\t600\t\tslave\r\n")
+    return _write(root, strat, _regions(False), RTW_EDU)

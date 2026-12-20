@@ -1,0 +1,17 @@
+{
+  "name": "tidemarch-local",
+  "owner": {
+    "name": "KingSav3ge / Ian Cameron, T!DEMarch Studios"
+  },
+  "metadata": {
+    "description": "T!DEMarch Studios' local Claude Code plugins for Total War modding."
+  },
+  "plugins": [
+    {
+      "name": "twex-agent",
+      "source": "./plugins/twex-agent",
+      "description": "The TWEX Agent, built on TWEX.",
+      "version": "1.7.0"
+    }
+  ]
+}

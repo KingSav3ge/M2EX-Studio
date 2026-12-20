@@ -1,0 +1,86 @@
+# id	category	kind	tokens/files	contains	description
+move_to_settlement	command	token	move_to_settlement		Campaign camera move command
+snap_to_settlement	command	token	snap_to_settlement		Campaign camera snap command
+set_strat_camera_speed	command	token	set_strat_camera_speed		Strategy camera speed
+script_log	command	token	script_log		Script log command
+play_sound_flourish	command	token	play_sound_flourish		Campaign sound flourish
+show_movie	command	token	show_movie		Movie command
+play_video	command	token	play_video		FMV command
+rename_settlement_in_region	command	token	rename_settlement_in_region		Rename settlement
+force_ai_control	command	token	force_ai_control		Hand player armies to AI
+force_autoresolve_outcome	command	token	force_autoresolve_outcome		Predetermine auto-resolve
+allow_campaign_battles	command	token	allow_campaign_battles		Campaign battle attack ban
+spawn_character_child	command	token	spawn_character_child		Spawn child character
+store_counter	command	token	store_counter		Store counter
+retrieve_counter	command	token	retrieve_counter		Retrieve counter
+forced_gate_success	command	token	forced_gate_success		Force gate sabotage
+create_mercenary_pool	command	token	create_mercenary_pool		Rebuild mercenary pools
+set_battle	command	token	set_battle		Alias for spawn_battle
+add_religion	command	token	add_religion		Add region belief points
+select_captial	command	token	select_captial		Select player capital
+stop_point_at_indicator	command	token	stop_point_at_indicator		Stop point-at indicator
+stop_all_point_at_indicators	command	token	stop_all_point_at_indicators		Clear all indicators
+hide_ui_element	command	token	hide_ui_element		Hide UI element
+show_ui_element	command	token	show_ui_element		Show UI element
+message_prompt	command	token	message_prompt		Native RR prompt
+enable_ui_card	command	token	enable_ui_card		Enable UI card
+disable_ui_card	command	token	disable_ui_card		Disable UI card
+enable_all_ui_cards	command	token	enable_all_ui_cards		Enable all UI cards
+disable_all_ui_cards	command	token	disable_all_ui_cards		Disable all UI cards
+show_unit_info	command	token	show_unit_info		Open unit info
+click_drag_move	command	token	click_drag_move		Formation drag gesture
+force_agent_succeed	command	token	force_agent_succeed		Force agent success
+set_faction_senate_standing	command	token	set_faction_senate_standing		Senate standing
+set_faction_people_standing	command	token	set_faction_people_standing		People standing
+override_superfaction_popularity	command	token	override_superfaction_popularity		Freeze popularity
+finish_battle	command	token	finish_battle		Finish battle
+set_min_formation_width	command	token	set_min_formation_width		Minimum formation width
+select_unit	command	token	select_unit		Select units
+deselect_unit	command	token	deselect_unit		Deselect units
+deselect_current_selection	command	token	deselect_current_selection		Clear selection
+unit_group_automate_attack	command	token	unit_group_automate_attack		Automate group attack
+unit_group_automate_defend_position	command	token	unit_group_automate_defend_position		Automate group defence
+while_not	parser	token	while_not		Parser construct
+NightBattlesEnabled	condition	token	NightBattlesEnabled		Night battles condition
+BattleSelectedPlayerUnitSpecialAbilitySupported	condition	token	BattleSelectedPlayerUnitSpecialAbilitySupported		Special ability alias
+I_BattleSettlementGateDefence	condition	token	I_BattleSettlementGateDefence		Gate defence alias
+UnitHasRouted	condition	token	UnitHasRouted		Unit routed condition
+LocalPlayerHasManualReinforcements	condition	token	LocalPlayerHasManualReinforcements		Manual reinforcements
+LocalPlayerHasAIReinforcements	condition	token	LocalPlayerHasAIReinforcements		AI reinforcements
+LocalPlayerHasReinforcements	condition	token	LocalPlayerHasReinforcements		Any reinforcements
+BattleUnitActionStatus	condition	token	BattleUnitActionStatus		Battle action status
+character_age	condition	token	character_age		Character age alias
+CharacterName	condition	token	CharacterName		Character name
+DistanceCapital	condition	token	DistanceCapital		Distance from capital
+HasOffice	condition	token	HasOffice		Senate office
+PreciousMineCount	condition	token	PreciousMineCount		Precious mines
+SettlementRevoltingFrom	condition	token	SettlementRevoltingFrom		Revolting from
+LocalPlayerBattlesFought	condition	token	LocalPlayerBattlesFought		Battles fought
+IsSameSuperfaction	condition	token	IsSameSuperfaction		Same superfaction
+TestFaction	condition	token	TestFaction		Compare faction
+I_IsPlayerTurn	condition	token	I_IsPlayerTurn		Player turn
+SettlementHasDamagedBuilding	condition	token	SettlementHasDamagedBuilding		Damaged building
+SettlementCapabilityLevel	condition	token	SettlementCapabilityLevel		Capability level
+ArmyIsGarrison	condition	token	ArmyIsGarrison		Army is garrison
+UnitCategory	condition	token	UnitCategory		Unit category
+SettlementOrderLevel	condition	token	SettlementOrderLevel		Order level
+MovieStopped	event	token	MovieStopped		Movie stopped
+PreBattleScreen	event	token	PreBattleScreen		Pre-battle screen
+PostBattleScreen	event	token	PostBattleScreen		Post-battle screen
+TakeOffice	event	token	TakeOffice		Took office
+LeaveOffice	event	token	LeaveOffice		Left office
+WorldScriptTerminate	event	token	WorldScriptTerminate		World script finished
+ScriptPromptCallback	event	token	ScriptPromptCallback		Prompt answered
+CampaignHudShown	event	token	CampaignHudShown		Campaign HUD shown
+FirstStratUpdates	event	token	FirstStratUpdates		First strategy update
+EnteredBattle	event	token	EnteredBattle		Entered battle
+NavalCombatStarted	event	token	NavalCombatStarted		Naval combat started
+hd_campaign_map	engine	file	descr_toggles_ex.txt	terrain procedural	HD campaign map terrain
+hd_battle_terrain	engine	file	descr_toggles_ex.txt	macro_strength	Enhanced battle terrain
+autoreplenishment	engine	file	descr_ex.txt	unit_replenish_rate	Automatic replenishment
+map_modes	engine	file	descr_aerial_map_ex.txt	map_modes	HD map-mode colours
+cutesy_font	engine	file	descr_font_db.txt	kingthings	Cutesy map font
+hd_settlement_labels	engine	file	descr_settlement_labels_ex.txt		HD settlement labels
+multiple_senates	engine	file	descr_senate_ex.txt	senate	Enhanced/multiple senate config
+radar_art	engine	file	descr_toggles_ex.txt	radar	Custom radar art
+edu_skeleton	engine	file	export_descr_unit.txt	skeleton	EDU skeleton support

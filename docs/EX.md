@@ -1,0 +1,137 @@
+# Engine additions: what M2EX and REX added to the game's files
+
+M2EX (Medieval II) and REX (Rome) read files and lines the original games never had. TWEX 0.8
+reads them the way the engines' own parsers do, says which lines the engine ignores or reads
+differently from what the file says, and changes them safely: every edit is a dry run first,
+then a save with a backup that `twex undo` (or the History page) takes back.
+
+Everything here is in three places that do the same thing: the command line (`twex ex ...`), the
+MCP tools (`twex_ex_*`) and the window's **Engine additions** page. `twex check` runs the
+findings as the rule group `ex` (`twex check MOD --only ex`).
+
+## Where TWEX's knowledge comes from
+
+TWEX ships a catalogue of facts it read from the engine's parsers (the engine source at commit
+51f3291): every switch key, which file and game reads it, the kind of value, the words it
+accepts, its range and how it treats a bad value; the order the engine reads a unit's lines in;
+the unit attributes it knows. No engine code or comment text is shipped. When your engine is
+newer, read it again:
+
+```
+twex ex catalogue --engine-source C:\path\to\m2tw --save
+```
+
+That keeps the new catalogue in your TWEX folder (`%APPDATA%\TWEX`, or `TWEX_HOME`), which TWEX
+then prefers to the shipped one. Pass `--engine-source` to any `ex` command to read the engine
+for that run only.
+
+## The switch files: `descr_caps_ex.txt` and `descr_ex.txt`
+
+```
+twex ex switches MOD --file descr_caps_ex.txt
+twex ex switch-set MOD '{"siege_surrender": "true", "unit_replenish_rate": 5}'
+twex ex switch-set MOD '{"siege_surrender": "true"}' --save
+twex ex switch-new MOD descr_ex.txt --save
+```
+
+- `switches` gives, for every key, what the mod sets, what the engine uses, and why they differ:
+  `yes` where only `true` counts, a word the engine doesn't take, a number it clamps, a key in the
+  wrong file, a key only the other game reads, a key only a patched engine reads, a key the
+  engine no longer reads. It also lists the lines the engine skips completely.
+- `switch-set` finds each key's file, changes the line in place (or un-comments it, or adds it at
+  the end), and refuses values the engine wouldn't read. `null` comments a key out (`--remove`
+  deletes the line). `yes`, `on` and `1` become `true`. `--force` writes anyway.
+- `switch-new` starts a file with every key the engine reads, commented out, grouped.
+- Checks across files (`check --only ex`): `model_battle_source text` without
+  `descr_model_battle.txt`; `default_recruitment_slots 0` with no `recruitment_slots` in
+  buildings; `trade_fleet_source capability` with no `trade_fleet` capabilities;
+  `resource_role_source data_only` with no `has_mine` flags.
+
+## Unit lines (`export_descr_unit.txt`)
+
+```
+twex ex units MOD                        overview: how many units use each addition, findings
+twex ex units MOD --unit "Mailed Knights"
+twex ex units MOD --feature dismount_model
+twex ex units-edit MOD @ops.json --save
+```
+
+Operations (a JSON list):
+
+| Operation | Example |
+|---|---|
+| set a line (placed where the engine reads it) | `{"op": "set", "unit": "U", "key": "replenish_rate", "value": 10}` |
+| remove a line | `{"op": "remove", "unit": "U", "key": "spacing_factor"}` |
+| add or remove an attribute | `{"op": "add_attribute", "unit": "U", "attribute": "hardy_20"}` |
+| crowd spacing | `{"op": "spacing", "unit": "U", "spacing_factor": 0.8, "status_spacing": [8 numbers]}` (also `fatigue_spacing` 6, `morale_spacing` 7; vanilla fills gaps) |
+| dismounting (Medieval II) | `{"op": "dismount", "unit": "U", "model": "foot_model", "attack": [9, 2], "armour": [7, 4, 3], "health": 2, "morale": 9}` (marks `can_dismount` too) |
+| several models | `{"op": "soldiers", "unit": "U", "skeleton": "S", "default": ["m1", "m2"], "armour": {"1": ["m3"]}}` |
+| replenishment | `{"op": "replenish", "unit": "U", "rate": 10}` |
+
+Findings include lines out of order or unknown (the engine stops reading the unit there), a
+`soldiers` block mixed with a `soldier` line, models no battle model file has (from
+`descr_model_battle.txt` when `model_battle_source` is `text`, otherwise the modeldb), attributes
+the engine ignores and probable typos (`peasant` for `is_peasant`), spacing lists of the wrong
+length, replenishment outside 0-100, and everything a dismounting unit needs (cavalry, a mount of
+class horse, `can_dismount`, `horse_rework` not 0, a model the game loads). The limits 245 hit
+points, 600 men and 9 officers come from the engine's release notes; TWEX didn't find them in the
+source it read.
+
+## REX senates (`descr_senate_ex.txt`)
+
+```
+twex ex senate MOD
+twex ex senate-edit MOD @ops.json --save
+```
+
+Operations act on a block named by its path, a list of block heads (`[]` is the file):
+
+| Operation | Example |
+|---|---|
+| set a setting | `{"op": "set", "path": ["senate roman_senate"], "key": "capital_settlement", "value": "Roma"}` |
+| remove a setting | `{"op": "remove", "path": [...], "key": "K"}` |
+| add a block | `{"op": "add_block", "path": ["senate roman_senate", "offices"], "head": "office Tribune", "lines": {"rank": 15}}` |
+| remove a block | `{"op": "remove_block", "path": ["senate roman_senate", "offices", "office Tribune"]}` |
+| add a senate | `{"op": "add_senate", "name": "greek_council", "superfactions": ["greek_cities"], "copy_of": "roman_senate"}` |
+
+Findings: unbalanced braces; senates that serve no superfaction, or superfactions no faction
+belongs to; office slots that are neither classic nor declared, ranks shared, and
+`requires_tenure` that names no office of the same senate; unit rewards that aren't EDU units;
+reward pool entries and tiers the engine won't take; unknown missions, mission keys and values;
+unknown settlements and factions; unknown or ignored keys and bad values; and `requires_event`
+conditions nothing sets.
+
+## Event counters, pools and capabilities
+
+```
+twex ex counters MOD [--counter NAME]
+twex ex pools MOD
+```
+
+`counters` lists every event counter with where it is set (campaign script `set_event_counter`,
+`inc_event_counter`, `historic_event`, `generate_random_counter`; Squirrel
+`game.setEventCounter`) and where it is read (`event_counter` in buildings and units,
+`requires_event` in senates, `game.eventCounter`). A counter read but never set means a condition
+that never comes true. Names a script builds from a prefix count as probably set. `pools` checks
+`recruit_pool` lines (numbers, caps, experience) and capability words only the other game reads.
+
+## The script API (Squirrel and Lua)
+
+```
+twex ex api-sync --engine-source C:\path\to\m2tw --save
+twex ex api --game m2ex spawnArmy
+twex ex api-events --game rex
+twex ex script-check MOD
+```
+
+`api-sync` copies the engine's generated API files (Squirrel `api.d.nut` and Lua `eop.lua`, for
+each game) into your TWEX folder; TWEX never ships them. `api` and `api-events` search them, and
+`script-check` reports `::events.on("Name", ...)` with a name the engine doesn't have (the engine
+throws), members of the engine's namespaces that don't exist, and Lua handlers for unknown events.
+Without a sync, TWEX uses its older shipped API file for M2EX and has none for REX.
+
+## What this does not prove
+
+Every finding is about what the engine will read, from its source. None of it has been run in the
+game. After a change, play the part it touches: a battle for units and spacing, a few campaign
+turns for switches, senates and counters, and the script's first event for scripts.

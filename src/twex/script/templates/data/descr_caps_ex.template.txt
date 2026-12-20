@@ -1,0 +1,12 @@
+; mods/<YOUR_MOD>/data/descr_caps_ex.txt - only the keys you set; every other key keeps the engine default.
+;
+; fog_of_war_shroud: black = opaque void over never-seen tiles | vanilla = grey see-through | cloudy = grey haze
+fog_of_war_shroud  black
+
+; enable_file_toggles: unlocks Options > Extended Options (campaign sea, battle water, army size, HD interface).
+; Without it every row is locked ("this mod has not enabled file toggles").
+enable_file_toggles  true
+
+; sprite_format: xml = load .sd.xml sprite sheets (logos, HUD pages). The mod default ignores them, so any
+; .sd.xml work is invisible in game without this line. Anyone editing this file must keep it.
+sprite_format  xml

@@ -1,0 +1,97 @@
+;==============================================================================
+; Traits used by faith_leaders_and_holy_wars.nut
+; Paste the four Trait blocks into data/export_descr_character_traits.txt, with the
+; other traits and BEFORE the Trigger section. They have no triggers: the script gives
+; and removes them.
+;
+;   DLVA_FaithHead     the elected or hereditary head of a faith
+;   DLVA_FaithFavour   a ruler's standing with his faith (1 anathema .. 4 blessed)
+;   DLVA_HolyWarrior   a general of a realm that joined a scripted holy war
+;   DLVA_HolyVictor    given when the holy war is won
+;
+; The script looks these names up, so if you rename a trait, rename it in the .nut too.
+; <MOD>_..._desc and <MOD>_..._effects_desc are text keys: replace <MOD> and add one line
+; for each, plus one for every Level name, to data/text/english/export_VnVs.txt
+; (UTF-16 LE with BOM, CRLF). A missing key is a load error.
+;
+; Troops: while a war runs the script sets the event counter dlva_holy_war_<faith> to 1,
+; and back to 0 at the end. A building level can read it, for example:
+;   recruit_pool "Your Unit"  1   0.2   2  0  requires factions { your_faction, }  and event_counter dlva_holy_war_orthodox 1
+; The counter is per faith, so every realm of that faith can recruit.
+;==============================================================================
+
+Trait DLVA_FaithHead
+    Characters family
+
+    Level DLVA_FaithHead_1
+        Description <MOD>_FaithHead_1_desc
+        EffectsDescription <MOD>_FaithHead_1_effects_desc
+        Threshold  1
+
+        Effect Authority  2
+        Effect Piety  3
+        Effect Influence  2
+
+;------------------------------------------
+Trait DLVA_FaithFavour
+    Characters family
+
+    Level DLVA_Anathema
+        Description <MOD>_Anathema_desc
+        EffectsDescription <MOD>_Anathema_effects_desc
+        Threshold  1
+
+        Effect Authority  -2
+        Effect Piety  -2
+        Effect Influence  -1
+
+    Level DLVA_Disfavoured
+        Description <MOD>_Disfavoured_desc
+        EffectsDescription <MOD>_Disfavoured_effects_desc
+        Threshold  2
+
+        Effect Authority  -1
+        Effect Piety  -1
+
+    Level DLVA_Favoured
+        Description <MOD>_Favoured_desc
+        EffectsDescription <MOD>_Favoured_effects_desc
+        Threshold  3
+
+        Effect Piety  1
+        Effect Influence  1
+
+    Level DLVA_Blessed
+        Description <MOD>_Blessed_desc
+        EffectsDescription <MOD>_Blessed_effects_desc
+        Threshold  4
+
+        Effect Authority  1
+        Effect Piety  2
+        Effect Influence  1
+
+;------------------------------------------
+Trait DLVA_HolyWarrior
+    Characters family
+
+    Level DLVA_HolyWarrior_1
+        Description <MOD>_HolyWarrior_1_desc
+        EffectsDescription <MOD>_HolyWarrior_1_effects_desc
+        Threshold  1
+
+        Effect TroopMorale  2
+        Effect Piety  1
+        Effect Loyalty  2
+
+;------------------------------------------
+Trait DLVA_HolyVictor
+    Characters family
+
+    Level DLVA_HolyVictor_1
+        Description <MOD>_HolyVictor_1_desc
+        EffectsDescription <MOD>_HolyVictor_1_effects_desc
+        Threshold  1
+
+        Effect Piety  2
+        Effect Chivalry  1
+        Effect Authority  1

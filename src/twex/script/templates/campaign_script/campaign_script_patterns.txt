@@ -1,0 +1,115 @@
+; =============================================================================
+; campaign_script.txt patterns for M2EX, by KingSav3ge
+; File: mods/<YOUR_MOD>/data/world/maps/campaign/<campaign>/campaign_script.txt
+; Each block is self-contained. Paste the ones you need; replace <PLACEHOLDERS>.
+; I wrap every block in "; <NAME> BEGIN" / "; <NAME> END" comment lines so a
+; build tool can find and replace exactly that block on the live file (see tools/replace_block.py).
+; Event counters are saved in the campaign; declare_counter counters are NOT (they reset on load).
+; =============================================================================
+
+; ---- 1. AI betrayal dispositions --------------------------------------------
+; M2EX command. LIMIT: in my testing it only took effect for faction ids 0-30;
+; for later ids set Faction.aiLabel from script instead (see ai_personalities.nut).
+; values: loyal | steadfast | neutral | opportunist | treacherous
+; <MOD> AI BEGIN
+set_ai_personality <faction_a> steadfast
+set_ai_personality <faction_b> opportunist
+; <MOD> AI END
+
+; ---- 2. Reveal the known world once, on the player's first turn --------------
+; reveal_region without 'live' gives explored terrain + remembered settlements; the
+; engine keeps it in the save. The event counter guard makes it fire once per campaign.
+; <MOD> REVEAL BEGIN
+monitor_event FactionTurnStart FactionIsLocal
+and I_EventCounter <mod>_reveal_done == 0
+	set_event_counter <mod>_reveal_done 1
+	if I_LocalFaction <faction_a>
+		reveal_region <Region_A_Province>
+		reveal_region <Region_B_Province>
+	end_if
+	if I_LocalFaction <faction_b>
+		reveal_region <Region_C_Province>
+	end_if
+	terminate_monitor
+end_monitor
+; <MOD> REVEAL END
+
+; ---- 3. A historical death exactly once (save/reload safe) --------------------
+; Fires on that faction's turn once the turn number is reached; ">=" still fires if the
+; exact turn was skipped. The installed heir succeeds normally. Use the character's label
+; as the engine shows it at that moment (the engine may have renamed linked children).
+; <MOD> HISTORY BEGIN: <what>
+monitor_event FactionTurnEnd FactionType <faction>
+	and I_TurnNumber >= <turn>
+	and I_EventCounter <mod>_hist_<id> == 0
+	set_event_counter <mod>_hist_<id> 1
+	console_command kill_character "<First Last>"
+	terminate_monitor
+end_monitor
+; <MOD> HISTORY END
+
+; ---- 4. Unlock something in its historical year ------------------------------
+; Sets a global event counter (an EDB 'requires event_counter <name> 1' condition) and
+; shows a historic_event (descr_events/historic_events text + picture). Turn = (year - start) * turns_per_year.
+; <MOD> WORKS BEGIN
+monitor_event FactionTurnStart FactionIsLocal
+	and I_TurnNumber >= <turn>
+	and I_EventCounter <mod>_works_<id> == 0
+	set_event_counter <mod>_works_<id> 1
+	historic_event <MOD_WORKS_ID>
+	terminate_monitor
+end_monitor
+; <MOD> WORKS END
+
+; ---- 5. Switch content on for everyone at the start --------------------------
+; Useful when a donor mod gated buildings/ranks behind counters you want open.
+monitor_event FactionTurnStart FactionIsLocal
+	and I_EventCounter <mod>_unlocks == 0
+	set_event_counter <mod>_unlocks 1
+	set_event_counter <counter_1> 1
+	set_event_counter <counter_2> 1
+	terminate_monitor
+end_monitor
+
+; ---- 6. Alternating season flag (2 turns per year) ---------------------------
+declare_counter <mod>_season
+monitor_event PreFactionTurnStart FactionIsLocal
+	inc_counter <mod>_season 1
+	if I_CompareCounter <mod>_season > 1
+		set_counter <mod>_season 0
+	end_if
+	if I_CompareCounter <mod>_season = 1
+		set_event_counter <summer_counter> 1
+		set_event_counter <winter_counter> 0
+	end_if
+	if I_CompareCounter <mod>_season = 0
+		set_event_counter <summer_counter> 0
+		set_event_counter <winter_counter> 1
+	end_if
+end_monitor
+
+; ---- 7. Player-only yes/no event with expiring answers -----------------------
+; The engine sets <event>_accepted / <event>_declined when the player answers a
+; historic_event shown with 'true' (choice). Clear them each turn so an old answer is not
+; read twice; reward triggers in EDCT/EDAN read the counters.
+monitor_event PreFactionTurnStart FactionIsLocal
+	set_event_counter <event>_accepted 0
+	set_event_counter <event>_declined 0
+end_monitor
+monitor_event FactionTurnStart FactionIsLocal
+	and I_TurnNumber >= 2
+	and RandomPercent < 5
+	historic_event <event> true
+end_monitor
+monitor_event EventCounter EventCounterType <event>_accepted
+	and EventCounter > 0
+	console_command add_money -<cost>
+end_monitor
+
+; ---- 8. Debug census to system.log -------------------------------------------
+; get_counter <counter> <query> <args> then console_command show_counters prints them.
+declare_counter <mod>_dbg_towns
+monitor_event FactionTurnStart FactionIsLocal
+	get_counter <mod>_dbg_towns num_settlements <faction>
+	console_command show_counters
+end_monitor

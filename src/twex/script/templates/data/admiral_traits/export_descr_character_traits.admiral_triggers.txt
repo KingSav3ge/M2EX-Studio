@@ -1,0 +1,71 @@
+;********* M2EX ADMIRAL TRIGGERS (paste after the last Trait, with the other triggers) *********
+;  No IsGeneral: base-game admiral triggers never use it, because an admiral is not a general.
+;  Ordinary wins and losses are already covered by the base triggers admiral1 (Sailor) and admiral2 (Landlubber).
+;------------------------------------------
+Trigger admiral_seawolf_heroic
+    WhenToTest PostBattle
+
+    Condition AgentType = admiral
+          and WonBattle
+          and BattleOdds < 0.8
+
+    Affects SeaWolf  2  Chance  80
+
+;------------------------------------------
+Trigger admiral_seawolf_win
+    WhenToTest PostBattle
+
+    Condition AgentType = admiral
+          and WonBattle
+          and BattleOdds < 1.5
+
+    Affects SeaWolf  1  Chance  40
+
+;------------------------------------------
+Trigger admiral_navigator_turn
+    WhenToTest CharacterTurnEnd
+
+    Condition AgentType = admiral
+          and AtSea
+
+    Affects Navigator  1  Chance  5
+
+;------------------------------------------
+Trigger admiral_cautious_turn
+    WhenToTest CharacterTurnEnd
+
+    Condition AgentType = admiral
+          and EndedInSettlement
+          and RemainingMPPercentage = 100
+
+    Affects CautiousCommander  1  Chance  4
+
+;------------------------------------------
+Trigger admiral_storm
+    WhenToTest CharacterTurnEnd
+
+    Condition AgentType = admiral
+          and AtSea
+
+    Affects StormSurvivor  1  Chance  2
+
+;------------------------------------------
+Trigger admiral_corsair_overwhelm
+    WhenToTest PostBattle
+
+    Condition AgentType = admiral
+          and WonBattle
+          and BattleOdds > 2.0
+
+    Affects Corsair  1  Chance  40
+
+;------------------------------------------
+Trigger admiral_honour_fair_fight
+    WhenToTest PostBattle
+
+    Condition AgentType = admiral
+          and WonBattle
+          and BattleOdds < 1.2
+
+    Affects HonourableCaptain  1  Chance  40
+

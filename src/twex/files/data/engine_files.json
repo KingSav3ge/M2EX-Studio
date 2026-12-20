@@ -1,0 +1,832 @@
+{
+"source": "KingSav3ge/m2tw at 51f3291: every data file name its game code (src/game: M2EX, src/game_rtw: REX, src/core: both) names, and the data files each game's data tree ships",
+"files": {
+"battle.txt": [
+"m2ex",
+"rex"
+],
+"battle_ai_log.txt": [
+"rex"
+],
+"battle_config.xml": [
+"m2ex"
+],
+"battle_descriptions.txt": [
+"m2ex",
+"rex"
+],
+"battle_ed.txt": [
+"m2ex",
+"rex"
+],
+"battle_event_subtitles.txt": [
+"m2ex",
+"rex"
+],
+"battle_event_subtitles_lookup.txt": [
+"m2ex",
+"rex"
+],
+"campaign_ai_log.txt": [
+"rex"
+],
+"campaign_description.txt": [
+"m2ex",
+"rex"
+],
+"campaign_descriptions.txt": [
+"m2ex",
+"rex"
+],
+"campaign_script.txt": [
+"m2ex",
+"rex"
+],
+"config_ai_battle.xml": [
+"m2ex"
+],
+"descr_aerial_map_bases.txt": [
+"m2ex"
+],
+"descr_aerial_map_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_aerial_map_ground_types.txt": [
+"m2ex",
+"rex"
+],
+"descr_aerial_map_tile_models.txt": [
+"m2ex",
+"rex"
+],
+"descr_animals.txt": [
+"m2ex"
+],
+"descr_area_effects.xml": [
+"m2ex"
+],
+"descr_arrow_trail_effects_new.txt": [
+"rex"
+],
+"descr_banners.txt": [
+"rex"
+],
+"descr_banners_new.xml": [
+"m2ex"
+],
+"descr_battle.txt": [
+"m2ex",
+"rex"
+],
+"descr_battle_map_lighting_and_fog_control.txt": [
+"m2ex",
+"rex"
+],
+"descr_battle_map_movement_modifiers.txt": [
+"m2ex"
+],
+"descr_battlefield_roads.xml": [
+"m2ex"
+],
+"descr_beliefs.txt": [
+"m2ex",
+"rex"
+],
+"descr_building_battle.txt": [
+"m2ex",
+"rex"
+],
+"descr_building_vegetation.txt": [
+"m2ex",
+"rex"
+],
+"descr_burning_men.txt": [
+"rex"
+],
+"descr_burning_men_effect_new.txt": [
+"rex"
+],
+"descr_campaign_ai_db_ex.xml": [
+"m2ex"
+],
+"descr_campaign_db.xml": [
+"m2ex"
+],
+"descr_caps_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_character.txt": [
+"m2ex",
+"rex"
+],
+"descr_cliffs.db": [
+"m2ex"
+],
+"descr_cliffs.txt": [
+"m2ex"
+],
+"descr_climates.txt": [
+"m2ex",
+"rex"
+],
+"descr_colours_ex.txt": [
+"m2ex"
+],
+"descr_cultures.txt": [
+"m2ex",
+"rex"
+],
+"descr_cursor_actions.txt": [
+"m2ex",
+"rex"
+],
+"descr_cursor_actions_battle_classic.txt": [
+"m2ex",
+"rex"
+],
+"descr_cursor_actions_classic.txt": [
+"m2ex",
+"rex"
+],
+"descr_custom_battle_categories.txt": [
+"m2ex",
+"rex"
+],
+"descr_daytypes.txt": [
+"m2ex",
+"rex"
+],
+"descr_daytypes_ex.txt": [
+"rex"
+],
+"descr_db_test.txt": [
+"m2ex"
+],
+"descr_difficulty.txt": [
+"m2ex",
+"rex"
+],
+"descr_diplomacy.xml": [
+"m2ex"
+],
+"descr_disasters.txt": [
+"m2ex",
+"rex"
+],
+"descr_effects.txt": [
+"m2ex",
+"rex"
+],
+"descr_effects_engine_torch.txt": [
+"rex"
+],
+"descr_effects_man_blood.txt": [
+"rex"
+],
+"descr_effects_torch_fire.txt": [
+"rex"
+],
+"descr_engine_skeleton.txt": [
+"m2ex",
+"rex"
+],
+"descr_engines.txt": [
+"m2ex",
+"rex"
+],
+"descr_ethnicities_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_event_enums.txt": [
+"m2ex",
+"rex"
+],
+"descr_event_images.txt": [
+"m2ex",
+"rex"
+],
+"descr_events.txt": [
+"m2ex",
+"rex"
+],
+"descr_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_faction_movies.xml": [
+"m2ex"
+],
+"descr_faction_standing.txt": [
+"m2ex"
+],
+"descr_fire_texture_list.txt": [
+"m2ex",
+"rex"
+],
+"descr_font_db.txt": [
+"m2ex",
+"rex"
+],
+"descr_font_db_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_formations.txt": [
+"m2ex",
+"rex"
+],
+"descr_formations_ai.txt": [
+"m2ex",
+"rex"
+],
+"descr_geography.db": [
+"rex"
+],
+"descr_geography.txt": [
+"m2ex",
+"rex"
+],
+"descr_geography_new.db": [
+"m2ex"
+],
+"descr_geography_new.txt": [
+"m2ex"
+],
+"descr_graphics_card_config.txt": [
+"m2ex"
+],
+"descr_ground_cover.txt": [
+"m2ex",
+"rex"
+],
+"descr_ground_type_db.txt": [
+"m2ex",
+"rex"
+],
+"descr_harvests.txt": [
+"m2ex",
+"rex"
+],
+"descr_hero_abilities.xml": [
+"m2ex"
+],
+"descr_ik_controller_db.txt": [
+"m2ex"
+],
+"descr_items.db": [
+"m2ex",
+"rex"
+],
+"descr_items.txt": [
+"m2ex",
+"rex"
+],
+"descr_landscape_ambient_settlements.txt": [
+"m2ex",
+"rex"
+],
+"descr_landscape_general_features.txt": [
+"m2ex"
+],
+"descr_landscape_global_uv_grids.txt": [
+"rex"
+],
+"descr_landscape_ground_types.txt": [
+"m2ex"
+],
+"descr_landscape_multi_textures.txt": [
+"rex"
+],
+"descr_landscape_rivers.txt": [
+"m2ex"
+],
+"descr_landscape_tile_models.txt": [
+"m2ex",
+"rex"
+],
+"descr_lbc_db.txt": [
+"m2ex",
+"rex"
+],
+"descr_locations.txt": [
+"m2ex",
+"rex"
+],
+"descr_mercenaries.txt": [
+"m2ex",
+"rex"
+],
+"descr_misc.txt": [
+"m2ex"
+],
+"descr_missions.txt": [
+"m2ex"
+],
+"descr_model_battle.txt": [
+"m2ex",
+"rex"
+],
+"descr_model_strat.txt": [
+"m2ex",
+"rex"
+],
+"descr_monsters.txt": [
+"m2ex"
+],
+"descr_mount.txt": [
+"m2ex",
+"rex"
+],
+"descr_mounted_engines.txt": [
+"m2ex"
+],
+"descr_movies.xml": [
+"m2ex"
+],
+"descr_movies_tracks.xml": [
+"m2ex"
+],
+"descr_names.txt": [
+"m2ex"
+],
+"descr_offmap_models.txt": [
+"m2ex",
+"rex"
+],
+"descr_oil_effect.txt": [
+"m2ex",
+"rex"
+],
+"descr_particle.txt": [
+"m2ex",
+"rex"
+],
+"descr_pathfinding.db": [
+"m2ex"
+],
+"descr_pathfinding.txt": [
+"m2ex",
+"rex"
+],
+"descr_pip_backgrounds_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_projectile.txt": [
+"m2ex"
+],
+"descr_projectile_new.txt": [
+"rex"
+],
+"descr_rebel_factions.txt": [
+"m2ex"
+],
+"descr_regions.txt": [
+"m2ex",
+"rex"
+],
+"descr_religions.txt": [
+"m2ex"
+],
+"descr_senate.txt": [
+"m2ex",
+"rex"
+],
+"descr_senate_ex.txt": [
+"rex"
+],
+"descr_settlement_labels_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_settlement_mechanics.xml": [
+"m2ex",
+"rex"
+],
+"descr_settlement_plan.txt": [
+"m2ex",
+"rex"
+],
+"descr_ship.txt": [
+"m2ex",
+"rex"
+],
+"descr_shortcuts.txt": [
+"m2ex",
+"rex"
+],
+"descr_simple_skeleton.txt": [
+"m2ex"
+],
+"descr_skeleton.txt": [
+"m2ex",
+"rex"
+],
+"descr_skeleton_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_skydome.txt": [
+"m2ex",
+"rex"
+],
+"descr_sm_factions.txt": [
+"m2ex",
+"rex"
+],
+"descr_sm_landmarks.txt": [
+"m2ex",
+"rex"
+],
+"descr_sm_resources.txt": [
+"m2ex",
+"rex"
+],
+"descr_solar_system.txt": [
+"m2ex",
+"rex"
+],
+"descr_sounds.txt": [
+"m2ex",
+"rex"
+],
+"descr_sounds_db.xml": [
+"m2ex"
+],
+"descr_sounds_lbw.txt": [
+"rex"
+],
+"descr_sounds_music_types.txt": [
+"m2ex"
+],
+"descr_sounds_structures.txt": [
+"m2ex",
+"rex"
+],
+"descr_standards.txt": [
+"m2ex"
+],
+"descr_strat.txt": [
+"m2ex",
+"rex"
+],
+"descr_strat_sundries.txt": [
+"m2ex",
+"rex"
+],
+"descr_strategy_lighting.txt": [
+"m2ex",
+"rex"
+],
+"descr_strategy_lighting_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_subtitles.txt": [
+"rex"
+],
+"descr_surface_fire.txt": [
+"m2ex",
+"rex"
+],
+"descr_terrain.txt": [
+"m2ex",
+"rex"
+],
+"descr_terrain_blocks.db": [
+"m2ex"
+],
+"descr_terrain_blocks.txt": [
+"m2ex"
+],
+"descr_terrain_generation.txt": [
+"m2ex"
+],
+"descr_toggles_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_transition_screen.txt": [
+"m2ex",
+"rex"
+],
+"descr_triumphs.txt": [
+"m2ex",
+"rex"
+],
+"descr_ui_animations.txt": [
+"m2ex"
+],
+"descr_ui_buildings.txt": [
+"m2ex",
+"rex"
+],
+"descr_ui_colour_db.txt": [
+"m2ex"
+],
+"descr_underwater.txt": [
+"m2ex",
+"rex"
+],
+"descr_unit_overlays.txt": [
+"rex"
+],
+"descr_unit_sizes.txt": [
+"m2ex",
+"rex"
+],
+"descr_vegetation.db": [
+"rex"
+],
+"descr_vegetation.txt": [
+"m2ex",
+"rex"
+],
+"descr_vegetation_decompiled.txt": [
+"m2ex"
+],
+"descr_walls.txt": [
+"m2ex",
+"rex"
+],
+"descr_water.txt": [
+"m2ex",
+"rex"
+],
+"descr_water_effects_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_water_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_water_interaction_effects.txt": [
+"rex"
+],
+"descr_water_interaction_effects_new.txt": [
+"rex"
+],
+"descr_water_types.txt": [
+"m2ex",
+"rex"
+],
+"descr_win_conditions.txt": [
+"m2ex",
+"rex"
+],
+"description.txt": [
+"m2ex",
+"rex"
+],
+"export_advice.txt": [
+"m2ex",
+"rex"
+],
+"export_ancillaries.txt": [
+"m2ex",
+"rex"
+],
+"export_buildings.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_advice.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_advice_timing.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_ancillaries.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_buildings.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_character_traits.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_guilds.txt": [
+"m2ex"
+],
+"export_descr_prologue.txt": [
+"m2ex",
+"rex"
+],
+"export_descr_unit.txt": [
+"m2ex",
+"rex"
+],
+"export_prologue.txt": [
+"m2ex",
+"rex"
+],
+"export_units.txt": [
+"m2ex",
+"rex"
+],
+"export_VnVs.txt": [
+"m2ex",
+"rex"
+],
+"names.txt": [
+"m2ex"
+],
+"radar_colours.txt": [
+"m2ex",
+"rex"
+],
+"rebel_faction_descr.txt": [
+"m2ex"
+],
+"unit_campaign_voicelines.txt": [
+"m2ex"
+],
+"unit_counts.txt": [
+"m2ex",
+"rex"
+],
+"units.txt": [
+"m2ex",
+"rex"
+],
+"descr_sounds_battle_events.txt": [
+"m2ex"
+],
+"descr_sounds_accents.txt": [
+"m2ex"
+],
+"descr_sounds_engine.txt": [
+"m2ex"
+],
+"descr_sounds_units_reform.txt": [
+"m2ex"
+],
+"descr_engine_torch_effects.txt": [
+"m2ex"
+],
+"descr_sounds_narration.txt": [
+"m2ex"
+],
+"descr_sounds_units_celebrate.txt": [
+"m2ex"
+],
+"descr_sounds_advice.txt": [
+"m2ex"
+],
+"descr_sounds_units_fight.txt": [
+"m2ex"
+],
+"descr_sounds_units_retreat.txt": [
+"m2ex"
+],
+"descr_sounds_events.txt": [
+"m2ex"
+],
+"descr_sounds_units_march.txt": [
+"m2ex"
+],
+"descr_arrow_trail_effects.txt": [
+"m2ex"
+],
+"descr_sounds_units_confirm.txt": [
+"m2ex"
+],
+"export_descr_sounds_advice.txt": [
+"m2ex"
+],
+"descr_sounds_units.txt": [
+"m2ex"
+],
+"export_descr_sounds_narration.txt": [
+"m2ex"
+],
+"descr_burning_men_effect.txt": [
+"m2ex"
+],
+"descr_sounds_units_idle.txt": [
+"m2ex"
+],
+"export_descr_sounds_units_battle_events.txt": [
+"m2ex"
+],
+"descr_sounds_stratmap_voice.txt": [
+"m2ex"
+],
+"descr_sounds_generic.txt": [
+"m2ex"
+],
+"descr_sounds_weapons.txt": [
+"m2ex"
+],
+"descr_effect_impacts.txt": [
+"m2ex"
+],
+"export_descr_sounds_soldier_voice.txt": [
+"m2ex"
+],
+"export_descr_sounds_stratmap_voice.txt": [
+"m2ex"
+],
+"export_descr_sounds_units_voice.txt": [
+"m2ex"
+],
+"descr_campfires_brasiers.txt": [
+"m2ex"
+],
+"descr_aerial_map_ground_types_ex.txt": [
+"m2ex",
+"rex"
+],
+"descr_sounds_units_ambient.txt": [
+"m2ex"
+],
+"descr_sounds_enviro.txt": [
+"m2ex"
+],
+"descr_burning_oil_effect.txt": [
+"m2ex"
+],
+"descr_sounds_interface.txt": [
+"m2ex"
+],
+"descr_sounds_units_anims.txt": [
+"m2ex"
+],
+"descr_sounds_units_charge.txt": [
+"m2ex"
+],
+"descr_sounds_units_run.txt": [
+"m2ex"
+],
+"descr_torch_fire.txt": [
+"m2ex"
+],
+"descr_sounds_stratmap.txt": [
+"m2ex"
+],
+"descr_sounds_prebattle.txt": [
+"m2ex"
+],
+"descr_sounds_units_fire.txt": [
+"m2ex"
+],
+"descr_burning_building.txt": [
+"m2ex"
+],
+"export_descr_sounds_prebattle.txt": [
+"m2ex"
+],
+"descr_sounds_units_taunt.txt": [
+"m2ex"
+],
+"descr_sounds_music.txt": [
+"m2ex"
+],
+"descr_sounds_units_voice.txt": [
+"m2ex"
+],
+"descr_sounds_units_collide.txt": [
+"m2ex"
+],
+"descr_flaming_projectiles.txt": [
+"m2ex"
+],
+"descr_aerial_map_tile_models_ex.txt": [
+"m2ex",
+"rex"
+],
+"export_vnvs.txt": [
+"m2ex"
+],
+"descr_effects_arrow_trail.txt": [
+"rex"
+],
+"descr_effects_burning_building.txt": [
+"rex"
+],
+"descr_ground_cover_ex.txt": [
+"rex"
+],
+"descr_effects_burning_oil.txt": [
+"rex"
+],
+"descr_effects_surface_fire.txt": [
+"rex"
+],
+"descr_geography_ex.txt": [
+"rex"
+],
+"descr_effects_burning_men.txt": [
+"rex"
+]
+}
+}
