@@ -150,6 +150,14 @@ Map page works as M2EX Studio does: edits stay in its memory until its **Review 
 which shows every file first; its saves go into the same `.twex/history`, so TWEX's History page
 and `twex undo` take them back too. Closing TWEX with unsaved map edits asks first.
 
+### The map editor in a browser
+
+Double-click **TWEX Map (browser).bat** to look at a mod's map, run Check map and download its
+fixes in a web browser, served from your PC only. It runs the same map editor, without Qt, and
+can't write to your mod: changes come out as a ZIP with the originals beside them. It doesn't
+paint or edit the campaign yet. The first visit downloads Python for the browser, so it needs
+the internet once. See [the browser edition](web/README.md).
+
 ## Credits
 
 TWEX is a new tool, and it would not exist without these works, which it was built from:
@@ -204,6 +212,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | MCP server: 176 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
 | **Start the game** with a mod: the engine's exe, with the mod's `.cfg` or `-mod:` | `play` | Tested on made-up game folders; not run against a real game |
 | **The map editor** (M2EX Studio's, ported whole): paint every layer, provinces, settlements and ports, signed heights, new maps, generators and real-world data, the campaign's factions, characters and objects, units, buildings, traits, ancillaries, factions, HUD and interface pictures, Check map with fixes, Run with the log, History, the DLVA Forge plugin | `map ...`; the window's Map page; the `studio_*` MCP tools | M2EX Studio's own 308 tests pass inside TWEX; the editor was used for real on DLVA in M2EX Studio |
+| **The map editor in a browser**: a mod's map and every view, tiles and provinces inspected, Check map and its fixes, undo, and a ZIP of the changed files with the originals; never writes to the mod | `web/build.py --serve`, `TWEX Map (browser).bat` | The bridge and build are tested under ordinary Python; M2EX Studio's version was run in Chromium on DLVA. The TWEX version hasn't been run in a browser yet |
 | **Load test**: start the game unattended and judge from its log whether it reached the menu, the campaign map or a battle | `test-load` | Tested with a stand-in game; not yet run against the real game |
 | **Run an engine build**, with build.py or the Build Tool's MSBuild steps | `engine build --run` | The plans are tested; building needs Windows with Visual Studio and has not been run by this project |
 | **Write archives**: `.pack` v3 (the game's own layout, **LZO1X compressed** as the game's own packs) and v4 (zstd when Python has it), Rome's `.pak` | `archive build` | Each format reads back through two readers in the tests, and the LZO blocks through the reference minilzo library too; no built archive has been loaded by the game yet |
@@ -478,6 +487,7 @@ python -m pyflakes src/twex tests            # the vendor folder is not ours to 
 | `src/twex/paths.py` | TWEX's settings folder (`%APPDATA%\TWEX`, or `TWEX_CONFIG`): the map editor's settings, your plugins, load-test results, build logs |
 | `src/twex/readable.py` | Readable text for every result: what `--text` prints and the window shows |
 | `TWEX.bat`, `launcher/` | The double-click launcher for Windows and its set-up |
+| `web/`, `TWEX Map (browser).bat` | The map editor's browser edition: the page, the bridge to `twex.studio`, and its build |
 | `packaging/` | The PyInstaller spec and build script for `TWEX.exe` |
 | `src/twex/vendor` | Warrior_Queen's files carried unchanged, with their licences |
 | `tests` | Tests, on small mods written to a temporary folder |

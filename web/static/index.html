@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TWEX map editor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>TWEX map editor</h1>
+  <button id="open" disabled>Open mod…</button>
+  <input id="folder" type="file" webkitdirectory hidden aria-label="Mod folder">
+  <label id="campaign-box" hidden>Campaign <select id="campaign"></select></label>
+  <span class="gap"></span>
+  <button id="undo" disabled>Undo</button>
+  <button id="redo" disabled>Redo</button>
+  <button id="review" disabled>Review and download</button>
+</header>
+
+<main>
+  <nav aria-label="Map view">
+    <h2>View</h2>
+    <div id="views"></div>
+    <h2>Show</h2>
+    <label><input type="checkbox" id="borders" checked> Borders</label>
+    <label><input type="checkbox" id="coast"> Coast</label>
+    <label><input type="checkbox" id="rivers"> Rivers</label>
+    <label><input type="checkbox" id="markers" checked> Settlements and ports</label>
+    <h2>Zoom</h2>
+    <div class="zoom">
+      <button id="out" aria-label="Zoom out">−</button>
+      <button id="fit">Fit</button>
+      <button id="in" aria-label="Zoom in">+</button>
+    </div>
+  </nav>
+
+  <section id="stage">
+    <canvas id="map" tabindex="0" aria-label="Campaign map. Arrow keys move the map, plus and minus zoom."></canvas>
+    <div id="welcome">
+      <h2>Open a mod to see its campaign map</h2>
+      <p>Choose the mod's folder, the one with <code>data</code> inside it. Your browser may
+         call this an upload, but the files stay on this PC.</p>
+      <p>This page can't change your mod. Edits are downloaded as a ZIP for you to copy in.</p>
+    </div>
+    <p id="where" aria-hidden="true"></p>
+  </section>
+
+  <aside>
+    <div role="tablist" aria-label="Details">
+      <button role="tab" id="tab-selection" aria-controls="selection" aria-selected="true">Selection</button>
+      <button role="tab" id="tab-provinces" aria-controls="provinces" aria-selected="false" tabindex="-1">Provinces</button>
+      <button role="tab" id="tab-check" aria-controls="check" aria-selected="false" tabindex="-1">Check map</button>
+    </div>
+    <div role="tabpanel" id="selection" aria-labelledby="tab-selection"><p class="quiet">Click the map to see what's there.</p></div>
+    <div role="tabpanel" id="provinces" aria-labelledby="tab-provinces" hidden>
+      <input id="search" type="search" placeholder="Find a province or settlement" aria-label="Find a province or settlement">
+      <p id="count" class="quiet"></p>
+      <ul id="list"></ul>
+    </div>
+    <div role="tabpanel" id="check" aria-labelledby="tab-check" hidden>
+      <button id="run-check" disabled>Check map</button>
+      <div id="findings"></div>
+    </div>
+  </aside>
+</main>
+
+<footer><span id="message" role="status">Starting…</span><span id="version"></span></footer>
+
+<dialog id="review-box" aria-labelledby="review-title">
+  <h2 id="review-title">Changed files</h2>
+  <p id="review-summary"></p>
+  <ul id="review-list"></ul>
+  <p>The ZIP holds the changed files, the originals they replace, and a note on
+     where they go. Your mod isn't touched until you copy them in.</p>
+  <div class="buttons"><button id="review-close">Close</button><button id="download" class="main">Download ZIP</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

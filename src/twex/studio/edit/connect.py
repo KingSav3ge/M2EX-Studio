@@ -71,7 +71,7 @@ def label(mask: np.ndarray, corners: bool = False) -> Tuple[np.ndarray, int]:
     # root is the earliest run of its area)
     run_label = run_label.astype(np.int32) + 1
     flat = out.ravel()
-    lengths = end - start
+    lengths = (end - start).astype(np.intp)                 # counts must fit the machine: a browser is 32-bit
     cells = np.repeat(row * w + start, lengths) + (
         np.arange(int(lengths.sum())) - np.repeat(np.cumsum(lengths) - lengths, lengths))
     flat[cells] = np.repeat(run_label, lengths)
