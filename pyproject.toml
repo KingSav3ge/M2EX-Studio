@@ -11,6 +11,9 @@ requires-python = ">=3.10"
 dependencies = []
 license = {text = "CC-BY-NC-SA-4.0 plus a source-availability requirement; see LICENSE.md"}
 
+[project.urls]
+Repository = "https://github.com/KingSav3ge/TWEX-EMBT"
+
 [project.optional-dependencies]
 map = ["numpy>=1.24", "Pillow>=9.5"]
 gui = ["PySide6>=6.5", "numpy>=1.24", "Pillow>=9.5"]

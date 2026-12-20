@@ -155,7 +155,7 @@ and `twex undo` take them back too. Closing TWEX with unsaved map edits asks fir
 TWEX is a new tool, and it would not exist without these works, which it was built from:
 
 - **M2EX Studio** by **KingSav3ge / Ian Cameron of T!DEMarch Studios**, the basis of TWEX's
-  modding side and its map editor: <https://github.com/KingSav3ge/M2EX-Studio>
+  modding side and its map editor: <https://github.com/KingSav3ge/TWEX-EMBT/tree/8282263> (its last version, in this repository's history)
 - **M2TW Build Tool** by **Warrior_Queen**, the basis of its engine builds and load tests:
   <https://github.com/unlimited-fun-ship-it/m2tw-build-tool>
 

@@ -16,7 +16,7 @@ CREDITS = [
     {
         "work": "M2EX Studio",
         "by": "KingSav3ge / Ian Cameron of T!DEMarch Studios",
-        "url": "https://github.com/KingSav3ge/M2EX-Studio",
+        "url": "https://github.com/KingSav3ge/TWEX-EMBT/tree/8282263",
     },
     {
         "work": "M2TW Build Tool",
