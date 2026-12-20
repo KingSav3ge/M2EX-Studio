@@ -50,6 +50,10 @@ FILE_LINE = [
 
 # what the common messages mean: (pattern, explanation)
 HINTS: List[Tuple[re.Pattern, str]] = [(re.compile(p, re.I), h) for p, h in [
+    (r"Unrecognised font type: (\S+)",
+     "A font list (descr_font_db.txt or descr_font_db_ex.txt) names a font type this engine doesn't know, so it "
+     "stops at start-up. Triage names the file and line; put back that file's earlier copy (twex history) or "
+     "use a type the base game's own list has."),
     (r"already have a port position in this region",
      "Two port pixels in one region of map_regions.tga. twex check and M2EX Studio's Check map list them (\"double port\")."),
     (r"Wrong faction type: '(\w+)'",
@@ -466,3 +470,45 @@ def report(log: Optional[Path] = None, reports_dir: Optional[Path] = None, worst
             c = read_crash(got[-1])
             out["crash"] = {"file": str(got[-1]), "summary": crash_summary(c)}
     return out
+
+
+# twex: where the mod names an unknown engine name ------------------------------------
+#: messages that name something the engine doesn't know, and the text files that may define it
+UNKNOWN_NAMES: List[Tuple[re.Pattern, str]] = [
+    (re.compile(r"Unrecognised font type: (\S+)", re.I), "font type"),
+]
+_TEXT_EXT = (".txt", ".xml")
+_MAX_BYTES = 8 * 1024 * 1024
+
+
+def unknown_names(problems: List[dict]) -> List[Tuple[str, str]]:
+    """(what, name) for each problem in a report that names an unknown engine name."""
+    out = []
+    for p in problems:
+        for rx, what in UNKNOWN_NAMES:
+            m = rx.search(p.get("message", ""))
+            if m and (what, m.group(1)) not in out:
+                out.append((what, m.group(1)))
+    return out
+
+
+def find_name(data_dirs: List[Path], name: str, limit: int = 20) -> List[Tuple[Path, int, str]]:
+    """Each line of the data folders' text files that has the name as a whole word: (file, line, text)."""
+    word = re.compile(rb"(?<![\w.])" + re.escape(name.encode("utf-8", "replace")) + rb"(?![\w.])")
+    found: List[Tuple[Path, int, str]] = []
+    for d in data_dirs:
+        if not Path(d).is_dir():
+            continue
+        for f in sorted(Path(d).rglob("*")):
+            if f.suffix.lower() not in _TEXT_EXT or not f.is_file() or f.stat().st_size > _MAX_BYTES:
+                continue
+            data = f.read_bytes()
+            if not word.search(data):
+                continue
+            for n, line in enumerate(data.splitlines(), 1):
+                if word.search(line):
+                    found.append((f, n, line.decode("utf-8", "replace").strip()[:200]))
+                    if len(found) >= limit:
+                        return found
+    return found
+

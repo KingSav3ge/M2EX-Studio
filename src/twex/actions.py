@@ -140,6 +140,15 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
     log_path = Path(log) if log else setup.log
     log_rep = gamelog.report(log_path, setup.reports() if setup.game else None, limit=30) if log_path else None
     todo = []
+    named = _where_unknown_names(m, log_rep)
+    for u in named:
+        if u["in_mod"]:
+            where = ", ".join(f"{h['file']}:{h['line']}" for h in u["in_mod"][:3])
+            base = {True: " The base game's files have it too, so check which engine build this mod needs.",
+                    False: " The base game's files don't have it.",
+                    None: ""}[u["in_base"]]
+            todo.append(f"The game stopped on an unknown {u['what']} '{u['name']}', named at {where}.{base} "
+                        "Put back that file's earlier copy (twex history, then twex undo) or change the name.")
     c = rep["counts"]
     if c["fatal"]:
         todo.append(f"Fix the {c['fatal']} fatal finding(s) first: the game won't load the campaign with them.")
@@ -161,7 +170,22 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
         todo.append("Nothing found that would stop the mod. Run it, then triage again to read the game's log.")
     return {"mod": str(m.root), "game": g.id, "launch": " ".join(setup.command()) if setup.exe else
             " ".join(g.mod_command(m.root.name)), "setup_problems": setup.problems, "check": rep,
-            "log": log_rep, "diagnosis": diag, "do_first": todo}
+            "log": log_rep, "unknown_names": named, "diagnosis": diag, "do_first": todo}
+
+
+def _where_unknown_names(m: Mod, log_rep: Optional[dict]) -> List[dict]:
+    """For each engine name the log says it doesn't know (such as a font type), the mod's
+    lines that name it, and whether the base game's files name it too."""
+    if not log_rep or not log_rep.get("problems"):
+        return []
+    base = [m.data_dirs[-1]] if m.base_data and len(m.data_dirs) > 1 else []
+    mod_dirs = [d for d in m.data_dirs if d not in base]
+    out = []
+    for what, name in gamelog.unknown_names(log_rep["problems"]):
+        hits = [{"file": m.rel(f), "line": n, "text": t} for f, n, t in gamelog.find_name(mod_dirs, name)]
+        out.append({"what": what, "name": name, "in_mod": hits,
+                    "in_base": bool(gamelog.find_name(base, name, limit=1)) if base else None})
+    return out
 
 
 def play(mod, base_data=None, game=None, start: bool = False) -> dict:
