@@ -427,7 +427,8 @@ $("review").onclick = () => job("Working out what changed…", async () => {
   const got = await ask("changes");
   $("review-summary").textContent = got.summary;
   $("review-list").replaceChildren(...got.changes.map((c) => el("li", {}, c.file,
-    el("small", { className: "quiet" }, el("br"), c.action === "delete" ? `You delete this one: ${c.why}` : `${c.why}, ${size(c.bytes)}`))));
+    el("small", { className: "quiet" }, el("br"), c.action === "delete" ? `You delete this one: ${c.why}` : `${c.why}, ${size(c.bytes)}`),
+    c.lines ? el("pre", { className: "lines" }, c.lines) : "")));
   $("download").disabled = !got.changes.length;
   $("review-box").showModal();
 });

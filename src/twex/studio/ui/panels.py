@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QComboBox, QFormLayout, QHeaderView, QHBoxLayout,
                                QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
                                QTextEdit)
 
-from ..edit import paint
+from ..edit import linediff, paint
 from ..edit.mapdoc import MapDoc, StudioError
 from .painting import swatch
 
@@ -482,11 +482,25 @@ class SaveReview(QWidget):
         tree = QTreeWidget()
         tree.setHeaderLabels(["File", "Change", "Why"])
         tree.setRootIsDecorated(False)
+        self.lines = {}
         for c in plan.changes:
             size = f"{c.size / 1024:,.0f} KB" if c.data is not None else ""
             QTreeWidgetItem(tree, [c.rel, f"{c.action} {size}".strip(), c.why])
+            self.lines[c.rel] = "\n".join(linediff.text(linediff.of_change(plan.root, c), "")) \
+                or "No line changes to show."
         for i in range(3):
             tree.resizeColumnToContents(i)
         lay.addWidget(tree, 1)
+        # the exact lines the selected file gains and loses
+        self.diff = QTextEdit()
+        self.diff.setReadOnly(True)
+        self.diff.setLineWrapMode(QTextEdit.NoWrap)
+        self.diff.setFontFamily("monospace")
+        lay.addWidget(self.diff, 1)
+        tree.currentItemChanged.connect(
+            lambda item, _old: self.diff.setPlainText(self.lines.get(item.text(0), "") if item else ""))
+        self.tree = tree
+        if tree.topLevelItemCount():
+            tree.setCurrentItem(tree.topLevelItem(0))
         lay.addWidget(QLabel("Every file replaced is copied into the mod's .twex/history "
                              "folder first; the History tab can put it back."))

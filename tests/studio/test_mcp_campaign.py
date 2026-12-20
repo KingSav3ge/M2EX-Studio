@@ -166,6 +166,9 @@ class CampaignTools(unittest.TestCase):
         self.assertIn("No watchtower", self.refused("studio_delete_object", kind="watchtower", tile=land))
         plan = self.call("studio_plan_save")
         self.assertEqual([c["file"] for c in plan["changes"]], [STRAT_REL])
+        lines = plan["changes"][0]["lines"]                    # the exact lines the save would change
+        self.assertEqual(lines["kind"], "text")
+        self.assertTrue(lines["hunks"] and lines["added"] + lines["removed"] > 0)
 
     def test_save_writes_only_the_campaign(self):
         self.call("studio_edit_faction", name="slave", fields={"denari": 123})

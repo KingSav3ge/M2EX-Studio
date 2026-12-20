@@ -19,7 +19,7 @@ import numpy as np
 
 from .. import __version__
 from ..check import fixes, rules
-from ..edit import inspection, paint, save
+from ..edit import inspection, linediff, paint, save
 from ..edit.mapdoc import MapDoc, StudioError
 
 MAX_TILES = 4_000_000
@@ -254,7 +254,8 @@ class Session:
     def plan_save(self, label: str = "save") -> dict:
         p = save.plan(self.need(), label)
         return {"summary": p.summary(), "changes": [{"file": c.rel, "action": c.action, "why": c.why,
-                                                     "bytes": c.size} for c in p.changes], "notes": p.notes}
+                                                     "bytes": c.size, "lines": linediff.of_change(p.root, c)}
+                                                    for c in p.changes], "notes": p.notes}
 
     def save(self, label: str) -> dict:
         d = self.need()

@@ -61,6 +61,7 @@ dialog { width: min(620px, 92vw); background: var(--panel); color: var(--text); 
 dialog::backdrop { background: #000a; }
 dialog h2 { font-size: 17px; }
 #review-list { max-height: 40vh; overflow: auto; }
+#review-list pre.lines { margin: 4px 0 0; font-size: 12px; max-height: 12em; overflow: auto; white-space: pre; }
 #review-list li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .buttons { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 900px) {

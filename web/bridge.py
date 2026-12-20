@@ -24,7 +24,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 
-from twex.studio.edit import save
+from twex.studio.edit import linediff, save
 from twex.studio.edit.mapdoc import StudioError
 from twex.studio.mcp.session import Session
 from twex.studio.ui.render import VIEW_LABELS, VIEWS, Renderer
@@ -201,7 +201,8 @@ class Web:
     def changes(self) -> dict:
         p = self._plan()
         return {"summary": p.summary(),
-                "changes": [{"file": self.original_name(c.rel), "action": c.action, "why": c.why, "bytes": c.size}
+                "changes": [{"file": self.original_name(c.rel), "action": c.action, "why": c.why, "bytes": c.size,
+                             "lines": "\n".join(linediff.text(linediff.of_change(p.root, c), ""))}
                             for c in p.changes]}
 
     def download(self) -> bytes:

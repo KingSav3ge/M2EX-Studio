@@ -92,6 +92,13 @@ def plan_files(root: Path, files: Dict[str, Optional[bytes]], label: str = "save
     return p
 
 
+def change_lines(root: Path, c: "FileChange") -> dict:
+    """The exact lines one planned change adds and removes (linediff.changes),
+    against the file as it is on disk now. Folders give {}."""
+    from .studio.edit import linediff             # standard library only
+    return linediff.of_change(root, c)
+
+
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 

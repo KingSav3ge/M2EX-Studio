@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import textwrap
 
+from .studio.edit import linediff
+
 def _text_diff(d: dict) -> str:
     lines = [f"{d['runs']} campaigns of {d['turns']} turns each way; {d['factions_moved']} of "
              f"{d['factions_compared']} factions moved", "",
@@ -121,8 +123,9 @@ def _text_plan(d: dict) -> str:
         lines += [f"  {code}: {what}" for code, what in d["fixes"].items()] + [""]
     if p:
         lines.append(f"{p['folder']}: {p['summary']}")
-        lines += [f"  {c['action']:<7} {c['file']}  ({c['bytes']:,} bytes){'  - ' + c['why'] if c['why'] else ''}"
-                  for c in p["changes"]]
+        for c in p["changes"]:
+            lines.append(f"  {c['action']:<7} {c['file']}  ({c['bytes']:,} bytes){'  - ' + c['why'] if c['why'] else ''}")
+            lines += linediff.text(c.get("lines") or {})
         lines += ["  note: " + n for n in p["notes"]]
     if d.get("saved"):
         lines += ["", f"Saved as history entry {d['history_entry']}. To take it back: {d['undo']}"]

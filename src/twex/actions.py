@@ -42,8 +42,11 @@ def game_of(mod: Mod, game: Optional[str] = None, campaign: Optional[str] = None
 
 # -- saving -------------------------------------------------------------------
 def plan_dict(p: save.SavePlan) -> dict:
+    """A plan as data. Each change carries ``lines``: the exact lines it adds and
+    removes, by line number (twex.studio.edit.linediff), or a note for a binary file."""
     return {"summary": p.summary(), "label": p.label, "folder": str(p.root), "notes": list(p.notes),
-            "changes": [{"file": c.rel, "action": c.action, "bytes": c.size, "why": c.why} for c in p.changes]}
+            "changes": [{"file": c.rel, "action": c.action, "bytes": c.size, "why": c.why,
+                         "lines": save.change_lines(p.root, c)} for c in p.changes]}
 
 
 def commit(p: save.SavePlan, do_save: bool, extra: Optional[dict] = None) -> dict:

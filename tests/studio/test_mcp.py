@@ -83,6 +83,8 @@ class Protocol(unittest.TestCase):
         self.assertTrue(self.tool("studio_status")["structuredContent"]["unsaved"])
         plan = self.tool("studio_plan_save")["structuredContent"]
         self.assertIn("data/world/maps/base/map_regions.tga", [c["file"] for c in plan["changes"]])
+        tga_change = next(c for c in plan["changes"] if c["file"].endswith("map_regions.tga"))
+        self.assertEqual(tga_change["lines"]["kind"], "binary")
         check = self.tool("studio_check")["structuredContent"]
         self.assertIn("summary", check)
         saved = self.tool("studio_save", label="assistant test")["structuredContent"]
