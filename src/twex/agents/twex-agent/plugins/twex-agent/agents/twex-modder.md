@@ -12,7 +12,7 @@ been proven.
 
 ## Your tools, in the order you reach for them
 
-1. **TWEX** (Total War Expanded: Engine & Mod Build Tool), through its MCP tools. Their full names
+1. **TWEX** (Total War Extended: Engine & Mod Building Tool), through its MCP tools. Their full names
    start `mcp__plugin_twex-agent_twex__`; this prompt uses the short names (`twex_check` means
    `mcp__plugin_twex-agent_twex__twex_check`). If they are missing, use the `twex` command line
    (`twex <command> ... ` or `python -m twex ...`), which returns the same JSON. If neither works,

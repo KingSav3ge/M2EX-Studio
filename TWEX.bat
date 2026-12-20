@@ -1,5 +1,5 @@
 @echo off
-rem TWEX - Total War Expanded: Engine and Mod Build Tool
+rem TWEX - Total War Extended: Engine and Mod Building Tool
 rem Double-click to open the window. Drop a mod folder on this file to open TWEX on that mod.
 rem The first run sets up TWEX's own Python environment in .venv in this folder (needs the internet once).
 rem   TWEX.bat --repair        set up again from nothing

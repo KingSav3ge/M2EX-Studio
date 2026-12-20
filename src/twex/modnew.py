@@ -60,7 +60,7 @@ def _readme(name: str, game: GameProfile, notes: List[str]) -> bytes:
              f"Put this folder at:  {where}", f"Start it with:       {name}.bat   ({' '.join(game.mod_command(name, cfg=True))})", "",
              "A mod holds only the files it changes; the game supplies the rest.",
              "Add a file under data\\ at the same path as the game's own to replace it.", "",
-             "Useful commands (Total War Expanded: Engine & Mod Build Tool):",
+             "Useful commands (Total War Extended: Engine & Mod Building Tool):",
              "  twex check .          what would stop the mod loading, or load wrong",
              "  twex campaign .       the campaign's starting position",
              "  twex strat edit .     change the campaign, with a backup and undo",

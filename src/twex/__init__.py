@@ -1,4 +1,4 @@
-"""Total War Expanded: Engine & Mod Build Tool (twex).
+"""Total War Extended: Engine & Mod Building Tool (twex).
 
 A new, single tool for Medieval II: Total War on M2EX and Rome: Total War on REX: a headless core
 library, a CLI, an MCP server and a window. It was built from the contributing works in CREDITS
@@ -7,7 +7,7 @@ and ALSO_BUILDS_ON, reworked and extended into one design.
 
 __version__ = "1.1.0"
 
-PROJECT = "Total War Expanded: Engine & Mod Build Tool"
+PROJECT = "Total War Extended: Engine & Mod Building Tool"
 
 SUMMARY = ("TWEX is a new tool of its own for modding Medieval II on M2EX and Rome on REX. It was built from the contributing works credited here: their code, formats and methods, reworked and extended into one design.")
 

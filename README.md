@@ -1,11 +1,78 @@
-# Total War Expanded: Engine & Mod Build Tool
+# Total War Extended: Engine & Mod Building Tool
 
-**TWEX** is a new tool for modding **Medieval II: Total War on M2EX** and **Rome: Total War on
-REX**, and for the teams building those engines. It is one program with one core: a library, a
-command line, an MCP server for AI assistants such as Claude Code and Codex, and a window for
-people, all doing the same work the same way. It reads a mod the way the engine reads it, checks
-it, changes it with a preview, a backup and an undo, simulates its campaign, builds and tests it,
-and helps someone start a mod from nothing.
+**TWEX:EMBT** (TWEX for short) is an interactive Total War tool for working on the **M2EX** and
+**REX** engine upgrades for *Medieval II: Total War* and *Rome: Total War*. It also builds mods from
+the ground up, and triages and fixes existing mods and their maps.
+
+It is one program with one core, used four ways: a Python library, the `twex` command line, an MCP
+server for AI assistants such as Claude Code and Codex, and a window for people. All four do the same
+work the same way. TWEX reads a mod the way the engine reads it, checks it, and changes it with a
+preview, a backup and an undo. It can also simulate the campaign, build and test the engine and the
+mod, and start a new mod from nothing.
+
+### The agent team
+
+The **TWEX Agent** is a Claude Code plugin that ships inside TWEX. Its 32 agents are organised like a
+crew. The Foreman takes the job and hands each part to the supervisor for that area, and each
+supervisor runs its helpers. Every agent works through TWEX's tools, so its changes get the same
+preview, backup and undo. Hand edits are backed up too, and `twex undo` takes them back.
+
+| Under the Foreman (twex-modder) | Helpers |
+|---|---|
+| **Campaign** supervisor | map and regions, campaign start (descr_strat), REX senates, campaign simulator |
+| **Armies** supervisor | roster porting, battle models, textures, animations, unit features, unit balance, battles |
+| **AI** lead | campaign AI, battle AI and formations |
+| **Presentation** supervisor | unit cards and interface art, sprite sheets and layouts, sound, English text, translations |
+| **Engine** supervisor | engine builds and installs, engine settings, Squirrel scripts, porting between M2EX and REX |
+| **Quality** supervisor | full checks, crash debugging, releases and hotfixes |
+
+The full tree, with what each helper does, is in [The TWEX Agent team](#the-twex-agent-team).
+
+### What TWEX does
+
+- **Check, triage and fix:** every check the engine would trip on, the game's log and crash
+  reports read and explained, the likeliest causes with a test for each, and automatic fixes.
+- **Campaigns and maps:** the campaign start edited line by line, and M2EX Studio's map editor in
+  full: painting, provinces, settlements, new maps, generators and real-world data. A campaign
+  simulator runs the campaign forward from the mod's own files.
+- **Units, models and art:** units, battle models (`battle_models.modeldb`), battle and campaign
+  animations, `.texture` files, unit cards, interface pictures, sprite sheets and menu layouts.
+- **AI:** campaign and battle AI read, checked, tested offline, and set from presets or per-faction
+  profiles.
+- **Engine additions and settings:** the M2EX and REX switch files, new unit lines, REX senates,
+  event counters, all 596 `.cfg` options, and the 238 files the engine reads.
+- **Scripting:** Squirrel and Lua against the engine's current API, text script converted to them,
+  and KingSav3ge's 67 M2EX Script Templates.
+- **The engine itself:** check a source checkout, add conditions, commands, bindings and events on a
+  branch, plan or run a build (locally or on a Windows machine over SSH), install it with undo, and
+  run the engine's own tools.
+- **Sound, text and data:** sound events and packs, languages and translation sheets, historic and
+  custom battles, saved-game headers, `.pack`/`.pak` archives and `.strings.bin` files, read and
+  written.
+- **New mods and releases:** a new M2EX or REX mod, mods that build on other mods, a load test,
+  release manifests, diffs, hotfixes and packages.
+
+Each of these, with its commands and how far it has been tested, is in
+[Everything TWEX can do](#everything-twex-can-do).
+
+### What still needs outside tools
+
+- **Windows and the game:** running the game, building the engine (Visual Studio) and the engine's
+  own tools. TWEX plans each step and runs it on your PC when you say so.
+- **Battle maps and settlements** (`.world`, `.worldterrain` and the like): the engine's battlefield
+  editor or IWTE.
+- **Art and sound from nothing:** textures, models, sounds and new animation need GIMP or Photoshop,
+  Blender (through TWEX's Blender bridge), 3ds Max or Milkshape, and Audacity. TWEX converts, packs
+  and checks the results.
+- **Movies and font sheets:** RAD Video Tools and the existing font tools. TWEX checks the references
+  to them.
+- **Whole saved games, the events pack's records, multiplayer and the Rome HUD mock-up:** the game
+  itself, or Warrior_Queen's UI editor for the HUD.
+- **Build machine set-up, engine branch merges and batch test packs:** the M2TW Build Tool and the
+  REX/M2EX testing hub.
+
+Why each one is outside TWEX, and what to use meanwhile, is in
+[Everything TWEX can't do (yet)](#everything-twex-cant-do-yet).
 
 TWEX was built from the contributing works [credited below](#credits): M2EX Studio, Warrior_Queen's
 tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and what the M2EX and

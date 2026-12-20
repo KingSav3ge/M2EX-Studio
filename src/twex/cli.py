@@ -62,7 +62,7 @@ from .readable import (_text_about, _text_batch, _text_campaign, _text_check, _t
 
 # -- the parser -------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="twex", description="Total War Expanded: Engine & Mod Build Tool")
+    p = argparse.ArgumentParser(prog="twex", description="Total War Extended: Engine & Mod Building Tool")
     p.add_argument("--text", action="store_true", help="readable text instead of JSON")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("about", help="version and credits")

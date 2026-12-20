@@ -1,4 +1,4 @@
-"""Opens TWEX (Total War Expanded: Engine & Mod Build Tool) without a command prompt.
+"""Opens TWEX (Total War Extended: Engine & Mod Building Tool) without a command prompt.
 
 TWEX.bat runs this with whatever Python 3.10+ it finds. It uses only Python's
 own library, because TWEX isn't installed yet when it first runs.
