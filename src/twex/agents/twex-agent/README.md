@@ -112,7 +112,8 @@ plugins/twex-agent/               the plugin
                                   TWEX coverage)
   commands/                       /twex-agent:setup, check, triage, new-mod, script
   hooks/                          edit guard: backs up mod files before hand edits, and asks
-                                  before hand edits of descr_strat.txt and battle_models.modeldb
+                                  before hand edits of descr_strat.txt, battle_models.modeldb
+                                  and the font lists; `twex undo agent-...` takes them back
   tools/selftest.py               checks TWEX, the MCP server and the guard on your machine
 managed-agent/                    the same agent for the Claude Platform (Console), see its README
 TWEX-FEEDBACK.md                  TWEX gaps and bugs found while building and testing this

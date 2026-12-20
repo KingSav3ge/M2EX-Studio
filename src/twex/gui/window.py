@@ -1734,7 +1734,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             return None
         entry = self.history.item(r, 0).text()
         folder = self.hist_folder.text() or self.mod.text().strip()
-        if ask and QMessageBox.question(self, "Undo", f"Put back the files as they were before save {entry}?") \
+        what = (f"the TWEX Agent's hand edits ({entry})" if entry.startswith("agent-") else f"save {entry}")
+        if ask and QMessageBox.question(self, "Undo", f"Put back the files as they were before {what}?") \
                 != QMessageBox.Yes:
             return None
         despite = self.despite.isChecked()

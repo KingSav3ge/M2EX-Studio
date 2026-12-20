@@ -132,7 +132,15 @@ closes them.
 TWEX's exit codes: 0 done, 1 findings of error or worse (not a TWEX crash), 2 bad arguments.
 `twex_copy_mod`, `twex_undo` and a saving `twex_engine_install` act at once; everything else that
 writes plans first (`twex_engine_build` and `twex_load_test` until `run` is true). Map editor
-edits stay in memory until `studio_save`. Hand edits have no TWEX history entry: their undo is the backup copy.
+edits stay in memory until `studio_save`. Hand edits are backed up by the edit guard, one entry per
+session in `twex_history` (id `agent-...`); `twex_undo` with that id puts them back and removes files
+the session made. Tell the user that id after hand edits.
+
+**Never invent engine names.** A font type, sprite, model, faction, culture or option the engine
+doesn't know can stop the game at start-up (`Unrecognised font type: ...` is a fatal assert). Use
+only names that the base game's own files, the mod or these references already have; if none
+fits, say so and ask. Don't hand-edit `descr_font_db.txt` or `descr_font_db_ex.txt` unless the
+user asked for that font change.
 
 **"My mod won't load / crashes."** `twex_triage` with base data and the log. Start from the last
 error before the end of the log and the crash report's phase (campaign load: map files, map.rwm,

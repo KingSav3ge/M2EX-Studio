@@ -23,6 +23,17 @@ Undoing a save is planned and applied the same way - the backed-up files
 become the new contents - so an undo is itself in the history and can be
 undone. Files changed by something else since the save are reported first.
 
+The TWEX Agent's hand edits (Claude's Edit and Write tools, not a TWEX save)
+are backed up by its edit guard instead, one folder per session:
+
+    <mod>/.twex-agent-backups/20261220_ab12cd34/
+        edits.json         each file the session edited or created
+        <path>             the files as they were before its first edit
+
+history() lists each session as an entry whose id starts "agent-", and
+undo puts its files back the same way. Older backups without edits.json
+are listed from the copies they hold.
+
 This is the only way anything in this project writes into a mod.
 """
 from __future__ import annotations
@@ -37,6 +48,9 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 HISTORY_DIR = ".twex/history"
+AGENT_DIR = ".twex-agent-backups"
+AGENT_PREFIX = "agent-"
+AGENT_MANIFEST = "edits.json"
 TMP_SUFFIX = ".twex-tmp"
 RWM_NAME = "map.rwm"
 
@@ -197,8 +211,8 @@ def _entry_number(folder: Path) -> int:
         return 0
 
 
-def history(root: Path) -> List[dict]:
-    """Saves made in this mod, newest first."""
+def _saves(root: Path) -> List[dict]:
+    """TWEX's own saves in this mod, newest first."""
     hist = Path(root) / HISTORY_DIR
     if not hist.is_dir():
         return []
@@ -213,6 +227,48 @@ def history(root: Path) -> List[dict]:
     return out
 
 
+def _agent_entry(folder: Path) -> Optional[dict]:
+    """One TWEX Agent session's hand edits, as a history entry (None if it holds nothing)."""
+    files: Dict[str, dict] = {}
+    meta: dict = {}
+    manifest = folder / AGENT_MANIFEST
+    if manifest.is_file():
+        try:
+            meta = json.loads(manifest.read_text(encoding="utf-8"))
+        except ValueError:
+            meta = {}
+        for f in meta.get("files", []):
+            rel = str(f.get("rel", "")).replace("\\", "/")
+            if rel:
+                files[rel] = {"rel": rel, "action": "hand edit", "existed": bool(f.get("existed", True))}
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path != manifest and not path.name.endswith(".tmp"):
+            rel = path.relative_to(folder).as_posix()
+            files.setdefault(rel, {"rel": rel, "action": "hand edit", "existed": True})
+            files[rel]["existed"] = True        # a copy means it was there before
+    if not files:
+        return None
+    when = meta.get("time") or time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(folder.stat().st_mtime))
+    session = meta.get("session") or folder.name.split("_", 1)[-1]
+    return {"id": AGENT_PREFIX + folder.name, "number": None, "kind": "agent",
+            "label": f"hand edits by the TWEX Agent (session {session})", "time": when,
+            "files": list(files.values())}
+
+
+def _agent_sessions(root: Path) -> List[dict]:
+    base = Path(root) / AGENT_DIR
+    if not base.is_dir():
+        return []
+    return [e for e in (_agent_entry(f) for f in sorted(base.iterdir()) if f.is_dir()) if e]
+
+
+def history(root: Path) -> List[dict]:
+    """Saves made in this mod and the TWEX Agent's sessions of hand edits, newest first."""
+    out = _saves(root) + _agent_sessions(root)
+    out.sort(key=lambda e: e.get("time", ""), reverse=True)       # stable: saves keep their order
+    return out
+
+
 def _entry(root: Path, entry_id: str) -> dict:
     for e in history(root):
         if e["id"] == entry_id:
@@ -220,11 +276,24 @@ def _entry(root: Path, entry_id: str) -> dict:
     raise SaveError(f"There is no save {entry_id} in this mod's history.")
 
 
+def _agent_conflicts(root: Path, e: dict) -> List[str]:
+    """Files of an agent session that a TWEX save wrote after the session began:
+    putting back the session's copy would take that save away too."""
+    rels = {f["rel"] for f in e["files"]}
+    later = set()
+    for s in _saves(root):
+        if s.get("time", "") >= e["time"]:
+            later.update(f["rel"] for f in s.get("files", []) if f["rel"] in rels)
+    return sorted(later)
+
+
 def undo_conflicts(root: Path, entry_id: str) -> List[str]:
     """Files the save wrote that have changed since (something else edited
     them, or a later save did). Undoing anyway puts back the older copy."""
     root = Path(root)
     e = _entry(root, entry_id)
+    if e.get("kind") == "agent":
+        return _agent_conflicts(root, e)
     out = []
     for f in e["files"]:
         target = root / f["rel"]
@@ -240,9 +309,30 @@ def undo_conflicts(root: Path, entry_id: str) -> List[str]:
     return out
 
 
+def _agent_undo_plan(root: Path, e: dict) -> SavePlan:
+    folder = root / AGENT_DIR / e["id"][len(AGENT_PREFIX):]
+    p = SavePlan(root, f"undo {e['label']}")
+    for f in e["files"]:
+        target = _inside(root, f["rel"])
+        if f["existed"]:
+            copy = folder / f["rel"]
+            if not copy.is_file():
+                continue                        # the guard couldn't copy it: nothing to put back
+            data = copy.read_bytes()
+            if target.is_file() and target.read_bytes() == data:
+                continue                        # not changed after all
+            p.changes.append(FileChange(f["rel"], "write" if target.is_file() else "create", data,
+                                        "put back as it was before the agent's hand edits"))
+        elif target.is_file():
+            p.changes.append(FileChange(f["rel"], "delete", None, "the agent made it in that session"))
+    return p
+
+
 def undo_plan(root: Path, entry_id: str) -> SavePlan:
     root = Path(root)
     e = _entry(root, entry_id)
+    if e.get("kind") == "agent":
+        return _agent_undo_plan(root, e)
     folder = root / HISTORY_DIR / entry_id / "before"
     p = SavePlan(root, f"undo {e['label']} (save {e['number']})")
     folders = []
@@ -286,4 +376,7 @@ def undo_plan(root: Path, entry_id: str) -> SavePlan:
 
 
 def undo_save(root: Path, entry_id: str) -> dict:
-    return apply(undo_plan(root, entry_id))
+    p = undo_plan(root, entry_id)
+    if p.empty():
+        raise SaveError(f"Nothing to undo: the files of {entry_id} are already as they were before it.")
+    return apply(p)

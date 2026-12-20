@@ -71,6 +71,10 @@ def undo(folder, entry: str, despite_conflicts: bool = False) -> dict:
     folder = Path(folder)
     conflicts = save.undo_conflicts(folder, entry)
     if conflicts and not despite_conflicts:
+        if entry.startswith(save.AGENT_PREFIX):
+            raise save.SaveError("A TWEX save wrote these after the agent's hand edits, so not undone: "
+                                 + ", ".join(conflicts) + ". Undo the later save first, or pass despite_conflicts "
+                                 "to put back the copies from before the hand edits (today's files are backed up first).")
         raise save.SaveError("Changed since that save, so not undone: " + ", ".join(conflicts)
                              + ". Pass despite_conflicts to undo anyway (today's files are backed up first).")
     done = save.undo_save(folder, entry)
@@ -88,7 +92,7 @@ def copy_mod(mod, dest) -> dict:
     if dest.is_relative_to(src):
         raise ValueError("the copy can't go inside the mod it copies")
     shutil.copytree(src, dest, dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns(".twex", ".m2ex-studio", ".git", "*.twex-tmp"))
+                    ignore=shutil.ignore_patterns(".twex", ".twex-agent-backups", ".m2ex-studio", ".git", "*.twex-tmp"))
     n = sum(1 for p in dest.rglob("*") if p.is_file())
     return {"copy": str(dest), "from": str(src), "files": n}
 

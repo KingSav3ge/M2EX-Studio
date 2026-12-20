@@ -362,6 +362,10 @@ been run in a real Claude Code session.
   file that would be created or changed, and why.
 - A save copies every file it replaces into `.twex/history` inside the folder first, and
   `twex undo` puts them back. Undo refuses if a file was changed since, unless told otherwise.
+- The TWEX Agent's hand edits (Claude editing a file directly, not through a TWEX save) are
+  backed up into `.twex-agent-backups` before the first edit of each session. `twex history`
+  and the History page list each session as `agent-<date>_<session>`, and `twex undo` puts its
+  files back and removes the ones it created.
 - Nothing is written outside the folder named, and the base data folder is never written to.
 - `archive extract` never replaces a file that is already there.
 - A campaign edit whose result would not read cleanly is refused whole.
