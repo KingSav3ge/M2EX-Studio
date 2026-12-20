@@ -3,6 +3,26 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-20 — Claude — fixes from the first outside test; TWEX:EMBT; the browser edition
+
+Asked by Ian, after Fumantze's test of 1.1.0 with the agent: the repository became TWEX (it was M2EX
+Studio; now KingSav3ge/TWEX-EMBT), and the tool is "Total War Extended: Engine & Mod Building Tool".
+
+- The test's crash (`Unrecognised font type: map_names_fallback`) came from an agent hand edit, and
+  `twex undo` couldn't take it back. Now `save.history` lists each agent session's
+  `.twex-agent-backups` as `agent-<date>_<session>` and undo restores it (`tests/test_agent_undo.py`);
+  the guard asks before font-list edits; triage names the file and line behind an unknown font type
+  (`tests/test_unknown_names.py`); the window's dry-run note names its Save button.
+- Still open from that test: an error about the `descr` unit files the tester thinks is wrong; we need
+  the exact message.
+- `web/`: M2EX Studio's browser edition (its claude/web-edition branch, 6768d56) moved onto
+  `twex.studio`. `engine.zip` holds `twex/__init__.py` and `twex/studio` without its window and plugins.
+  It runs from the zip alone under ordinary Python with Qt blocked (`tests/studio/test_web.py`), and
+  in headless Chromium (Playwright, Pyodide 314.0.8 from jsDelivr) on a small test mod: it opened, showed
+  every view, Check map found a planted black height, the fix applied and the ZIP downloaded, with no
+  page errors. Not yet tried on a full mod, in other browsers, or with the browser's own folder picker. Its two engine fixes for a 32-bit, threadless Python
+  (`studio/edit/connect.py`, `studio/formats/tga.py`) came with it.
+
 ## 2026-12-20 — Claude — 1.1.0 (animation part): models, campaign map, skeletons.dat, Blender
 
 Asked by Ian: "Build them into TWEX" (the four animation gaps 1.0.0 listed). Another thread owns the rest of

@@ -5,11 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "twex-studio"
 version = "1.1.0"
-description = "Total War Expanded: Engine & Mod Build Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
+description = "Total War Extended: Engine & Mod Building Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 license = {text = "CC-BY-NC-SA-4.0 plus a source-availability requirement; see LICENSE.md"}
+
+[project.urls]
+Repository = "https://github.com/KingSav3ge/TWEX-EMBT"
 
 [project.optional-dependencies]
 map = ["numpy>=1.24", "Pillow>=9.5"]

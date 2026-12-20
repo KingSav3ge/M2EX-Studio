@@ -1,4 +1,4 @@
-TWEX - Total War Expanded: Engine & Mod Build Tool
+TWEX - Total War Extended: Engine & Mod Building Tool
 ==================================================
 
 1. Install Python 3.10 or newer from https://www.python.org/downloads/windows/

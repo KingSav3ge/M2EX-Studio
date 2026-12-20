@@ -1,6 +1,6 @@
-# Total War Expanded: Engine & Mod Build Tool — License
+# Total War Extended: Engine & Mod Building Tool — License
 
-Copyright (c) 2026 the Total War Expanded: Engine & Mod Build Tool contributors.
+Copyright (c) 2026 the Total War Extended: Engine & Mod Building Tool contributors.
 Portions copyright (c) 2026 unlimited-fun-ship-it (Warrior_Queen): M2TW Build Tool and related tools.
 Portions copyright (c) 2026 KingSav3ge / Ian Cameron of T!DEMarch Studios: M2EX Studio and M2EX Script Templates.
 

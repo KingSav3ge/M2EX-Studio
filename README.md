@@ -1,11 +1,78 @@
-# Total War Expanded: Engine & Mod Build Tool
+# Total War Extended: Engine & Mod Building Tool
 
-**TWEX** is a new tool for modding **Medieval II: Total War on M2EX** and **Rome: Total War on
-REX**, and for the teams building those engines. It is one program with one core: a library, a
-command line, an MCP server for AI assistants such as Claude Code and Codex, and a window for
-people, all doing the same work the same way. It reads a mod the way the engine reads it, checks
-it, changes it with a preview, a backup and an undo, simulates its campaign, builds and tests it,
-and helps someone start a mod from nothing.
+**TWEX:EMBT** (TWEX for short) is an interactive Total War tool for working on the **M2EX** and
+**REX** engine upgrades for *Medieval II: Total War* and *Rome: Total War*. It also builds mods from
+the ground up, and triages and fixes existing mods and their maps.
+
+It is one program with one core, used four ways: a Python library, the `twex` command line, an MCP
+server for AI assistants such as Claude Code and Codex, and a window for people. All four do the same
+work the same way. TWEX reads a mod the way the engine reads it, checks it, and changes it with a
+preview, a backup and an undo. It can also simulate the campaign, build and test the engine and the
+mod, and start a new mod from nothing.
+
+### The agent team
+
+The **TWEX Agent** is a Claude Code plugin that ships inside TWEX. Its 32 agents are organised like a
+crew. The Foreman takes the job and hands each part to the supervisor for that area, and each
+supervisor runs its helpers. Every agent works through TWEX's tools, so its changes get the same
+preview, backup and undo. Hand edits are backed up too, and `twex undo` takes them back.
+
+| Under the Foreman (twex-modder) | Helpers |
+|---|---|
+| **Campaign** supervisor | map and regions, campaign start (descr_strat), REX senates, campaign simulator |
+| **Armies** supervisor | roster porting, battle models, textures, animations, unit features, unit balance, battles |
+| **AI** lead | campaign AI, battle AI and formations |
+| **Presentation** supervisor | unit cards and interface art, sprite sheets and layouts, sound, English text, translations |
+| **Engine** supervisor | engine builds and installs, engine settings, Squirrel scripts, porting between M2EX and REX |
+| **Quality** supervisor | full checks, crash debugging, releases and hotfixes |
+
+The full tree, with what each helper does, is in [The TWEX Agent team](#the-twex-agent-team).
+
+### What TWEX does
+
+- **Check, triage and fix:** every check the engine would trip on, the game's log and crash
+  reports read and explained, the likeliest causes with a test for each, and automatic fixes.
+- **Campaigns and maps:** the campaign start edited line by line, and M2EX Studio's map editor in
+  full: painting, provinces, settlements, new maps, generators and real-world data. A campaign
+  simulator runs the campaign forward from the mod's own files.
+- **Units, models and art:** units, battle models (`battle_models.modeldb`), battle and campaign
+  animations, `.texture` files, unit cards, interface pictures, sprite sheets and menu layouts.
+- **AI:** campaign and battle AI read, checked, tested offline, and set from presets or per-faction
+  profiles.
+- **Engine additions and settings:** the M2EX and REX switch files, new unit lines, REX senates,
+  event counters, all 596 `.cfg` options, and the 238 files the engine reads.
+- **Scripting:** Squirrel and Lua against the engine's current API, text script converted to them,
+  and KingSav3ge's 67 M2EX Script Templates.
+- **The engine itself:** check a source checkout, add conditions, commands, bindings and events on a
+  branch, plan or run a build (locally or on a Windows machine over SSH), install it with undo, and
+  run the engine's own tools.
+- **Sound, text and data:** sound events and packs, languages and translation sheets, historic and
+  custom battles, saved-game headers, `.pack`/`.pak` archives and `.strings.bin` files, read and
+  written.
+- **New mods and releases:** a new M2EX or REX mod, mods that build on other mods, a load test,
+  release manifests, diffs, hotfixes and packages.
+
+Each of these, with its commands and how far it has been tested, is in
+[Everything TWEX can do](#everything-twex-can-do).
+
+### What still needs outside tools
+
+- **Windows and the game:** running the game, building the engine (Visual Studio) and the engine's
+  own tools. TWEX plans each step and runs it on your PC when you say so.
+- **Battle maps and settlements** (`.world`, `.worldterrain` and the like): the engine's battlefield
+  editor or IWTE.
+- **Art and sound from nothing:** textures, models, sounds and new animation need GIMP or Photoshop,
+  Blender (through TWEX's Blender bridge), 3ds Max or Milkshape, and Audacity. TWEX converts, packs
+  and checks the results.
+- **Movies and font sheets:** RAD Video Tools and the existing font tools. TWEX checks the references
+  to them.
+- **Whole saved games, the events pack's records, multiplayer and the Rome HUD mock-up:** the game
+  itself, or Warrior_Queen's UI editor for the HUD.
+- **Build machine set-up, engine branch merges and batch test packs:** the M2TW Build Tool and the
+  REX/M2EX testing hub.
+
+Why each one is outside TWEX, and what to use meanwhile, is in
+[Everything TWEX can't do (yet)](#everything-twex-cant-do-yet).
 
 TWEX was built from the contributing works [credited below](#credits): M2EX Studio, Warrior_Queen's
 tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and what the M2EX and
@@ -83,12 +150,20 @@ Map page works as M2EX Studio does: edits stay in its memory until its **Review 
 which shows every file first; its saves go into the same `.twex/history`, so TWEX's History page
 and `twex undo` take them back too. Closing TWEX with unsaved map edits asks first.
 
+### The map editor in a browser
+
+Double-click **TWEX Map (browser).bat** to look at a mod's map, run Check map and download its
+fixes in a web browser, served from your PC only. It runs the same map editor, without Qt, and
+can't write to your mod: changes come out as a ZIP with the originals beside them. It doesn't
+paint or edit the campaign yet. The first visit downloads Python for the browser, so it needs
+the internet once. See [the browser edition](web/README.md).
+
 ## Credits
 
 TWEX is a new tool, and it would not exist without these works, which it was built from:
 
 - **M2EX Studio** by **KingSav3ge / Ian Cameron of T!DEMarch Studios**, the basis of TWEX's
-  modding side and its map editor: <https://github.com/KingSav3ge/M2EX-Studio>
+  modding side and its map editor: <https://github.com/KingSav3ge/TWEX-EMBT/tree/8282263> (its last version, in this repository's history)
 - **M2TW Build Tool** by **Warrior_Queen**, the basis of its engine builds and load tests:
   <https://github.com/unlimited-fun-ship-it/m2tw-build-tool>
 
@@ -137,6 +212,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | MCP server: 176 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
 | **Start the game** with a mod: the engine's exe, with the mod's `.cfg` or `-mod:` | `play` | Tested on made-up game folders; not run against a real game |
 | **The map editor** (M2EX Studio's, ported whole): paint every layer, provinces, settlements and ports, signed heights, new maps, generators and real-world data, the campaign's factions, characters and objects, units, buildings, traits, ancillaries, factions, HUD and interface pictures, Check map with fixes, Run with the log, History, the DLVA Forge plugin | `map ...`; the window's Map page; the `studio_*` MCP tools | M2EX Studio's own 308 tests pass inside TWEX; the editor was used for real on DLVA in M2EX Studio |
+| **The map editor in a browser**: a mod's map and every view, tiles and provinces inspected, Check map and its fixes, undo, and a ZIP of the changed files with the originals; never writes to the mod | `web/build.py --serve`, `TWEX Map (browser).bat` | The bridge and build are tested under ordinary Python; M2EX Studio's version was run in Chromium on DLVA; the TWEX version in headless Chromium on a small test mod (open, views, Check map, a fix, the ZIP), not yet on a full mod or other browsers |
 | **Load test**: start the game unattended and judge from its log whether it reached the menu, the campaign map or a battle | `test-load` | Tested with a stand-in game; not yet run against the real game |
 | **Run an engine build**, with build.py or the Build Tool's MSBuild steps | `engine build --run` | The plans are tested; building needs Windows with Visual Studio and has not been run by this project |
 | **Write archives**: `.pack` v3 (the game's own layout, **LZO1X compressed** as the game's own packs) and v4 (zstd when Python has it), Rome's `.pak` | `archive build` | Each format reads back through two readers in the tests, and the LZO blocks through the reference minilzo library too; no built archive has been loaded by the game yet |
@@ -411,6 +487,7 @@ python -m pyflakes src/twex tests            # the vendor folder is not ours to 
 | `src/twex/paths.py` | TWEX's settings folder (`%APPDATA%\TWEX`, or `TWEX_CONFIG`): the map editor's settings, your plugins, load-test results, build logs |
 | `src/twex/readable.py` | Readable text for every result: what `--text` prints and the window shows |
 | `TWEX.bat`, `launcher/` | The double-click launcher for Windows and its set-up |
+| `web/`, `TWEX Map (browser).bat` | The map editor's browser edition: the page, the bridge to `twex.studio`, and its build |
 | `packaging/` | The PyInstaller spec and build script for `TWEX.exe` |
 | `src/twex/vendor` | Warrior_Queen's files carried unchanged, with their licences |
 | `tests` | Tests, on small mods written to a temporary folder |

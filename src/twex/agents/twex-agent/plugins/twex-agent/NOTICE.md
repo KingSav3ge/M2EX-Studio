@@ -1,12 +1,12 @@
 # Credits and sources
 
 **The TWEX Agent** (twex-agent) is a Claude Code plugin by
-KingSav3ge / Ian Cameron of T!DEMarch Studios. It drives **TWEX** (Total War Expanded: Engine &
-Mod Build Tool), Ian's open-source toolkit, and its knowledge comes from these works:
+KingSav3ge / Ian Cameron of T!DEMarch Studios. It drives **TWEX** (Total War Extended: Engine &
+Mod Building Tool), Ian's open-source toolkit, and its knowledge comes from these works:
 
 | Work | Author | Licence | How it is used here |
 |---|---|---|---|
-| TWEX (Total War Expanded: Engine & Mod Build Tool) | KingSav3ge / Ian Cameron of T!DEMarch Studios and contributors | CC BY-NC-SA 4.0 plus source availability | The agent's tools (MCP server and CLI); its nine specialist agent files are the starting point of this plugin's nine specialists |
+| TWEX (Total War Extended: Engine & Mod Building Tool) | KingSav3ge / Ian Cameron of T!DEMarch Studios and contributors | CC BY-NC-SA 4.0 plus source availability | The agent's tools (MCP server and CLI); its nine specialist agent files are the starting point of this plugin's nine specialists |
 | M2EX Studio | KingSav3ge / Ian Cameron of T!DEMarch Studios | Under TWEX's terms at its author's direction | Map, campaign and unit knowledge; the `studio_*` tools, part of TWEX since 0.5 (and of Ian's M2EX Studio plugin) |
 | M2EX Script Templates and Squirrel scripting guide | T!DEMarch Studios / Ian Cameron | MIT | Scripting knowledge and conventions, summarised |
 | M2TW Build Tool | Warrior_Queen (unlimited-fun-ship-it) | CC BY-NC-SA 4.0 plus source availability | Engine build knowledge, summarised |

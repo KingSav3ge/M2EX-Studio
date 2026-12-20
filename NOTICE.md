@@ -1,6 +1,6 @@
 # Credits and sources
 
-**Total War Expanded: Engine & Mod Build Tool** (TWEX) is a new tool of its own. It was built from
+**Total War Extended: Engine & Mod Building Tool** (TWEX) is a new tool of its own. It was built from
 the works below: some of their code is carried in (each file is listed further down), and their
 formats, methods and knowledge were reworked into TWEX's own design and extended. Every one of
 them is credited here, as their licences ask and as their authors deserve.

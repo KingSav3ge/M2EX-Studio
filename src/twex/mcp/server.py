@@ -60,7 +60,7 @@ def _sim_args(a: dict) -> dict:
 
 
 TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
-    "twex_about": ("Version and credits of the Total War Expanded: Engine & Mod Build Tool.",
+    "twex_about": ("Version and credits of the Total War Extended: Engine & Mod Building Tool.",
                    _schema({}, ()), lambda a: about()),
     "twex_detect_game": ("Whether a mod is for M2EX (Medieval II) or REX (Rome), and why. Reads only.",
                          _schema({k: _MOD[k] for k in ("mod", "base_data", "campaign")}),

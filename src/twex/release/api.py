@@ -168,7 +168,7 @@ def release_hotfix(old, new, out, only: str = "", exclude: str = "", name: str =
               ("This hotfix needs a NEW CAMPAIGN: " + "; ".join(f"{r['file']}: {r['why']}" for r in rows
                                                                if r["verdict"] == "new_campaign")[:1500])
               if needs else "Saved games carry on: every change is one a saved game picks up.",
-              "", "Made with TWEX (Total War Expanded: Engine & Mod Build Tool)."]
+              "", "Made with TWEX (Total War Extended: Engine & Mod Building Tool)."]
     files[f"{newroot.name}/README-{re.sub(r'[^A-Za-z0-9_.-]+', '_', title)}.txt"] = ("\r\n".join(readme) + "\r\n").encode("utf-8")
     if removed:
         files[f"{newroot.name}/DELETE.txt"] = ("\r\n".join(removed) + "\r\n").encode("utf-8")

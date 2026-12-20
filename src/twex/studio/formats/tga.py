@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 import struct
+import sys
 from typing import Optional, Tuple, Union
 
 import numpy as np
@@ -214,7 +215,7 @@ def encode_many(jobs) -> list:
     """encode() for several (rgb, layout) pairs, two at a time: most of the
     work is numpy, which lets another thread run alongside."""
     jobs = list(jobs)
-    if len(jobs) < 2:
+    if len(jobs) < 2 or sys.platform == "emscripten":      # no threads in a browser
         return [encode(r, l) for r, l in jobs]
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as pool:
