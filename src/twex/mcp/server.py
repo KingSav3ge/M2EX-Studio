@@ -370,9 +370,14 @@ TOOLS.update({
                          "a mod keeps. Writes only with save.",
                          _schema({"file": _S, "out": _S, "save": _SAVE}, ("file",)),
                          lambda a: actions.strings_bin(a["file"], a.get("out"), bool(a.get("save", False)))),
-    "twex_ui_sprites": ("Rome's sprite sheets (.sd.xml): each page (a .tga) and the sprites cut from it, and any "
-                        "sprite off its page. Reads only.", _schema({"file": _S}, ("file",)),
+    "twex_ui_sprites": ("Rome's sprite sheets (.sd.xml, or a binary .sd/.rsd): each page (a .tga) and the sprites "
+                        "cut from it, and any sprite off its page. Reads only.", _schema({"file": _S}, ("file",)),
                         lambda a: actions.ui_sprites(a["file"])),
+    "twex_ui_sd_to_xml": ("A binary sprite sheet (Medieval II's .sd v6, Rome's .rsd v2-v5) as the version-7 .sd.xml "
+                          "the EX engines read. Returns the plan; writes only with save.",
+                          _schema({"file": _S, "out": _S, "root": _S, "save": _SAVE}, ("file",)),
+                          lambda a: actions.ui_sd_to_xml(a["file"], a.get("out"), a.get("root"),
+                                                         bool(a.get("save", False)))),
     "twex_ui_edit_sprites": ("Move or resize sprites on a .sd.xml: edits [{name, x, y, w, h}]; only those numbers "
                              "change. Returns the plan; writes only with save.",
                              _schema({"file": _S, "edits": {"type": "array", "items": {"type": "object"}}, "root": _S,

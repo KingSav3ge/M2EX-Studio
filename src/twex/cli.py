@@ -222,8 +222,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     ui = sub.add_parser("ui", help="Rome's interface files: sprite sheets (.sd.xml) and menu layouts (.lnt)"
                         ).add_subparsers(dest="ui_cmd", required=True)
-    q = ui.add_parser("sprites", help="the pages and sprites of a .sd.xml, and any off their page")
+    q = ui.add_parser("sprites", help="the pages and sprites of a .sd.xml (or a binary .sd/.rsd), and any off their page")
     q.add_argument("file")
+    q = ui.add_parser("sd-to-xml", help="a binary .sd (Medieval II) or .rsd (Rome) as a version-7 .sd.xml "
+                      "(dry run until --save)")
+    q.add_argument("file")
+    q.add_argument("--out", help="the .sd.xml to write (default: beside the file)")
+    q.add_argument("--root", help="plan the save from this folder (default: the mod the file is in)")
+    save_arg(q)
     q = ui.add_parser("set-sprites", help="move or resize sprites (dry run until --save)")
     q.add_argument("file")
     q.add_argument("edits", help='JSON (or @file): [{"name": "radar", "x": 10, "y": 20, "w": 100, "h": 50}]')
@@ -860,6 +866,8 @@ def _run(a):
         if c == "sprites":
             out = actions.ui_sprites(a.file)
             return out, None, 1 if out["problems"] else 0
+        if c == "sd-to-xml":
+            return actions.ui_sd_to_xml(a.file, a.out, a.root, a.save), _text_plan, 0
         if c == "layout":
             out = actions.ui_layout(a.file)
             return out, None, 1 if out["problems"] else 0

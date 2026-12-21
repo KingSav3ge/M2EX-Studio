@@ -280,6 +280,8 @@ class Crash:
     frames: List[Tuple[str, str]]              # (function, source(line))
     doing: str
     scripting: List[str]
+    symbols: str = ""                          # the report's Symbols line: "XDB loaded (git: ...)" or "XDB not loaded"
+    symbols_mismatch: bool = False             # the report says the exe and its .xdb are from different builds
 
 
 def read_crash(path: Path) -> Crash:
@@ -316,7 +318,9 @@ def read_crash(path: Path) -> Crash:
             if not ln.strip():
                 break
             scripting.append(ln.strip())
-    return Crash(Path(path), when, mod, exc, frames, doing, scripting)
+    symbols = next((ln.split(":", 1)[1].strip() for ln in lines if ln.startswith("Symbols:")), "")
+    mismatch = any("XDB/BUILD MISMATCH" in ln for ln in lines)
+    return Crash(Path(path), when, mod, exc, frames, doing, scripting, symbols, mismatch)
 
 
 def crash_summary(c: Crash) -> List[str]:
@@ -329,6 +333,13 @@ def crash_summary(c: Crash) -> List[str]:
     for s in c.scripting:
         if s.startswith("Phase:"):
             out.append(f"Game phase: {s.split(':', 1)[1].strip()}")
+    if c.symbols_mismatch:
+        out.append("The function names below are wrong: the game's .exe and its .xdb symbol file are from different "
+                   "builds. Put the .exe and .xdb from the same build side by side, and crash again for a stack "
+                   "that can be read.")
+    elif c.symbols.lower().startswith("xdb not loaded") and not any("::" in fn for fn, _ in c.frames):
+        out.append("The stack has no function names: no .xdb symbol file was found beside the game's .exe (REX.xdb "
+                   "beside REX.exe, M2EX.xdb beside M2EX.exe). Copy the one from the same build there.")
     out.append("Call stack (newest first):")
     out += [f"  {fn.split('+')[0]}  {src}" for fn, src in c.frames[:8]]
     return out

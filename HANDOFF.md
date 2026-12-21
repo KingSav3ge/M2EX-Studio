@@ -60,6 +60,27 @@ automatically from the map editor.
 - `port_building_drop` removes the building; a province that should have a port needs one painted.
   `names_add` writes the key with spaces as the display name.
 
+## 2026-12-21 — Claude — rules from the engine team's data tools
+
+Asked by John ("Build these", about the tools folder of his M2EX/REX dev clone; the survey is a Claude Doc
+linked from the project thread). Facts only, nothing copied. `twex/check/enginetools.py`:
+
+- `files.bare_lf` (error) on descr_/export_descr_ files with a bare LF line end, fix `files.to_crlf`.
+- rule group `lighting`: `lighting.linear_bytes` (a keyframe_colour_linear value over 50, i.e. bytes in the linear
+  key), `lighting.old_light_keys` and `lighting.old_envs` (notes: light blocks on keyframe_colour, envs with
+  exposure other than 1).
+- `texture.grass_coloured` (note; needs Pillow): a coloured grass atlas outside the flower row.
+- `refs.geography_texture_missing` (REX): descr_geography_ex.txt textures missing as .tga and .tga.dds.
+- `text.bin_count`: a positional .strings.bin with a different count from the game's own. Positional tables
+  corrected: shortcut is positional in M2EX, diplomacy and expanded in REX.
+- `ui sd-to-xml` / `twex_ui_sd_to_xml` and `ui sprites` on a binary .sd (v6) / .rsd (v2-v5): `formats/spritebin.py`
+  (written by the TWEX finishing thread, tested here).
+- The crash summary says when the report's .xdb didn't load or doesn't match the exe.
+
+Checked against the Pontus builds' own data (envs, torch and burning-building effects, alpine grass): no
+findings. Not run on a real mod or in game. Item 7 of the survey (translations) needed nothing: twex.lang already
+reads the engine's layers.
+
 ## 2026-12-21 — Claude — EOP (M2TWEOP) mods: report, converter, units in check
 
 Asked by John ("Make EOP our bitch", then "Do it all"). `twex/ex/eop.py`: `ex eop` (detection, plugin

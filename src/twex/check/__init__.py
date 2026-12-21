@@ -1592,6 +1592,9 @@ def _engine_files(c: Context) -> None:
     files_check.run(c)
 
 
+from . import enginetools  # noqa: E402,F401  (registers its rules)
+
+
 def groups() -> List[str]:
     return sorted({prefix for prefix, _g, _f in RULES})
 

@@ -1106,7 +1106,27 @@ def strings_build(txt, out=None, style: str = "auto", game: str = "m2ex", do_sav
 # -- Rome's interface files ------------------------------------------------------------
 def ui_sprites(path) -> dict:
     from .formats import uifiles
+    if Path(path).suffix.lower() in (".sd", ".rsd"):
+        from .formats import spritebin
+        return spritebin.summary(spritebin.read_file(path), path)
     return uifiles.read_sprites(path)
+
+
+def ui_sd_to_xml(path, out=None, root=None, do_save: bool = False) -> dict:
+    """A binary sprite sheet (Medieval II's .sd, Rome's .rsd) as the version-7 .sd.xml the EX engines read."""
+    from .formats import spritebin, uifiles
+    path = Path(path).resolve()
+    sheet = spritebin.read_file(path)
+    dest = Path(out).resolve() if out else path.with_name(path.stem + ".sd.xml")
+    root = Path(root).resolve() if root else uifiles.find_mod_root(dest)
+    if not dest.is_relative_to(root):
+        root = dest.parent
+    rel = dest.relative_to(root).as_posix()
+    p = save.plan_files(root, {rel: spritebin.to_xml(sheet).encode("utf-8")}, f"sprites from {path.name}",
+                        {rel: f"{len(sheet.sprites)} sprites on {len(sheet.pages)} page(s) from {path.name}"})
+    return commit(p, do_save, {"file": str(path), "out": str(dest), "format": f".{sheet.kind} version {sheet.version}",
+                               "pages": len(sheet.pages), "sprites": len(sheet.sprites),
+                               "problems": spritebin.problems(sheet)})
 
 
 def ui_layout(path) -> dict:

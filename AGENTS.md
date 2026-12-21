@@ -25,7 +25,7 @@ Use the MCP tools (`twex mcp`) or the CLI. Both return JSON and call the same fu
 ## Commands
 
 ```
-twex check MOD --base-data GAME [--only strat factions units models buildings refs map script files ai] [--baseline GOOD_COPY]
+twex check MOD --base-data GAME [--only strat factions units models buildings refs map script files ai lighting texture] [--baseline GOOD_COPY]
 twex triage MOD --base-data GAME [--log system.log.txt] [--baseline GOOD_COPY|none]
 twex mod-diff GOOD_COPY MOD [--base-data GAME]   # what changed: files, units, regions, settlements, factions
 twex mod-diff MOD                             # since its last good start
