@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 177 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 179 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -103,6 +103,8 @@ TWEX 1.1 serves 177 `twex_*` tools and, when numpy and Pillow are installed, the
 | Recruitment pools and capability words | `twex_ex_pools` (`ex pools`) | mod, campaign |
 | Engine's current script API (Squirrel and Lua) | `twex_ex_api_sync` (`ex api-sync`), `twex_ex_api` (`ex api`), `twex_ex_api_events` (`ex api-events`) | engine_source, save; game, query, lua |
 | Check scripts against the current API | `twex_ex_script_check` (`ex script-check`) | mod, game |
+| EOP (M2TWEOP) mod on M2EX/REX: Lua calls missing or ignored, newer events, launcher settings, EOP units | `twex_ex_eop` (`ex eop`) | mod, game |
+| EOP Lua to a draft Squirrel module, per engine | `twex_ex_eop_convert` (`ex eop-convert`) | src (.lua or mod), game, out or mod, save |
 | Battle animations: route, files, packs | `twex_anim_overview` (`anim overview`) | mod, base_data |
 | Skeleton types, one type, who plays a .cas | `twex_anim_types` (`anim types`), `twex_anim_type` (`anim type`), `twex_anim_find` (`anim find`) | query; name; cas |
 | Animation slot words the engine knows | `twex_anim_slots` (`anim slots`), `twex_anim_names` (`anim names`) | game, query, kind: battle engine; engine_source, save |

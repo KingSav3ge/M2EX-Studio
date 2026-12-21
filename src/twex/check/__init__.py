@@ -117,6 +117,12 @@ class Context:
         return self._once("units", lambda: moddata.parse_unit_refs(t)) if t is not None else None
 
     @property
+    def eop_units(self) -> set:
+        """Unit types an EOP mod adds from files at run time (eopData, M2TWEOPDU.addEopEduEntryFromFile)."""
+        from ..ex import eop
+        return self._once("eop_units", lambda: {u["type"] for u in eop.eop_units(self.mod.root)})
+
+    @property
     def buildings(self):
         t = self.text("export_descr_buildings.txt")
         return self._once("buildings", lambda: moddata.parse_buildings(t)) if t is not None else None
@@ -281,8 +287,8 @@ def _strat_units(c: Context) -> None:
     st, p = c.strat, c.strat_path
     if st is None or c.units is None:
         return
-    known = {u.type for u in c.units}
-    low = {u.type.lower(): u.type for u in c.units}
+    known = {u.type for u in c.units} | c.eop_units
+    low = {**{u.lower(): u for u in c.eop_units}, **{u.type.lower(): u.type for u in c.units}}
     for f in st.factions:
         for ch in f.characters:
             for u in ch.units:
@@ -464,8 +470,8 @@ def _buildings(c: Context) -> None:
         if not t.levels:
             c.add("buildings.no_levels", "error", f"building {t.name} has no levels line.", p, t.line)
     if c.units is not None:
-        known = {u.type for u in c.units}
-        low = {u.type.lower(): u.type for u in c.units}
+        known = {u.type for u in c.units} | c.eop_units
+        low = {**{u.lower(): u for u in c.eop_units}, **{u.type.lower(): u.type for u in c.units}}
         reported = set()
         for t in trees:
             for unit, line in t.recruits:
@@ -619,7 +625,8 @@ def _mercenaries(c: Context) -> None:
     p, text = _campaign_text(c, "descr_mercenaries.txt")
     if text is None:
         return
-    units = {u.type.lower(): u.type for u in c.units} if c.units is not None else None
+    units = ({**{u.lower(): u for u in c.eop_units}, **{u.type.lower(): u.type for u in c.units}}
+             if c.units is not None else None)
     regions = {r.name.lower() for r in c.regions} if c.regions is not None else None
     for n, line in clean_lines(text):
         w = line.split()
@@ -694,7 +701,7 @@ def _region_refs(c: Context) -> None:
                     c.add("regions.religion_unknown", "fatal", f"{r.name} names the religion {name}, which "
                           f"descr_religions.txt doesn't define.", p, r.line)
     if rebel_text is not None and c.units is not None:
-        units = {u.type.lower(): u.type for u in c.units}
+        units = {**{u.lower(): u for u in c.eop_units}, **{u.type.lower(): u.type for u in c.units}}
         rp = c.file("descr_rebel_factions.txt")
         for n, line in clean_lines(rebel_text):
             m = re.match(r"unit\s+(.+)$", line)
