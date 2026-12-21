@@ -184,3 +184,33 @@ class SwitchFiles(Base):
                 if f["code"] == "buildings.faction_unknown"]
         self.assertTrue(msgs and "fgroup_nobody" in msgs[0], msgs)
         self.assertNotIn("fgroup_test", msgs[0])
+
+
+class ByBuild(unittest.TestCase):
+    def test_newer_build_has_fewer_limits(self):
+        import datetime
+        old = {f["code"] for f in rexlimits.scan(RR_SCRIPT, {"date": datetime.date(2026, 12, 7)})}
+        mid = {f["code"] for f in rexlimits.scan(RR_SCRIPT, {"date": datetime.date(2026, 12, 11)})}
+        new = {f["code"] for f in rexlimits.scan(RR_SCRIPT, {"date": datetime.date(2026, 12, 12)})}
+        self.assertEqual(old, set(rexlimits.LIMITS))
+        self.assertEqual(mid, {"for_each_unit", "for_each_character_in_settlement", "condition_group"})
+        self.assertEqual(new, {"for_each_character_in_settlement"})
+        msg = next(f["message"] for f in rexlimits.scan(RR_SCRIPT) if f["code"] == "for_each_unit")
+        self.assertIn("Dec 12 2026", msg)
+
+    def test_build_dates(self):
+        self.assertEqual(str(rexlimits.parse_build_date("Dec  4 2026")), "2026-12-04")
+        self.assertEqual(str(rexlimits.parse_build_date("2026-12-11")), "2026-12-11")
+        self.assertIsNone(rexlimits.parse_build_date("soon"))
+
+    def test_installed_build_is_read_from_rex_exe(self):
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as t:
+            game = Path(t)
+            (game / "REX.exe").write_bytes(b"MZ....development x64 abcdef123 built Dec 12 2026 ....")
+            mod = game / "mods" / "m"
+            (mod / "data").mkdir(parents=True)
+            b = rexlimits.installed_build(SimpleNamespace(root=mod, base_data=None))
+            self.assertEqual((b["commit"], str(b["date"])), ("abcdef123", "2026-12-12"))

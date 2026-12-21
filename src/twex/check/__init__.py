@@ -507,6 +507,50 @@ def _buildings(c: Context) -> None:
 
 
 @rule("buildings")
+def _buildings_levels(c: Context) -> None:
+    """The traps the engine's building explorer notes describe: an upgrade with construction 0 never finishes,
+    a level > 0 that no upgrades entry points to can never be built, a level 0 with construction 0 is never
+    offered as new construction, and upgrades only go to a later level of the levels line."""
+    t = c.text("export_descr_buildings.txt")
+    if t is None:
+        return
+    p = c.file("export_descr_buildings.txt")
+    for ch in moddata.parse_edb_levels(t):
+        order = {name: i for i, name in enumerate(ch.levels)}
+        targets = set()
+        for lv in ch.defined.values():
+            i = order.get(lv.name)
+            for target, ln in lv.upgrades:
+                targets.add(target)
+                j = order.get(target)
+                if j is None:
+                    c.add("buildings.upgrade_unknown", "error", f"building {ch.name}: {lv.name} upgrades to "
+                          f"{target}, which isn't in the chain's levels line.", p, ln)
+                elif i is not None and j <= i:
+                    c.add("buildings.upgrade_backwards", "error", f"building {ch.name}: {lv.name} upgrades to "
+                          f"{target}, which comes before it in the levels line; the engine only takes upgrades to "
+                          "a later level and rejects this one.", p, ln)
+        for lv in ch.defined.values():
+            i = order.get(lv.name)
+            if i is None:
+                continue
+            if i > 0 and lv.name not in targets:
+                c.add("buildings.level_unreachable", "warning", f"building {ch.name}: no upgrades entry leads to "
+                      f"{lv.name}, so it can never be built (the engine fills each level's faction list only "
+                      "along upgrade edges).", p, lv.line)
+            if lv.construction == 0:
+                if i > 0:
+                    c.add("buildings.construction_zero", "error", f"building {ch.name}: {lv.name} has construction "
+                          "0; the upgrade is offered but never finishes (0 points never reach 100%), unless a "
+                          "turn-reduction bonus lifts it to 1. Give it construction 1 or more.", p,
+                          lv.construction_line)
+                else:
+                    c.add("buildings.construction_zero_root", "note", f"building {ch.name}: {lv.name} is level 0 "
+                          "with construction 0, so it is never offered as new construction; only descr_strat or a "
+                          "script can place it.", p, lv.construction_line)
+
+
+@rule("buildings")
 def _buildings_rr_grammar(c: Context) -> None:
     """Rome Remastered's EDB grammar: tags, alias, tag, classification, no_building_tagged, is_toggled and
     extra_*_points. Rome Remastered reads all of it. The Pontus REX build reads tags, alias, classification,
@@ -574,6 +618,43 @@ def _buildings_rr_grammar(c: Context) -> None:
             if key and key.lower() not in keys:
                 c.add("buildings.alias_string_missing", "warning",
                       f"alias {a}: display_string {key} isn't in text/expanded_bi.txt; the panel shows the key.", p, ln)
+
+
+@rule("files")
+def _pip_backgrounds(c: Context) -> None:
+    """descr_pip_backgrounds_ex.txt (the EX engines' pip plates; newer engine source than the Pontus builds)."""
+    t = c.text("descr_pip_backgrounds_ex.txt")
+    if t is None:
+        return
+    from ..formats import pipbg
+    p = c.file("descr_pip_backgrounds_ex.txt")
+    rep = pipbg.check(t, c.game.id)
+    for f in rep["findings"]:
+        c.add(f["code"], f["severity"], f["message"], p, f["line"])
+    if rep["pips"]:
+        images = set()
+        for d in c.mod.data_dirs:
+            if (d / "ui").is_dir():
+                images |= {q.name.lower() for q in (d / "ui").rglob("*") if q.suffix.lower() in (".tga", ".dds")}
+        if images:
+            for name, ln in rep["pips"].items():
+                if name not in images:
+                    c.add("pipbg.pip_unknown", "note", f"No pip image named {name} is under data/ui (it may be in "
+                          "the game's packs); the line matches nothing.", p, ln)
+
+
+@rule("files")
+def _battle_map_saves(c: Context) -> None:
+    """map.wfc battle maps saved by x64 builds before the road-count fix load flat (twex.formats.wfc)."""
+    folder = c.mod.data / "world" / "maps" / "battle"
+    if not folder.is_dir():
+        return
+    from ..formats import wfc
+    for q in sorted(folder.rglob("*")):
+        if q.name.lower() != "map.wfc" or not q.is_file():
+            continue
+        for f in wfc.check(q.read_bytes()):
+            c.add(f["code"], f["severity"], f"{q.parent.name}: {f['message']}", q)
 
 
 # Rome Remastered's switch files (Feral's data_controlled_features.md and descr_campaigns.md)
@@ -802,7 +883,8 @@ def _script(c: Context) -> None:
         if c.game.id == "rex" and not c.rr:
             # Rome Remastered syntax REX's reader doesn't have yet (RR's own data reads it as RR does)
             from ..script import rexlimits
-            for f in rexlimits.scan(read_text(p)):
+            build = c._once("rex_build", lambda: rexlimits.installed_build(c.mod))
+            for f in rexlimits.scan(read_text(p), build):
                 c.add("script.rex_" + f["code"], f["severity"], f["message"], p, f["line"])
     root = c.mod.root
     manifest = next((q for q in (root / "script").glob("manifest.nut")), None) if (root / "script").is_dir() else None

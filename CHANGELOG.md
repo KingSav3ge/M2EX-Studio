@@ -15,6 +15,11 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
   data_controlled_*.json files and descr_campaigns.txt are checked, and faction groups count as faction names.
 - Also checked: RR's toggles/ folder, the six feral_descr_* files and descr_sm_resources.txt's JSON form, whose
   resources now count in the descr_strat check.
+- REX's script limits go by the installed build: a REX.exe from Dec 12 2026 on isn't flagged for what it fixed.
+- EDB traps: an upgrade with construction 0 never finishes, and a level no upgrade leads to can't be built.
+- descr_pip_backgrounds_ex.txt is checked, and so are battle maps (map.wfc) saved by x64 builds before the
+  road-count fix, which load flat.
+- Voice sets defined with M2EX's game.unitAudio module no longer show as missing.
 - The TWEX Agent (Claude and Codex) has a new reference on Rome Remastered data, REX and M2EX.
 
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes

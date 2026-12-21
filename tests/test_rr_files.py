@@ -210,3 +210,67 @@ class StratResources(Base):
         msgs = [f["message"] for f in actions.check(self.rex, only=["refs"])["findings"]
                 if f["code"] == "strat.resource_unknown"]
         self.assertEqual(msgs, ["Resource silk isn't in descr_sm_resources.txt."])
+
+
+EDB_TRAPS = """building chain_a
+{
+	levels a0 a1 a2 a3
+	{
+		a0 requires factions { all, }
+		{
+			construction 0
+			cost 100
+			upgrades
+			{
+				a1
+				a0
+				zz
+			}
+		}
+		a1
+		{
+			construction 0
+			upgrades
+			{
+			}
+		}
+		a2
+		{
+			construction 2
+		}
+		a3
+		{
+			construction 1
+		}
+	}
+}
+"""
+
+
+class EdbLevels(Base):
+    def test_parse(self):
+        from twex.formats import moddata
+        ch = moddata.parse_edb_levels(EDB_TRAPS)[0]
+        self.assertEqual(ch.levels, ["a0", "a1", "a2", "a3"])
+        self.assertEqual([t for t, _ in ch.defined["a0"].upgrades], ["a1", "a0", "zz"])
+        self.assertEqual(ch.defined["a1"].construction, 0)
+
+    def test_traps(self):
+        p = self.m2 / "data/export_descr_buildings.txt"
+        p.write_bytes(p.read_bytes() + b"\r\n" + EDB_TRAPS.replace("\n", "\r\n").encode())
+        got = {}
+        for f in actions.check(self.m2, only=["buildings"])["findings"]:
+            got.setdefault(f["code"], []).append(f["message"])
+        self.assertEqual(len(got["buildings.level_unreachable"]), 2, got)      # a2, a3
+        self.assertEqual(len(got["buildings.construction_zero"]), 1)           # a1
+        self.assertIn("buildings.construction_zero_root", got)                  # a0
+        self.assertIn("buildings.upgrade_backwards", got)                       # a0 -> a0
+        self.assertIn("buildings.upgrade_unknown", got)                         # zz
+
+
+class VoiceSets(unittest.TestCase):
+    def test_unit_audio_sets_count(self):
+        from twex.sound import descr
+        text = ('local audio = require("game.unitAudio");\naudio.defineSet("archers", ["a.wav"]);\n'
+                'campaignVoice.defineSet("old", ["b.wav"])\n')
+        self.assertEqual(descr.SET_RE.findall(text), ["archers", "old"])

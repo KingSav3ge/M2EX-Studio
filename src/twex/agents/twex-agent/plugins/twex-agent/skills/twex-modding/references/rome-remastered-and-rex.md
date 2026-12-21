@@ -42,6 +42,10 @@ and/or/not/&&/|| as joiners. `twex_check --only script` on REX data flags what i
 - `script.rex_condition_group`: no bracketed groups found; flatten into separate ifs that set a counter.
 - `script.rex_create_unit_local_in_settlement_loop`: REX resolves `local` as a character first, falling back to the
   map-selected one, so the units go to the player's general (a REX bug).
+These are limits of the Dec 4 stable and Pontus Dec 7 builds. The engine source fixes message_prompt,
+destroy_unit and create_unit's local targets from Dec 10 2026, and bracketed conditions and for_each unit from
+Dec 12; `twex_check` reads the REX.exe build date and leaves out what that build has fixed. From Dec 12 every other
+RR token parses, but merchant/trade conditions, DistanceHome and the RR tutorial/agent-hub events do nothing.
 A quick-fix copy comments out the load blockers and flattens the groups; everything marked "does nothing" needs a
 REX change or a Squirrel module.
 

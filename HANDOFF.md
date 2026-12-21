@@ -3,6 +3,17 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — TWEX items from the engine's own docs
+
+From the review of John's dev clone docs (m2tw/docs): `rexlimits` now goes by build (FIXED_IN: Dec 10 2026 for
+message_prompt, destroy_unit, create_unit local; Dec 12 for condition groups and for_each unit), reading REX.exe's
+stamp from the base data folder or the folders above the mod (`installed_build`). EDB traps
+(`moddata.parse_edb_levels`; `buildings.construction_zero`, `level_unreachable`, `construction_zero_root`,
+`upgrade_backwards`, `upgrade_unknown`; no false hits on Feral's five example EDBs). `twex.formats.pipbg`
+(descr_pip_backgrounds_ex.txt) and `twex.formats.wfc` (map.wfc road-count surplus, road-free maps only), written
+from the docs' facts, nothing copied. The sound check counts `game.unitAudio` defineSet sets. tests/test_ex_files.py.
+Not tried on a real map.wfc or in game.
+
 ## 2026-12-21 — Claude — RR's remaining files, REX's script limits, and the agents taught
 
 Asked by John: finish TWEX's additions and make sure it has been taught the RR, REX and M2EX work.

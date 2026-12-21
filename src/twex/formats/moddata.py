@@ -288,6 +288,79 @@ def parse_edb_grammar(text: str) -> EdbGrammar:
     return g
 
 
+@dataclass
+class EdbLevel:
+    name: str
+    line: int
+    construction: Optional[int] = None
+    construction_line: int = 0
+    upgrades: List[Tuple[str, int]] = field(default_factory=list)     # target level, line
+
+
+@dataclass
+class EdbChain:
+    name: str
+    line: int
+    levels: List[str] = field(default_factory=list)                   # the levels line, in order
+    defined: Dict[str, EdbLevel] = field(default_factory=dict)        # the levels that have a { } block
+
+
+def parse_edb_levels(text: str) -> List[EdbChain]:
+    """export_descr_buildings.txt's chains with each level's construction turns and upgrades { } targets,
+    by brace depth: building (1) > levels (2) > a level (3) > upgrades (4)."""
+    chains: List[EdbChain] = []
+    depth = 0
+    chain: Optional[EdbChain] = None
+    level: Optional[EdbLevel] = None
+    pending_level: Optional[EdbLevel] = None
+    in_upgrades = False
+    upgrades_depth = 0
+    pending_upgrades = False
+    for n, s in clean_lines(text):
+        s = re.sub(r"\bfactions\s*\{[^{}]*\}", "factions", s, flags=re.I)      # requires factions { a, b, }
+        for part in re.split(r"([{}])", s):
+            part = part.strip()
+            if not part:
+                continue
+            if part == "{":
+                depth += 1
+                if pending_level is not None and depth == 3:
+                    level, pending_level = pending_level, None
+                    if chain is not None:
+                        chain.defined.setdefault(level.name, level)
+                if pending_upgrades:
+                    in_upgrades, upgrades_depth, pending_upgrades = True, depth, False
+                continue
+            if part == "}":
+                if in_upgrades and depth == upgrades_depth:
+                    in_upgrades = False
+                if depth == 3:
+                    level = None
+                depth -= 1
+                if depth == 0:
+                    chain = None
+                continue
+            w = part.split()
+            low = w[0].lower()
+            if depth == 0:
+                m = re.match(r"building\s+(\w+)", part, re.I)
+                if m:
+                    chain = EdbChain(m.group(1).lower(), n)
+                    chains.append(chain)
+            elif depth == 1 and chain is not None and low == "levels" and not chain.levels:
+                chain.levels = [x.lower() for x in re.split(r"[\s,]+", part[6:].split(";")[0]) if x]
+            elif depth == 2 and chain is not None:
+                pending_level = EdbLevel(low, n)
+            elif depth == 3 and level is not None:
+                if low == "construction" and len(w) > 1 and re.fullmatch(r"-?\d+", w[1]):
+                    level.construction, level.construction_line = int(w[1]), n
+                elif low == "upgrades":
+                    pending_upgrades = True
+            elif in_upgrades and level is not None and depth == upgrades_depth:
+                level.upgrades.append((low, n))
+    return chains
+
+
 def parse_string_keys(text: str) -> Dict[str, int]:
     """The {keys} of a strings file (data/text/...) with the line each is on."""
     out: Dict[str, int] = {}

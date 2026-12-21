@@ -91,3 +91,16 @@ Adapted and summarised, in our own words, from:
 - **AWiTW 0.9.2 fix patches**: lessons only.
 
 Uncertain items: whether `descr_settlement_mechanics.xml` and REX's strings files work as described; the 64 hidden-resource limit on M2EX; which text folder M2EX prefers (from M2EX Studio's notes, not tested here).
+
+## EDB traps, pip plates and battle map saves (from the engine's own docs)
+- `twex_check --only buildings`: `construction_zero` (an upgrade with construction 0 is offered but never
+  finishes), `level_unreachable` (a level above 0 that no `upgrades` entry leads to can never be built),
+  `construction_zero_root` (a level 0 with construction 0 is never offered; only descr_strat or a script places it),
+  `upgrade_backwards` and `upgrade_unknown` (upgrades go only to a later level of the levels line).
+- `descr_pip_backgrounds_ex.txt` (newer engine source): `pip_background_opacity`, `pip_background_colour`,
+  `pip_background <pip file> <opacity> [r g b]`, `pip_background_scope scroll|details|label ...` (label is REX only).
+  Checked as `pipbg.*`.
+- `map.wfc` battle maps saved by an x64 build before the road-count fix (03d9ebc85) load flat with the buildings
+  floating: `wfc.road_counts`. Re-save in a build with the fix, or strip the surplus bytes.
+- Voice sets made with M2EX's `game.unitAudio` defineSet count for unit_campaign_voicelines.txt, as campaignVoice's do.
+
