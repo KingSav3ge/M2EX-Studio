@@ -154,11 +154,42 @@ def compare_baseline(rep: dict, base: dict, folder: str) -> dict:
     return rep
 
 
-def mod_diff(old, new, base_data=None, campaign=None, limit: int = 200) -> dict:
+def _baseline(m: Mod, baseline):
+    """(the baseline folder to use or None, a description when it is the mod's last good start)."""
+    from . import goodcopy
+    if baseline in ("none", "", False):
+        return None, None
+    if baseline:
+        return baseline, None
+    rec = goodcopy.info(m.root)
+    if rec is None:
+        return None, None
+    return str(goodcopy.folder(m.root)), f"the last good start ({rec['time']}, {rec['why']})"
+
+
+def mod_diff(old, new=None, base_data=None, campaign=None, limit: int = 200) -> dict:
     """What changed between two snapshots of a mod (such as the last version that started and
-    today's): files, units, regions, settlements, factions and characters. Reads only."""
-    from . import snapdiff
+    today's): files, units, regions, settlements, factions and characters. Reads only. With old
+    alone, old is the mod and it is compared with its last good start."""
+    from . import goodcopy, snapdiff
+    if new is None:
+        if goodcopy.info(old) is None:
+            raise ValueError(f"{old} has no last good start yet. Name the earlier copy to compare with, or "
+                             "start the game from TWEX and reach the campaign map (or: twex last-good MOD --take).")
+        new, old = old, goodcopy.folder(old)
     return snapdiff.diff(open_mod(old, base_data), open_mod(new, base_data), campaign, limit)
+
+
+def last_good(mod, take: bool = False) -> dict:
+    """The mod's last good start (a snapshot TWEX keeps when the game reaches the campaign map);
+    with take, keep the mod as it is now as one."""
+    from . import goodcopy
+    m = open_mod(mod)
+    if take:
+        rec = goodcopy.take(m.root, "taken by hand")
+        return {**goodcopy.summary(m.root), "taken": True, "note": f"Kept {rec['counts']['files']} file(s) "
+                f"in the list, {rec['counts']['copied']} copied."}
+    return goodcopy.summary(m.root)
 
 
 def fix(mod, codes: List[str], base_data=None, campaign=None, game=None, do_save: bool = False) -> dict:
@@ -186,10 +217,13 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None, baseline=Non
     """Everything known about a mod's state in one report: the checks, the
     game's last log if there is one, and what to do first. With baseline (the
     last version known to start), what to do first counts only the findings
-    the baseline doesn't also have. With since (a start time), only a crash
+    the baseline doesn't also have. Without one, the mod's last good start
+    (goodcopy, kept when TWEX saw the game reach the campaign) is used if it has
+    one; baseline "none" uses nothing. With since (a start time), only a crash
     report written after it counts."""
     m = open_mod(mod, base_data)
     g = game_of(m, game, campaign)
+    baseline, baseline_from = _baseline(m, baseline)
     rep = check(mod, base_data, campaign, game, limit=60, baseline=baseline)
     setup = gamelog.setup(m.root, Path(base_data) if base_data and (Path(base_data) / g.exe).is_file() else None, g.id)
     log_path = Path(log) if log else setup.log
@@ -207,6 +241,9 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None, baseline=Non
                         "Put back that file's earlier copy (twex history, then twex undo) or change the name.")
     c = rep["counts"]
     bl = rep.get("baseline")
+    if bl and baseline_from:
+        bl["from"] = baseline_from
+        todo.append(f"Compared with {baseline_from}. `twex mod-diff {m.root}` lists what changed since.")
     if bl:
         c = bl["new"]
         old = bl["also_in_baseline"]
