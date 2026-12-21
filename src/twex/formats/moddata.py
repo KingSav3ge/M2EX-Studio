@@ -259,6 +259,28 @@ def parse_script_conditions(text: str) -> List[Tuple[str, int]]:
     return out
 
 
+#: words that shape a campaign script rather than act: blocks, their ends, and the condition joiners
+SCRIPT_STRUCTURE = {"script", "end_script", "monitor_event", "end_monitor", "monitor_conditions", "if",
+                    "end_if", "while", "end_while", "else", "and", "or", "not", "for_each", "end_for_each",
+                    "end_for"}
+
+
+def parse_script_commands(text: str) -> List[Tuple[str, int]]:
+    """The commands a campaign script runs: the first word of every statement line that isn't block
+    structure (monitor_event, if, end_if ...) or a condition joiner (and, or)."""
+    out = []
+    for n, s in clean_lines(text):
+        m = re.match(r"([A-Za-z_]\w*)", s)
+        if not m:
+            continue
+        w = m.group(1)
+        low = w.lower()
+        if low in SCRIPT_STRUCTURE or low.startswith("end_"):
+            continue
+        out.append((w, n))
+    return out
+
+
 def parse_ex_settings(text: str) -> Dict[str, Tuple[str, int]]:
     """descr_ex.txt and the other one-setting-per-line _ex files: key -> (value, line)."""
     out: Dict[str, Tuple[str, int]] = {}

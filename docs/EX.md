@@ -12,7 +12,7 @@ findings as the rule group `ex` (`twex check MOD --only ex`).
 ## Where TWEX's knowledge comes from
 
 TWEX ships a catalogue of facts it read from the engine's parsers (the engine source at commit
-51f3291): every switch key, which file and game reads it, the kind of value, the words it
+8a9870b, 21 Dec 2026): every switch key, which file and game reads it, the kind of value, the words it
 accepts, its range and how it treats a bad value; the order the engine reads a unit's lines in;
 the unit attributes it knows. No engine code or comment text is shipped. When your engine is
 newer, read it again:
@@ -151,6 +151,36 @@ known, so recruit and mercenary lines that name them are no longer errors.
 tables and ImGui are removed, and every place that needs a person is marked `// TWEX:`. Convert once
 per engine: M2EX and REX keep separate scripts. It needs a synced `api.d.nut` (`ex api-sync`).
 Nothing here is EOP code (EOP is GPLv3): only its public names and file layout.
+
+## Script names, engine builds and limits
+
+`twex.ex.facts` reads the engine source the way each game is built: `medieval2.vcxproj` (M2EX) and
+`romans.vcxproj` (REX) say which files each game compiles, and `#ifdef RTW` / `#ifndef RTW` blocks in
+the shared files are kept for one game only. From that it lists, per game, every campaign-script
+event (with what it exports), condition and command (parameters, sample, battle or campaign), and
+every data file the game opens. REX's Rome Remastered stub events are marked: REX accepts them but
+never fires them. The text kept is the engine's one-line documentation; no code.
+
+It also compares the builds the team runs with the newest source and keeps what each lacks:
+switches, script names, unit lines and attributes, capabilities, data files, Squirrel API members
+and Squirrel events.
+
+```
+twex ex facts WORD [--game m2ex|rex --kind events|conditions|commands]
+twex script commands [WORD] --game rex          # the same names, as a searchable list
+twex ex builds [COMMIT]                         # the compared builds; one build's missing names
+twex ex build-check MOD [--build COMMIT | --game-folder GAME]
+twex ex limits [WORD] [--game G]
+twex ex facts-scan --engine-source C:\path\to\m2tw --save   # read a newer checkout (git for the builds)
+```
+
+`build-check` without `--build` reads the build stamp of the REX.exe or M2EX.exe in the game folder
+(or the base data's), and `check` does the same in its `build` group whenever an exe sits next to the
+mod. `check` also reports campaign-script commands the game doesn't have (`script.command_unknown`:
+the script stops loading), monitors on REX stub events (`script.event_never_fires`), and descr_strat
+armies over 20 units (`strat.army_over_classic_cap`: only the 40-unit army modes keep them) or 40
+(`strat.army_over_cap`). The limits list holds only limits the source enforces; the record tables
+(units, battle models, mounts, ships, engines) grow past their starting size in every compared build.
 
 ## What this does not prove
 

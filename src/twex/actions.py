@@ -1116,7 +1116,7 @@ from .ai.api import (ai_assign, ai_bai_profile_apply, ai_bai_profile_export, ai_
 
 # -- what the EX engines added (twex/ex) ----------------------------------------------------
 from .ex.api import (ex_api, ex_api_events, ex_api_sync, ex_catalogue, ex_counters, ex_eop,  # noqa: E402,F401
-                     ex_eop_convert, ex_pools,
+                     ex_build_check, ex_builds, ex_eop_convert, ex_facts, ex_facts_scan, ex_limits, ex_pools,
                      ex_script_check, ex_senate, ex_senate_edit, ex_switch_new, ex_switch_set, ex_switches,
                      ex_units, ex_units_edit)
 

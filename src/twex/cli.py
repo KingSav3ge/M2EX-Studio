@@ -94,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
     q = sub.add_parser("check", help="what is wrong with a mod: every finding with file, line and fix")
     mod_args(q)
     q.add_argument("--only", nargs="+", metavar="GROUP",
-                   help="rule groups: strat factions units models buildings refs map script files ai ex anim sound texture lang battles cfg")
+                   help="rule groups: strat factions units models buildings refs map script files ai ex anim sound texture lang battles cfg build")
     q.add_argument("--limit", type=int, default=300)
     q.add_argument("--baseline", metavar="OTHER_MOD",
                    help="a known-good copy (such as the last version that started): findings it has too are "
@@ -278,14 +278,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     script = sub.add_parser("script", help="scripting: events, conditions, the Squirrel API, conversion").add_subparsers(
         dest="script_cmd", required=True)
-    for kind in ("events", "conditions"):
-        q = script.add_parser(kind, help=f"the engine's {kind}, searchable")
+    for kind in ("events", "conditions", "commands"):
+        q = script.add_parser(kind, help=f"the engine's {kind}, searchable" +
+                              (" (campaign-script command words)" if kind == "commands" else ""))
         q.add_argument("query", nargs="?", default="")
         q.add_argument("--game", required=True, choices=["m2ex", "rex"])
         q.add_argument("--category", default="")
         q.add_argument("--limit", type=int, default=30, help="0 for all")
-    q = script.add_parser("compare", help="events or conditions one engine has and the other lacks")
-    q.add_argument("kind", nargs="?", default="events", choices=["events", "conditions"])
+    q = script.add_parser("compare", help="events, conditions or commands one engine has and the other lacks")
+    q.add_argument("kind", nargs="?", default="events", choices=["events", "conditions", "commands"])
     q = script.add_parser("api", help="search the engine's Squirrel API (no query: a summary)")
     q.add_argument("query", nargs="?", default="")
     q.add_argument("--class", dest="owner", default="", help="one class, or Enum.<name>")
@@ -778,6 +779,26 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--out", help="write the .nut here (one script)")
     q.add_argument("--mod", help="plan it into this mod as script/modules/eop_<name>.nut")
     q.add_argument("--engine-source")
+    q = ex.add_parser("facts", help="campaign-script events, conditions and commands per engine, from the engine "
+                                    "source, with the builds that lack each")
+    q.add_argument("query", nargs="?", default="")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="")
+    q.add_argument("--kind", choices=["events", "conditions", "commands"], default="")
+    q.add_argument("--limit", type=int, default=60)
+    q.add_argument("--engine-source")
+    q = ex.add_parser("builds", help="the engine builds TWEX compared, and what one of them lacks")
+    q.add_argument("build", nargs="?", default="")
+    q.add_argument("--limit", type=int, default=40)
+    q = save_arg2(ex.add_parser("facts-scan", help="read the engine facts (and the known builds, with git) from "
+                                                   "an engine checkout"))
+    q.add_argument("--engine-source", required=True)
+    q.add_argument("--no-builds", action="store_true")
+    q = ex_mod(ex.add_parser("build-check", help="what a mod uses that one engine build doesn't know"), True)
+    q.add_argument("--build", default="", help="a build commit; default: the exe in --game-folder or the base data")
+    q.add_argument("--game-folder", default="")
+    q = ex.add_parser("limits", help="the engine's real limits per game (army size, record tables, factions ...)")
+    q.add_argument("query", nargs="?", default="")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="")
     from . import cli_more                    # 1.1.0: sound, texture, lang, battles, saves, release, cfg, ...
     cli_more.add_parsers(sub, mod_args, save_arg2)
     return p
@@ -890,7 +911,7 @@ def _run(a):
         return actions.strat_edit(a.mod, ops, a.base_data, a.campaign, a.game, a.adopt, a.save), _text_plan, 0
     if a.cmd == "script":
         c = a.script_cmd
-        if c in ("events", "conditions"):
+        if c in ("events", "conditions", "commands"):
             return actions.script_vocab(c, a.game, a.query, a.category, a.limit), _text_items, 0
         if c == "compare":
             return actions.script_compare(a.kind), None, 0
@@ -1080,6 +1101,16 @@ def _run_ex(a):
         return actions.ex_eop(a.mod, limit=a.limit, **ms)
     if c == "eop-convert":
         return actions.ex_eop_convert(a.src, a.game, a.out, a.mod, es, a.save)
+    if c == "facts":
+        return actions.ex_facts(a.query, a.game, a.kind, a.limit, es)
+    if c == "builds":
+        return actions.ex_builds(a.build, a.limit)
+    if c == "facts-scan":
+        return actions.ex_facts_scan(a.engine_source, not a.no_builds, a.save)
+    if c == "build-check":
+        return actions.ex_build_check(a.mod, a.base_data, a.game, a.build, a.game_folder, a.campaign)
+    if c == "limits":
+        return actions.ex_limits(a.query, a.game)
     raise ValueError(f"unknown ex command {c}")
 
 

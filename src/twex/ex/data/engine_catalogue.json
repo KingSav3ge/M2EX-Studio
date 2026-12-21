@@ -1,6 +1,6 @@
 {
  "format": "twex.engine-catalogue/1",
- "engine_commit": "51f32919834f5323f91e1d911188d9a16a9dc30b",
+ "engine_commit": "8a9870b1dd194c16c289b7736ae80ca29190df39",
  "switches": {
   "descr_caps_ex.txt": {
    "armour_upgrade_gating": {
@@ -1707,19 +1707,6 @@
      "rex": "0.4"
     }
    },
-   "scroll_hd": {
-    "games": [
-     "m2ex",
-     "rex"
-    ],
-    "sets": "scroll_hd",
-    "type": "bool",
-    "bool_rule": "only_true_enables",
-    "shipped": {
-     "m2ex": "false",
-     "rex": "false"
-    }
-   },
    "scroll_offset_left": {
     "games": [
      "m2ex",
@@ -1755,10 +1742,10 @@
     ],
     "type": "float",
     "min": 1,
-    "max": 1.4,
+    "max": 2,
     "shipped": {
-     "m2ex": "1.2",
-     "rex": "1.2"
+     "m2ex": "1.5",
+     "rex": "1.5"
     }
    },
    "scroll_size_y": {
@@ -1768,10 +1755,10 @@
     ],
     "type": "float",
     "min": 1,
-    "max": 1.4,
+    "max": 2,
     "shipped": {
-     "m2ex": "1.2",
-     "rex": "1.2"
+     "m2ex": "1.35",
+     "rex": "1.35"
     }
    },
    "settlement_building_queue_limit": {

@@ -239,6 +239,27 @@ def _strat_rosters(c: Context) -> None:
 
 
 @rule("strat")
+def _strat_army_size(c: Context) -> None:
+    """descr_strat armies over the army-size cap (ex.limits): extra units are skipped."""
+    from ..ex import limits
+    st = c.strat
+    if st is None:
+        return
+    small, large = limits.army_cap(False), limits.army_cap(True)
+    for f in st.factions:
+        for ch in f.characters:
+            n = len(ch.units)
+            if n > large:
+                c.add("strat.army_over_cap", "error",
+                      f"{f.name}: {ch.name}'s army has {n} units; no army can hold more than {large}, so the "
+                      f"engine skips the last {n - large}.", c.strat_path, ch.line)
+            elif n > small:
+                c.add("strat.army_over_classic_cap", "warning",
+                      f"{f.name}: {ch.name}'s army has {n} units. Players on the 20-unit army size lose the last "
+                      f"{n - small}; only the 40-unit modes keep them all.", c.strat_path, ch.line)
+
+
+@rule("strat")
 def _strat_regions(c: Context) -> None:
     st, p = c.strat, c.strat_path
     if st is None:
@@ -532,6 +553,26 @@ def _script(c: Context) -> None:
                 c.add("script.condition_unknown", "warning",
                       f"{name}: {c.game.title}'s condition list has no such condition{hint}; used on "
                       f"{len(lines)} line(s).", p, lines[0])
+        events_stub = {n for n, e in events.items() if e.get("stub")} if events else set()
+        for name, line in moddata.parse_script_events(read_text(p)):
+            if name in events_stub:
+                c.add("script.event_never_fires", "note",
+                      f"monitor_event {name}: {c.game.title} accepts it (for Rome Remastered scripts) but never "
+                      f"fires it, so this monitor never runs.", p, line)
+        commands = vocab.commands(c.game.id)
+        if commands:
+            low = {e.lower() for e in commands}
+            unknown = {}
+            for name, line in moddata.parse_script_commands(read_text(p)):
+                if name.lower() not in low:
+                    unknown.setdefault(name, []).append(line)
+            other = "rex" if c.game.id == "m2ex" else "m2ex"
+            other_low = {e.lower() for e in vocab.commands(other)}
+            for name, lines in unknown.items():
+                hint = (f" ({'REX' if other == 'rex' else 'M2EX'} has it)" if name.lower() in other_low else "")
+                c.add("script.command_unknown", "warning",
+                      f"{name}: {c.game.title} has no such campaign-script command{hint}; a script with an "
+                      f"unknown command stops loading. Used on {len(lines)} line(s).", p, lines[0])
     root = c.mod.root
     manifest = next((q for q in (root / "script").glob("manifest.nut")), None) if (root / "script").is_dir() else None
     if manifest is not None:
@@ -1230,6 +1271,24 @@ def _cfg(c: Context) -> None:
 def _engine_files(c: Context) -> None:
     from ..files import check as files_check
     files_check.run(c)
+
+
+@rule("build")
+def _installed_build(c: Context) -> None:
+    """The mod against the engine build installed next to it (or in the base data's game folder): what that
+    build doesn't know yet (ex.facts.against_build)."""
+    from ..ex import facts
+    folders = [c.mod.base_data.parent if c.mod.base_data and c.mod.base_data.name.lower() == "data"
+               else c.mod.base_data, c.mod.root.parent.parent, c.mod.root.parent]
+    hit = facts.installed_build([f for f in folders if f], c.game.id)
+    if hit is None:
+        return
+    commit, folder = hit
+    b = facts.find_build(commit)
+    if b is None or c.game.id not in b.get("lacks", {}):
+        return
+    for f in facts.against_build(c.mod, c.game.id, b, c.campaign):
+        c.add(f["code"], f["severity"], f["message"] + f" (installed in {folder})", f["path"], f["line"])
 
 
 def groups() -> List[str]:

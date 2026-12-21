@@ -386,7 +386,52 @@ class ExPages:
                        "their own copy). The draft goes into the mod as script/modules/eop_<name>.nut."),
                  _row(self._button("Check the EOP mod", self.do_ex_eop),
                       self._button("Convert its Lua to Squirrel", self.do_ex_eop_convert)))
-        return _scroll(s, e)
+        self.exb_build = QLineEdit()
+        self.exb_build.setPlaceholderText("a build commit, or empty for the exe in the game folder")
+        b = _box("Engine builds and limits",
+                 _note("Campaign-script events, conditions and commands per game, read from the engine source (the "
+                       "search above's word and game). Builds: what each engine build the team runs lacks next to "
+                       "the newest source, and what this mod uses that one build doesn't know."),
+                 _row(self._button("Script names", self.do_ex_facts), self._button("Builds", self.do_ex_builds),
+                      self._button("Limits", self.do_ex_limits),
+                      self._button("Read from the engine source", self.do_ex_facts_scan)),
+                 _row("Build", self.exb_build, self._button("Check the mod against it", self.do_ex_build_check),
+                      stretch=False))
+        return _scroll(s, e, b)
+
+    def do_ex_facts(self):
+        def build():
+            q, g, es = self.exa_query.text().strip(), self.exa_game.currentText(), self.ex_engine.text() or None
+            return lambda: actions.ex_facts(q, g, "", 60, es)
+        return self.act(build)
+
+    def do_ex_builds(self):
+        def build():
+            b = self.exb_build.text().strip()
+            return lambda: actions.ex_builds(b)
+        return self.act(build)
+
+    def do_ex_limits(self):
+        def build():
+            q, g = self.exa_query.text().strip(), self.exa_game.currentText()
+            return lambda: actions.ex_limits(q, g)
+        return self.act(build)
+
+    def do_ex_facts_scan(self):
+        def build():
+            es = self.ex_engine.text()
+            if not es:
+                raise ValueError("Choose the engine checkout in Engine source (Switches tab) first.")
+            return (lambda: actions.ex_facts_scan(es, True, False), lambda: actions.ex_facts_scan(es, True, True))
+        return self.act(build)
+
+    def do_ex_build_check(self):
+        def build():
+            a = self.args(True)
+            b = self.exb_build.text().strip()
+            return lambda: actions.ex_build_check(a["mod"], a.get("base_data"), a.get("game"), b, "",
+                                                  a.get("campaign"))
+        return self.act(build)
 
     def do_ex_eop(self):
         def build():
