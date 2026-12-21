@@ -13,7 +13,7 @@ There are two sets, each written for its own engine: ``script/m2ex`` (M2EX, Medi
 game is running and requires every module of that game's set. So ``add`` writes the modules into
 ``FOLDER/script/<set>`` and the loader into ``FOLDER/script/modules``, where FOLDER is the game
 folder. The loader's MOD setting keeps them to one mod. A template that uses the panel kit also
-needs script/ui/panel_kit_renderer.nut; on M2EX it may also need the change in docs/ui_main_patch.md,
+needs script/dlva/panel_kit.nut (the kit's shared code) and script/ui/panel_kit_renderer.nut; on M2EX it may also need the change in docs/ui_main_patch.md,
 which ``add`` names but does not make (it changes the game's own ui/main.nut).
 """
 from __future__ import annotations
@@ -28,6 +28,7 @@ SETS = {"m2ex": ROOT / "script" / "m2ex", "rex": ROOT / "script" / "rex"}
 MODULES = SETS["m2ex"]
 LOADER = "script/modules/00_compat.nut"
 RENDERER = "script/ui/panel_kit_renderer.nut"
+KIT_CORE = "script/dlva/panel_kit.nut"        # the panel kit's code, shared by both sets
 GAME_NAMES = {"m2ex": "M2EX (Medieval II)", "rex": "REX (Rome)"}
 _DEF = re.compile(r"^[ \t]*(?:::|getroottable\(\)\.)([A-Za-z_]\w*)\s*<-", re.M)
 _REF = re.compile(r"::([A-Za-z_]\w*)")
@@ -85,6 +86,12 @@ def catalogue(game: str = "m2ex") -> Dict[str, dict]:
     for name, text in texts.items():
         for d in _DEF.findall(text):
             providers.setdefault(d, name)
+    # 00_panel_kit only sets the art and loads the shared kit (script/dlva/panel_kit.nut), which defines
+    # ::dlvaUI: count what the core defines as 00_panel_kit's
+    core = ROOT / KIT_CORE
+    if "00_panel_kit" in texts and core.is_file():
+        for d in _DEF.findall(core.read_text(encoding="utf-8")):
+            providers.setdefault(d, "00_panel_kit")
     out = {}
     for name, text in texts.items():
         h = _header(text)
@@ -105,7 +112,7 @@ def catalogue(game: str = "m2ex") -> Dict[str, dict]:
             "name": name, "game": g, "file": f"script/{g}/{name}.nut",
             "about": h.get("about", ""), "settings": h.get("settings", ""), "needs_text": h.get("needs", ""),
             "needs": sorted(set(needs)), "optional": sorted(set(optional) - set(needs)),
-            "provides": sorted(d for d in _DEF.findall(text) if not d.startswith("dlva_")),
+            "provides": sorted({d for d, prov in providers.items() if prov == name and not d.startswith("dlva_")}),
             "panel_kit": uses_ui, "dry_run_first": "start_dry" in text or "dry_run" in text,
             "lines": text.count("\n") + 1,
         }
@@ -174,6 +181,7 @@ def files_for(names: List[str], with_optional: bool = False, game: str = "m2ex")
     files[LOADER] = (ROOT / LOADER).read_bytes()
     if "00_panel_kit" in mods:
         files[RENDERER] = (ROOT / RENDERER).read_bytes()
+        files[KIT_CORE] = (ROOT / KIT_CORE).read_bytes()
     return files
 
 

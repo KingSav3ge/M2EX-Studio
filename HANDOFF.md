@@ -41,6 +41,10 @@ name the repo doesn't ship). `src/twex/script/templates` is re-synced (SOURCE.tx
 `script/m2ex` (67, unchanged), `script/rex` (61 written for Rome plus `00_core.nut`), and the loader
 `script/modules/00_compat.nut`, which reads `::scripting.port()` and requires that set.
 
+Follow-up the same day: re-synced to templates main abd5fe1 (PR #4), where the panel kit's code is shared in
+`script/dlva/panel_kit.nut` and each set's `00_panel_kit.nut` only sets its art. `template-add` now adds that
+file with the panel kit, and `::dlvaUI` counts as provided by `00_panel_kit`.
+
 - `twex script templates|template|template-add` (and the MCP tools, and the window's Script templates page)
   take `--game m2ex|rex` (default m2ex). `template-add` writes the modules into `script/<set>` and always
   adds the loader. A template asked for in the wrong set says which set has it.
