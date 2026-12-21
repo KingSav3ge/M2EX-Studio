@@ -228,6 +228,11 @@ bridge are twex-animator's too. Read [battle-animations.md](references/battle-an
 **"Convert campaign_script.txt."** `twex_script_convert` gives a work list, not a module to ship.
 Read [script-conversion.md](references/script-conversion.md).
 
+**"Rome Remastered data, or an RR script on REX."** `twex_detect_game` says whether the data is RR's; `twex_check`
+reads RR's forms there and, on plain REX or M2EX data, flags the RR lines that engine doesn't read and what REX's
+campaign_script can't do (`script.rex_*`). Scripts for both engines are separate sets, one per engine. Read
+[rome-remastered-and-rex.md](references/rome-remastered-and-rex.md).
+
 **"Build or patch the engine."** `twex_engine_doctor`, `twex_engine_source`, then
 `twex_engine_build` as a plan (method `msbuild` follows the M2TW Build Tool's sequence); correct
 the first-time restore step as engine-builds.md says; apply patches with `git am` in a clone; run

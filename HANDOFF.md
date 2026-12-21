@@ -3,6 +3,26 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — RR's remaining files, REX's script limits, and the agents taught
+
+Asked by John: finish TWEX's additions and make sure it has been taught the RR, REX and M2EX work.
+
+- `twex.script.rexlimits` and `check --only script` on plain REX data: `script.rex_for_each_unit` (fatal: the
+  script won't load), `_for_each_character_in_settlement`, `_local_target` (local_settlement/local_character),
+  `_destroy_unit`, `_message_prompt`, `_condition_group`, `_create_unit_local_in_settlement_loop`. One finding per
+  kind, with the count. From the Pontus REX build's parser, found on Legionary2's Empire script
+  (/mnt/project-files/rex-ports/legionary2-empire/ has the bug report and quick-fix converter).
+- EDB grammar (`moddata.parse_edb_grammar`): tags, tag, alias with display_string, classification,
+  no_building_tagged, is_toggled, extra_*_points. On RR and REX data: undeclared tags, unknown or deprecated
+  classifications, alias strings missing from expanded_bi.txt; on plain REX, `buildings.rr_only` for is_toggled and
+  extra_*_points (Pontus doesn't read them); on M2EX, `buildings.rr_grammar`.
+- data_controlled_features.json, data_controlled_variables.json and descr_campaigns.txt are checked (`rr.*`, in the
+  files group). Faction groups (faction tags, descr_faction_groups.txt) count as names in EDB factions lists.
+- The agent's new reference rome-remastered-and-rex.md (Claude and Codex): how RR data is read, which RR lines each
+  engine reads, REX's campaign_script limits, and one script set per engine. tests/test_rex_limits.py.
+- Not done: descr_mission_modifiers.txt, toggles/, feral_descr_* files, descr_sm_resources.txt's JSON tags. The
+  descr_faction_groups.txt format is from rr.py's note, not a Feral guide. Nothing tried in RR or on Windows.
+
 ## 2026-12-21 — Claude — the last good start; more Check map fixes and Fix everything
 
 Asked by John: keep the last good version automatically, and have more errors and warnings fixed

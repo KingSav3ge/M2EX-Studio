@@ -9,6 +9,11 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
   compares with it, and `twex last-good` shows or takes it.
 - Seven more Check map fixes in the map editor, and Fix everything (in the map window, the browser
   edition and `studio_fix all`).
+- Rome Remastered scripts on REX: `check --only script` flags what REX's campaign_script can't parse or do
+  (`for_each unit`, bracketed condition groups, `local_settlement`, `destroy_unit` and more).
+- Rome Remastered's EDB grammar (tags, aliases, classifications, no_building_tagged), its
+  data_controlled_*.json files and descr_campaigns.txt are checked, and faction groups count as faction names.
+- The TWEX Agent (Claude and Codex) has a new reference on Rome Remastered data, REX and M2EX.
 
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes
 

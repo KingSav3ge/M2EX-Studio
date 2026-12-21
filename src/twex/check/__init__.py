@@ -31,6 +31,7 @@ crashes), error (it loads wrong), warning (probably a mistake), note.
 """
 from __future__ import annotations
 
+import difflib
 from collections import Counter
 from dataclasses import asdict, dataclass
 import re
@@ -105,6 +106,21 @@ class Context:
     @property
     def faction_names(self) -> Optional[set]:
         return {f.name for f in self.factions} if self.factions is not None else None
+
+    @property
+    def faction_groups(self) -> set:
+        """Rome Remastered's faction groups (fgroup_*): each faction's tags in descr_sm_factions.txt, and the
+        groups descr_faction_groups.txt names. EDB and EDU factions { } lists may name a group."""
+        def read():
+            out = set()
+            for f in self.factions or ():
+                out |= {t.lower() for t in (f.fields.get("tags") or "").split()}
+            t = self.text("descr_faction_groups.txt")
+            if t is not None:
+                out |= {m.group(1).lower() for _n, s in clean_lines(t)
+                        for m in [re.match(r"(?:group\s+)?(fgroup_\w+)", s, re.I)] if m}
+            return out
+        return self._once("faction_groups", read)
 
     @property
     def cultures(self) -> set:
@@ -478,7 +494,7 @@ def _buildings(c: Context) -> None:
                     c.add("buildings.unit_unknown", "fatal",
                           f"{t.name} recruits '{unit}', which export_descr_unit.txt doesn't have.", p, line)
     if c.faction_names:
-        ok = c.faction_names | c.cultures | {"all"}
+        ok = c.faction_names | c.cultures | c.faction_groups | {"all"}
         unknown = Counter(name for t in trees for name, _line in t.faction_refs if name not in ok)
         if unknown:
             # the original games' own file names factions that aren't in play, so this is a note
@@ -488,6 +504,179 @@ def _buildings(c: Context) -> None:
     if len(trees) > c.game.vanilla_building_tree_limit:
         c.add("buildings.over_vanilla_limit", "note",
               f"{len(trees)} building trees: the original game stops at {c.game.vanilla_building_tree_limit}.", p)
+
+
+@rule("buildings")
+def _buildings_rr_grammar(c: Context) -> None:
+    """Rome Remastered's EDB grammar: tags, alias, tag, classification, no_building_tagged, is_toggled and
+    extra_*_points. Rome Remastered reads all of it. The Pontus REX build reads tags, alias, classification,
+    no_building_tagged and display_string, but not is_toggled or extra_*_points. M2EX isn't known to read any."""
+    t = c.text("export_descr_buildings.txt")
+    if t is None:
+        return
+    g = moddata.parse_edb_grammar(t)
+    if not g.used():
+        return
+    p = c.file("export_descr_buildings.txt")
+    rex_reads = c.rr or c.game.id == "rex"
+    if not rex_reads:
+        used = ([("tags { }", g.tags_line)] if g.tags_line else []) \
+            + [(f"alias {a}", ln) for a, (ln, _d) in g.aliases.items()] \
+            + [("tag", ln) for _b, _t, ln in g.building_tags] + [("classification", ln) for _b, _v, ln in g.classifications] \
+            + [("no_building_tagged", ln) for _t, ln in g.tagged_refs] + [("is_toggled", ln) for _t, ln in g.toggles] \
+            + [(w, ln) for w, ln in g.extra_points]
+        used.sort(key=lambda x: x[1])
+        kinds = sorted({k.split()[0] for k, _ln in used})
+        c.add("buildings.rr_grammar", "warning",
+              f"{len(used)} line(s) use Rome Remastered's EDB grammar ({', '.join(kinds)}); {c.game.title} isn't "
+              "known to read it, and an EDB line the engine doesn't know can stop the file being read.",
+              p, used[0][1])
+        return
+    if not c.rr:
+        rr_only = [(f'is_toggled "{n}"', ln) for n, ln in g.toggles] + list(g.extra_points)
+        if rr_only:
+            rr_only.sort(key=lambda x: x[1])
+            c.add("buildings.rr_only", "warning",
+                  f"{len(rr_only)} line(s) use Rome Remastered EDB lines the Pontus REX build doesn't read "
+                  f"({', '.join(sorted({w.split()[0] for w, _ in rr_only}))}): REX ignores them or stops at them.",
+                  p, rr_only[0][1])
+    for b, tag, ln in g.building_tags:
+        if tag not in g.tags:
+            c.add("buildings.tag_undeclared", "error",
+                  f"building {b} has tag {tag}, which the tags {{ }} block doesn't declare.", p, ln)
+    seen = set()
+    for tag, ln in g.tagged_refs:
+        if tag not in g.tags and tag not in seen:
+            seen.add(tag)
+            c.add("buildings.tag_undeclared", "error",
+                  f"no_building_tagged {tag}: the tags {{ }} block doesn't declare {tag}.", p, ln)
+    for b, v, ln in g.classifications:
+        if v in moddata.EDB_CLASSIFICATIONS_DEPRECATED:
+            c.add("buildings.classification_deprecated", "warning",
+                  f"building {b}: classification {v} is recognised but deprecated; Feral's guide says it no "
+                  f"longer works. Use one of {', '.join(moddata.EDB_CLASSIFICATIONS)}.", p, ln)
+        elif v not in moddata.EDB_CLASSIFICATIONS:
+            c.add("buildings.classification_unknown", "error",
+                  f"building {b}: classification {v} isn't one of {', '.join(moddata.EDB_CLASSIFICATIONS)}.", p, ln)
+    keys = None
+    for name in ("expanded_bi.txt", "expanded.txt"):
+        tp = c.mod.text_file(name)
+        if tp:
+            keys = (keys or set()) | {k.lower() for k in moddata.parse_string_keys(read_text(tp))}
+    if keys is not None:
+        for a, (ln, key) in g.aliases.items():
+            if key and key.lower() not in keys:
+                c.add("buildings.alias_string_missing", "warning",
+                      f"alias {a}: display_string {key} isn't in text/expanded_bi.txt; the panel shows the key.", p, ln)
+
+
+# Rome Remastered's switch files (Feral's data_controlled_features.md and descr_campaigns.md)
+RR_FEATURES = ["opaque_black_fow", "region_name_in_tags", "public_order_bonuses",
+               "type_specific_movement_point_modifiers", "night_control", "disable_friendly_fire",
+               "disable_torch_allocation"]
+RR_VARIABLES = {"order_income_bonus_start": "public_order_bonuses", "order_income_bonus_multiplier": "public_order_bonuses",
+                "order_construction_bonus_threshold": "public_order_bonuses",
+                "order_recruitment_bonus_threshold": "public_order_bonuses",
+                "torches_min_sun_angle": "night_control", "torches_max_sun_angle": "night_control"}
+RR_CAMPAIGN_FEATURES = ["loyalty", "religion", "rebel merchants"]
+
+
+def _rr_json(c: Context, rel: str):
+    """(path, value) of one of RR's JSON-like files, or None; an unreadable file is reported."""
+    from ..formats import feraljson
+    t = c.text(rel)
+    if t is None:
+        return None
+    p = c.file(rel)
+    try:
+        return p, feraljson.loads(t)
+    except feraljson.FeralJsonError as exc:
+        c.add("rr.unreadable", "error", f"{rel} can't be read as Rome Remastered reads it: {exc}", p,
+              getattr(exc, "line", None))
+        return None
+
+
+@rule("files")
+def _rr_switch_files(c: Context) -> None:
+    """data_controlled_features.json, data_controlled_variables.json and descr_campaigns.txt."""
+    if not (c.rr or c.game.id == "rex"):
+        return
+    for rel in ("data_controlled_features.json", "data_controlled_variables.json", "descr_campaigns.txt"):
+        if c.text(rel) is not None and not c.rr:
+            c.add("rr.file_not_read", "note", f"{rel} is a Rome Remastered file; the Pontus REX build doesn't "
+                  "read it, so it changes nothing on REX.", c.file(rel))
+    got = _rr_json(c, "data_controlled_features.json")
+    on = set()
+    if got:
+        p, feats = got
+        if not isinstance(feats, dict):
+            c.add("rr.features_shape", "error", "data_controlled_features.json should be one { } of "
+                  '"feature": true|false.', p)
+        else:
+            for k, v in feats.items():
+                ln = getattr(feats, "lines", {}).get(k)
+                if k not in RR_FEATURES:
+                    near = difflib.get_close_matches(k, RR_FEATURES, n=1)
+                    c.add("rr.feature_unknown", "warning", f"{k} isn't a feature Feral's guide lists; the game "
+                          "ignores it." + (f" Did you mean {near[0]}?" if near else ""), p, ln)
+                elif not isinstance(v, bool):
+                    c.add("rr.feature_value", "error", f"{k} should be true or false, not {v!r}.", p, ln)
+                elif v:
+                    on.add(k)
+    got = _rr_json(c, "data_controlled_variables.json")
+    if got:
+        p, vars_ = got
+        if isinstance(vars_, dict):
+            for k, v in vars_.items():
+                ln = getattr(vars_, "lines", {}).get(k)
+                if k not in RR_VARIABLES:
+                    near = difflib.get_close_matches(k, list(RR_VARIABLES), n=1)
+                    c.add("rr.variable_unknown", "warning", f"{k} isn't a variable Feral's guide lists; the game "
+                          "ignores it." + (f" Did you mean {near[0]}?" if near else ""), p, ln)
+                elif isinstance(v, bool) or not isinstance(v, (int, float)):
+                    c.add("rr.variable_value", "error", f"{k} should be a number, not {v!r}.", p, ln)
+                elif RR_VARIABLES[k] not in on and c.text("data_controlled_features.json") is not None:
+                    c.add("rr.variable_unused", "note", f"{k} is read only when {RR_VARIABLES[k]} is true in "
+                          "data_controlled_features.json, and it isn't.", p, ln)
+            a, b = vars_.get("torches_min_sun_angle"), vars_.get("torches_max_sun_angle")
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a > b:
+                c.add("rr.variable_value", "warning", f"torches_min_sun_angle ({a}) is above torches_max_sun_angle "
+                      f"({b}).", p, getattr(vars_, "lines", {}).get("torches_min_sun_angle"))
+    got = _rr_json(c, "descr_campaigns.txt")
+    if got:
+        p, camp = got
+        lst = camp.get("campaign list") if isinstance(camp, dict) else None
+        if not isinstance(lst, list) or not lst:
+            c.add("rr.campaigns_shape", "error", 'descr_campaigns.txt has no "campaign list": [ { ... } ].', p)
+            return
+        folders = []
+        for e in lst:
+            ln = getattr(e, "line", None)
+            if not isinstance(e, dict):
+                c.add("rr.campaigns_shape", "error", "Each entry of the campaign list should be a { }.", p, ln)
+                continue
+            for key in ("menu", "title", "folder"):
+                if not isinstance(e.get(key), str) or not e.get(key):
+                    c.add("rr.campaign_field", "error", f"A campaign entry has no \"{key}\".", p, ln)
+            folder = e.get("folder")
+            if isinstance(folder, str) and folder:
+                folders.append(folder.lower())
+                if not any((d / "world/maps/campaign" / folder).is_dir() for d in c.mod.data_dirs):
+                    c.add("rr.campaign_folder_missing", "warning" if len(c.mod.data_dirs) > 1 else "note",
+                          f"Campaign folder {folder} isn't in data/world/maps/campaign (it may be in the game's "
+                          "packs).", p, ln)
+            feats = e.get("features")
+            if isinstance(feats, dict):
+                for k, v in feats.items():
+                    fl = getattr(feats, "lines", {}).get(k)
+                    if k not in RR_CAMPAIGN_FEATURES:
+                        c.add("rr.campaign_feature_unknown", "warning", f"Campaign feature \"{k}\" isn't one of "
+                              + ", ".join(RR_CAMPAIGN_FEATURES) + "; the game ignores it.", p, fl)
+                    elif not isinstance(v, bool):
+                        c.add("rr.feature_value", "error", f"Campaign feature \"{k}\" should be true or false.", p, fl)
+        for f, n in Counter(folders).items():
+            if n > 1:
+                c.add("rr.campaign_twice", "warning", f"Campaign folder {f} is listed {n} times.", p)
 
 
 # ---------------------------------------------------------------------------
@@ -526,6 +715,11 @@ def _script(c: Context) -> None:
                 c.add("script.condition_unknown", "warning",
                       f"{name}: {c.game.title}'s condition list has no such condition{hint}; used on "
                       f"{len(lines)} line(s).", p, lines[0])
+        if c.game.id == "rex" and not c.rr:
+            # Rome Remastered syntax REX's reader doesn't have yet (RR's own data reads it as RR does)
+            from ..script import rexlimits
+            for f in rexlimits.scan(read_text(p)):
+                c.add("script.rex_" + f["code"], f["severity"], f["message"], p, f["line"])
     root = c.mod.root
     manifest = next((q for q in (root / "script").glob("manifest.nut")), None) if (root / "script").is_dir() else None
     if manifest is not None:

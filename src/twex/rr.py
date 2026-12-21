@@ -15,11 +15,11 @@ from typing import Dict, List, Optional, Tuple
 
 # files only Rome Remastered reads: name (as under data/) -> what it is
 FILES: Dict[str, str] = {
-    "data_controlled_features.json": "feature switches (opaque_black_fow, public_order_bonuses, night_control...)",
-    "data_controlled_variables.json": "the tunables behind those switches (order bonus thresholds, torch angles)",
-    "descr_campaigns.txt": "the campaign list, with loyalty, religion and rebel merchants per campaign",
+    "data_controlled_features.json": "feature switches (opaque_black_fow, public_order_bonuses, night_control...); TWEX checks them",
+    "data_controlled_variables.json": "the tunables behind those switches (order bonus thresholds, torch angles); TWEX checks them",
+    "descr_campaigns.txt": "the campaign list, with loyalty, religion and rebel merchants per campaign; TWEX checks it",
     "descr_mission_modifiers.txt": "agent mission and merchant constants that were in the exe",
-    "descr_faction_groups.txt": "faction groups (group fgroup_X / faction ...) for EDB, EDU and scripts",
+    "descr_faction_groups.txt": "faction groups (group fgroup_X / faction ...) for EDB, EDU and scripts; TWEX accepts the groups as names",
     "descr_battle_ai_personalities.txt": "battle AI tactic knobs (JSON default_personality)",
     "feral_descr_ai_personality.txt": "campaign AI personality profiles",
     "feral_descr_reputations_and_relations.txt": "reputation and relationship changes for actions",
@@ -46,7 +46,8 @@ CHANGED: Dict[str, str] = {
     "export_descr_unit.txt": "voice_indexes, rebalance_statblock (a second stat block), general_unit_upgrade "
                              "\"event\", infinite_ammo / inexhaustible, up to 9 officers; TWEX reads them",
     "export_descr_buildings.txt": "classification, tags { } with no_building_tagged, alias { }, is_toggled, "
-                                  "is_player, extra_recruitment_points / extra_construction_points",
+                                  "is_player, extra_recruitment_points / extra_construction_points; TWEX checks the tags, aliases and "
+                                  "classifications (Pontus REX reads all but is_toggled and extra_*_points)",
     "descr_model_battle.txt": "pbr_texture, no_variation model lines, models per faction and ethnicity",
     "descr_model_strat.txt": "pbr_texture, no_variation lines, ignore_registry; TWEX reads them",
 }

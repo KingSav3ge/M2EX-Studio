@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .text import clean_lines
 
@@ -199,6 +199,93 @@ def parse_buildings(text: str) -> Tuple[List[BuildingTree], List[str]]:
                 if name:
                     b.faction_refs.append((name.lower(), n))
     return trees, hidden
+
+
+@dataclass
+class EdbGrammar:
+    """Rome Remastered's additions to export_descr_buildings.txt (2.0.2 and 2.0.4), as Feral's EDB guide
+    describes them: a tags { } block, alias NAME { requires ... display_string KEY }, a building's tag
+    and classification, and the no_building_tagged, is_toggled and extra_*_points lines."""
+    tags: Dict[str, int] = field(default_factory=dict)                   # declared tag -> line
+    tags_line: int = 0
+    aliases: Dict[str, Tuple[int, Optional[str]]] = field(default_factory=dict)  # name -> (line, display_string)
+    building_tags: List[Tuple[str, str, int]] = field(default_factory=list)       # building, tag, line
+    classifications: List[Tuple[str, str, int]] = field(default_factory=list)     # building, value, line
+    tagged_refs: List[Tuple[str, int]] = field(default_factory=list)              # no_building_tagged X
+    toggles: List[Tuple[str, int]] = field(default_factory=list)                  # is_toggled "X"
+    extra_points: List[Tuple[str, int]] = field(default_factory=list)             # extra_*_points
+
+    def used(self) -> bool:
+        return bool(self.tags_line or self.aliases or self.building_tags or self.classifications
+                    or self.tagged_refs or self.toggles or self.extra_points)
+
+
+EDB_CLASSIFICATIONS = ["core", "defence", "military", "trade", "water", "culture", "religious"]
+EDB_CLASSIFICATIONS_DEPRECATED = ["fortification", "infrastructure", "other"]
+
+
+def parse_edb_grammar(text: str) -> EdbGrammar:
+    g = EdbGrammar()
+    block = None            # "tags" or ("alias", name) while inside its braces
+    pending = None          # a tags/alias header waiting for its {
+    depth = 0
+    building = ""
+    for n, s in clean_lines(text):
+        low = s.lower()
+        if block is None and pending is None:
+            if re.fullmatch(r"tags\s*(\{.*)?", low):
+                pending, g.tags_line = "tags", n
+                s = s[4:].strip()
+                low = s.lower()
+            else:
+                m = re.match(r"alias\s+(\w+)\s*(\{.*)?$", s, re.I)
+                if m:
+                    pending = ("alias", m.group(1).lower())
+                    g.aliases[pending[1]] = (n, None)
+                    s = (m.group(2) or "").strip()
+                    low = s.lower()
+        if pending is not None:
+            if not s:
+                continue
+            if s.startswith("{"):
+                block, pending, depth = pending, None, 0
+            else:
+                pending = None
+        if block is not None:
+            depth += s.count("{") - s.count("}")
+            inner = s.replace("{", " ").replace("}", " ").strip()
+            if block == "tags":
+                for t in re.split(r"[\s,]+", inner):
+                    if t:
+                        g.tags.setdefault(t.lower(), n)
+            else:
+                m = re.search(r"\bdisplay_string\s+(\S+)", inner, re.I)
+                if m:
+                    g.aliases[block[1]] = (g.aliases[block[1]][0], m.group(1))
+                for m in re.finditer(r"\bno_building_tagged\s+(\w+)", inner, re.I):
+                    g.tagged_refs.append((m.group(1).lower(), n))
+            if depth <= 0:
+                block = None
+            continue
+        m = re.match(r"building\s+(\w+)", s, re.I)
+        if m:
+            building = m.group(1).lower()
+            continue
+        m = re.match(r"tag\s+(\w+)\s*$", s, re.I)
+        if m and building:
+            g.building_tags.append((building, m.group(1).lower(), n))
+            continue
+        m = re.match(r"classification\s+(\w+)", s, re.I)
+        if m and building:
+            g.classifications.append((building, m.group(1).lower(), n))
+            continue
+        for m in re.finditer(r"\bno_building_tagged\s+(\w+)", s, re.I):
+            g.tagged_refs.append((m.group(1).lower(), n))
+        for m in re.finditer(r'\bis_toggled\s+"([^"]+)"', s, re.I):
+            g.toggles.append((m.group(1), n))
+        for m in re.finditer(r"\b(extra_(?:recruitment|construction)_points)\b", s, re.I):
+            g.extra_points.append((m.group(1).lower(), n))
+    return g
 
 
 def parse_string_keys(text: str) -> Dict[str, int]:
