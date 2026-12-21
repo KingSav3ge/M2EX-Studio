@@ -24,6 +24,12 @@ Follow-up the same day: re-synced to templates main abd5fe1 (PR #4), where the p
 `script/dlva/panel_kit.nut` and each set's `00_panel_kit.nut` only sets its art. `template-add` now adds that
 file with the panel kit, and `::dlvaUI` counts as provided by `00_panel_kit`.
 
+Second follow-up: re-synced to templates PR #5 (the DLVA UI framework) and PR #6 (its settlement, army, mercenary
+and battle report panels). The kit core now loads the rest of the framework: `script/dlva/{ui_registry,map_layers,
+models,battle_stats}.nut`, `script/ui/dlva.nut` and `script/ui/dlva/*.nut` (12 files, `templates.framework_files()`).
+`template-add` writes them with the panel kit, and `::dlvaUIReg`, `::dlvaMap`, `::dlvaModel` and `::dlvaBattle`
+count as provided by `00_panel_kit`. None of the framework has run in game yet.
+
 - `twex script templates|template|template-add` (and the MCP tools, and the window's Script templates page)
   take `--game m2ex|rex` (default m2ex). `template-add` writes the modules into `script/<set>` and always
   adds the loader. A template asked for in the wrong set says which set has it.

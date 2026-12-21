@@ -69,6 +69,63 @@ renderer builds once per scene and puts in the window body (`ctx = { w, h, px }`
 the top of the module. Ask `kit.has("finance")` (or `missions`, `faiths`, `cultures`, `settlementLabels`,
 `nativeRadarToggle`) where the two games' UIs differ.
 
+## The DLVA UI framework
+
+The panel kit is the small, immediate part. The rest of the framework is a daRg toolkit that covers what both of the
+engine's UI systems do (`::UI` and daRg), so a screen or overlay is written once and runs on M2EX and REX:
+
+```
+let { theme, draw, widgets, game, settings } = require("ui.dlva")
+```
+
+- `ui/dlva/theme.nut`: colour tokens, fonts and sizes, read from `::dlvaUIArt.colours` (per engine), with
+  `theme.with(overrides)` for one window's own look.
+- `ui/dlva/draw.nut`: boxes, frames, lines, circles, rounded boxes, images, nine-slice, text, vector canvas, progress bars
+  and rings, the game's shaders (blur, frosted glass, glow, radial, rounded gradient, vignette, rounded clip), render
+  targets, masks, clipping and transforms.
+- `ui/dlva/widgets.nut`: rows and columns, labels, buttons, checkboxes, toggles, radios, sliders, steppers, text input and
+  multi-line edit, scroll areas, popups, menus, menu bars and context menus, tooltips, selects, list boxes, sortable
+  tables, trees, tabs, collapsing sections, draggable and resizable windows, modals, confirm boxes, drag and drop,
+  keyboard shortcuts.
+- `ui/dlva/game.nut`: the game's own UI behind one safe facade (a missing call returns a fallback and logs once): UI
+  context, native panels and scrolls, end turn, the native tooltip, sprites, sounds, map modes, settlement labels,
+  tile and screen positions, what is under the cursor. `game.has("finance")` says what this engine has.
+- `ui/dlva/settings.nut`: a settings page built from a table of items (bool, int, float, choice, text).
+
+Gameplay modules reach the always-on services through `::dlvaUIReg` (`script/dlva/ui_registry.nut`, loaded by the kit):
+
+```
+::dlvaUIReg.mapMenu(function(ctx) {      // middle click on the campaign map
+    if (ctx.settlement == null) return null
+    return [{ label = "Inspect settlement", onClick = @() ::print("inspect") }]
+})
+::dlvaUIReg.tooltip(@(ctx) ctx.settlement ? "Garrison checked by DLVA" : null)   // extra tooltip lines
+::dlvaUIReg.settings({ id = "ledger", title = "Ledger", store = ::persistent.ledger,
+    items = [{ type = "bool", id = "warn", label = "Warn on deficit" }] })     // a tab in the settings window
+::dlvaUIReg.openSettings()              // there once the interface scene is up
+::dlvaUIReg.dev = true                    // dev overlay (F10): tile, UI context, map mode, frame rate
+```
+
+Map tints, map text, banners and models go through `::dlvaMap` (`script/dlva/map_layers.nut`): `tint`, `tintTile`,
+`commit`, `text`, `model`, `onTile`, `banner` and their `clear` calls.
+
+The framework also has its own panels, the same on both games (`ui/dlva/scrolls.nut`):
+
+```
+::dlvaUIReg.openPanel("settlement", settlement)   // population, growth, order, income, governor, buildings, garrison, faith or culture
+::dlvaUIReg.openPanel("army", army)               // general and units
+::dlvaUIReg.openPanel("mercenaries", settlement)  // what the region's mercenary pool can hire
+::dlvaUIReg.openPanel("battle")                   // kills, losses, routs and prisoners for both sides of the last battle
+```
+
+They draw plain tables from `::dlvaModel` (`script/dlva/models.nut`), which reads a settlement, army, unit, character,
+faction or mercenary pool once into ordinary data. `script/dlva/battle_stats.nut` takes a report when a battle ends
+(`::dlvaBattle.last`, `.history`, `.onReport(fn)`). The map's context menu offers all four. Set
+`::dlvaUIReg.prefs.nativeScrolls` to `"follow"` to open the settlement panel beside the game's own scroll, or
+`"replace"` to close the game's one; `prefs.showBattleReport = false` stops the report opening after each battle.
+
+None of this has been run in the game yet. All files pass the Quirrel compiler's syntax check and static analyser.
+
 Before you install an edited script, run the checkers on it:
 
 ```
