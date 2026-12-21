@@ -10,6 +10,20 @@ work the same way. TWEX reads a mod the way the engine reads it, checks it, and 
 preview, a backup and an undo. It can also simulate the campaign, build and test the engine and the
 mod, and start a new mod from nothing.
 
+### Start here
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/windows/)
+   (tick "Add python.exe to PATH" in the installer).
+2. Double-click **`TWEX.bat`**. The first time, it sets itself up (a few minutes, and it needs the
+   internet once). After that it opens straight away.
+3. In the window, **Browse…** to your mod folder (the one with `data` inside it).
+
+You can also drop a mod folder onto `TWEX.bat` to open TWEX on that mod, and `TWEX.bat --repair` sets
+it up again if something went wrong. Nothing is written to your mod until you press **Save** on a plan
+you have previewed, and every save can be undone from the **History** page. The full set-up, running
+without Python, and the window's pages are in [Start here on Windows](#start-here-on-windows) and
+[docs/WINDOW.md](docs/WINDOW.md). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ### The agent team
 
 The **TWEX Agent** is a Claude Code plugin that ships inside TWEX. Its 32 agents are organised like a
@@ -80,14 +94,14 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 
-> **Status: version 1.1.0.** 1.1 is two pieces of work ([CHANGES-1.1.0.md](CHANGES-1.1.0.md)).
+> **Status: version 1.1.0.** 1.1 is two pieces of work ([CHANGELOG 1.1.0](CHANGELOG.md#twex-110-the-animation-part)).
 > The **animation** part: a clip on the unit's own model (.mesh), campaign map character animations,
 > writing skeletons.dat (untested until `twex anim skelpack-verify` agrees with the game's own pack) and a
 > Blender bridge. The **gap** part: sounds and sound packs, `.texture` files, languages and translation
 > sheets, historic and custom battles, saved games, releases and hotfixes, the engine's `.cfg` settings,
 > crash dumps, the engine's own file list and tools, and mods that build on other mods. The agent is the
 > TWEX Agent 1.7.0, now a team: a Foreman, five supervisors and the AI lead, and their helpers.
-> Earlier versions are in the `CHANGES-*.md` files. Everything below has passed this project's tests on
+> Earlier versions are in [CHANGELOG.md](CHANGELOG.md). Everything below has passed this project's tests on
 > Linux. **Nothing has been run on Windows or in the game yet.**
 
 This README has five parts: [how to install and start TWEX](#start-here-on-windows), [how to do each

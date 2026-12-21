@@ -4,7 +4,7 @@
 model drawn moving with the bones), and three new tabs: **Campaign map** (descr_model_strat.txt
 characters, their map slots, a preview on the idle clip), **Skeleton pack** (verify TWEX's
 skeletons.dat writer against a real pack, write the mod's pack - untested - and read every field)
-and **Blender** (the add-on, a clip out, a clip back). Picture: [a model on a clip](window-anim-model.png).
+and **Blender** (the add-on, a clip out, a clip back). Picture: [a model on a clip](images/window-anim-model.png).
 
 **1.0.0:** a new page, **Animations** ([docs/ANIMATION.md](ANIMATION.md), `gui/anim_page.py`), with five
 tabs. Skeletons: the route the game reads its animations by, every skeleton type with where it comes
@@ -15,7 +15,7 @@ game's 20 frames a second; compare two clips' bones; retime by speed or length, 
 count, close a loop, reverse, or any operation as JSON, to the same file or a new one. Skeleton files:
 edits to `descr_skeleton.txt`, `descr_skeleton_ex.txt` and `descr_engine_skeleton.txt` as operations,
 and the option-order fix. Packs: list, one packed type, unpack, build the mod's clip pack. Scripted
-(M2EX): `animations.register` definitions, checked and written. Picture: [the Animations page](window-anim.png).
+(M2EX): `animations.register` definitions, checked and written. Picture: [the Animations page](images/window-anim.png).
 
 **0.5.0:** the tabs became pages chosen from a rail on the left, each with a title and a
 sentence on what it is for; the type is larger (at least 10.5 pt) and results are formatted
@@ -24,7 +24,7 @@ built the first time the page is shown and opens the top row's mod; it keeps its
 toolbar, Review and save, and undo, and its saves land in the same `.twex/history` as TWEX's.
 The shared Results pane hides on that page. Closing TWEX with unsaved map edits asks to save,
 discard or cancel. The **Interface** page edits Rome's `.sd.xml` and `.lnt` files
-(`gui/ui_page.py`). Pictures, taken on Linux with no screen: [the Map page](window-map.png), [Check and fix](window-check.png).
+(`gui/ui_page.py`). Pictures, taken on Linux with no screen: [the Map page](images/window-map.png), [Check and fix](images/window-check.png).
 The map editor's settings and your own plugins are in TWEX's settings
 folder (`%APPDATA%\TWEX`, or `TWEX_CONFIG`). The launcher now installs numpy and Pillow with
 PySide6 (`.[gui]`), and sets itself up again by itself because `pyproject.toml` changed.
@@ -35,8 +35,8 @@ situation you set, surveys and compares labels and presets, builds a label from 
 your settings, gives factions a label and personas, and writes or brings in profiles. Battle AI
 shows the value the engine ends up with for every `config_ai_battle.xml` setting, sets values or a
 preset, fills in missing difficulties, edits `descr_formations_ai.txt`, and lists the
-`descr_ex.txt` settings that change the AI. Pictures: [Campaign AI](window-cai.png),
-[Battle AI](window-bai.png).
+`descr_ex.txt` settings that change the AI. Pictures: [Campaign AI](images/window-cai.png),
+[Battle AI](images/window-bai.png).
 
 TWEX is for people as much as for AI. Since 0.4.0 a modder can open it by double-click on
 Windows, with no command prompt, and every tool the command line has is in the window.

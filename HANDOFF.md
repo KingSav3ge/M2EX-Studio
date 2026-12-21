@@ -122,7 +122,7 @@ Studio; now KingSav3ge/TWEX-EMBT), and the tool is "Total War Extended: Engine &
 ## 2026-12-20 — Claude — 1.1.0 (animation part): models, campaign map, skeletons.dat, Blender
 
 Asked by Ian: "Build them into TWEX" (the four animation gaps 1.0.0 listed). Another thread owns the rest of
-1.1 and the final README and zips; it merges this tree. [CHANGES-1.1.0.md](CHANGES-1.1.0.md) has this part.
+1.1 and the final README and zips; it merges this tree. [CHANGELOG 1.1.0](CHANGELOG.md#twex-110-the-animation-part) has this part.
 
 - `src/twex/anim/`: `mesh.py` (.mesh Boost archive read/write, problems, skinning), `casgeo.py` (.cas
   geometry: rigid/flexi/weighted, posed), `strat.py` (descr_model_strat.txt, map slots), `skelpack.py`
@@ -133,14 +133,14 @@ Asked by Ian: "Build them into TWEX" (the four animation gaps 1.0.0 listed). Ano
   map, Skeleton pack, Blender. Version 1.1.0 in code; tests/test_anim_more.py (23).
 - 1.1.0 gap work (2026-12-20): sound, texture, lang, battles, saves, release, cfg, crash-dump, files,
   tools; mod chains; agent 1.7.0 (Foreman, five supervisors and the AI lead, 25 helpers). See
-  CHANGES-1.1.0.md; tests/test_gaps_110.py. Not run on Windows or in game.
+  CHANGELOG 1.1.0; tests/test_gaps_110.py. Not run on Windows or in game.
 - UNTESTED: skeletons.dat writing until `twex anim skelpack-verify` is run on a game copy with its own
   descr_skeleton.txt, clips and skeletons.dat. Likely differences listed in skelpack.UNSURE.
 - Next: run skelpack-verify on the game's files; open a real .mesh and strat .cas; run the add-on in Blender.
 
 ## 2026-12-20 — Claude — 1.0.0: battle animations
 
-Asked by Ian: "Animation editing" as the 1.0 addition. [CHANGES-1.0.0.md](CHANGES-1.0.0.md) has the list,
+Asked by Ian: "Animation editing" as the 1.0 addition. [CHANGELOG 1.0.0](CHANGELOG.md#twex-100-battle-animations) has the list,
 [docs/ANIMATION.md](docs/ANIMATION.md) the guide.
 
 - `src/twex/anim/`: `cas.py` (.cas read/write/changes/pose), `skeleton.py` (descr_skeleton files read as the
@@ -159,7 +159,7 @@ Asked by Ian: "Animation editing" as the 1.0 addition. [CHANGES-1.0.0.md](CHANGE
 ## 2026-12-20 — Claude — 0.9.0: the 0.8 gaps filled
 
 Asked by Ian: "Build them into TWEX" (the rows of 0.8.2's "What is not here yet").
-[CHANGES-0.9.0.md](CHANGES-0.9.0.md) has the list.
+[CHANGELOG 0.9.0](CHANGELOG.md#twex-090-the-gaps-filled) has the list.
 
 - `formats/lzo.py` (LZO1X encoder; pack3 blocks compressed by default), `formats/strings.py` (.strings.bin
   writer from the engine's reader), `mod.py` reads the game's packs through M2EX Studio's pack reader into
@@ -179,7 +179,7 @@ Asked by Ian: "Build them into TWEX" (the rows of 0.8.2's "What is not here yet"
 ## 2026-12-20 — Claude — 0.8.2: the two 0.8.1s merged
 
 Two 0.8.1s were made the same night on 0.8.0 (AWiTW and DLVA threads); the coordinator asked for one
-merge. [CHANGES-0.8.2.md](CHANGES-0.8.2.md) has the list.
+merge. [CHANGELOG 0.8.2](CHANGELOG.md#twex-082-the-two-081s-in-one) has the list.
 
 - Simulator: the AWiTW part keeps the name `cai` (on by default, decides wars and peace from each label);
   the DLVA part is now `cai_scale` (off by default; runs only with `cai` off, otherwise its part line says
@@ -194,7 +194,7 @@ merge. [CHANGES-0.8.2.md](CHANGES-0.8.2.md) has the list.
 ## 2026-12-20 — Claude — 0.8.1 (AWiTW version): campaign AI in the simulator; baselines
 
 Asked by Ian (AWiTW work): simulations for every faction on every AI preset, and baselines kept as test data
-to compare the simulator's formulae with the game. [CHANGES-0.8.1.md](CHANGES-0.8.1.md) has the list.
+to compare the simulator's formulae with the game. [CHANGELOG 0.8.1](CHANGELOG.md#twex-081-two-versions-both-built-on-080) has the list.
 
 - `sim/cai.py` (CaiMixin): the part `cai` asks each faction's label (cai_eval) about its neighbours, enemies
   and the rebels each turn; wars, peace, warmth, garrisons and attack edges follow. Numbers in SimConfig
@@ -211,7 +211,7 @@ to compare the simulator's formulae with the game. [CHANGES-0.8.1.md](CHANGES-0.
 
 Asked by Ian (DLVA thread): run simulations for every faction on every AI preset, and keep the results
 as test data to compare TWEX's simulation with real play. The simulator ignored campaign AI labels, so
-presets gave identical campaigns. [CHANGES-0.8.1.md](CHANGES-0.8.1.md) has the list.
+presets gave identical campaigns. [CHANGELOG 0.8.1](CHANGELOG.md#twex-081-two-versions-both-built-on-080) has the list.
 
 - `src/twex/sim/cai_bridge.py` (part `cai`, `cai_scale` since 0.8.2): label survey -> factors on war, peace, alliances and
   betrayal; religion preference for labels naming religions; cached by file hash. Wired into
@@ -228,7 +228,7 @@ presets gave identical campaigns. [CHANGES-0.8.1.md](CHANGES-0.8.1.md) has the l
 
 Asked by Ian: "build in what we can" from the M2EX/REX gap analysis, rewrite the documents to
 present TWEX as a new tool built from its sources, rename the agent to the TWEX Agent (helpers
-too) and give TWEX's other systems helpers. [CHANGES-0.8.0.md](CHANGES-0.8.0.md) has the list,
+too) and give TWEX's other systems helpers. [CHANGELOG 0.8.0](CHANGELOG.md#twex-080-engine-additions) has the list,
 [docs/EX.md](docs/EX.md) the guide.
 
 - `src/twex/ex/`: `scan.py` reads the engine's parsers into `ex/data/engine_catalogue.json` (run
@@ -248,13 +248,13 @@ too) and give TWEX's other systems helpers. [CHANGES-0.8.0.md](CHANGES-0.8.0.md)
   REX's battle look, descr_character, the city viewer and engine-side tools (each needs its own
   format work or the running game); naval queues are covered only by the switch and capability
   checks.
-- Found on DLVA: see CHANGES-0.8.0.md. Not run on Windows or in the game.
+- Found on DLVA: see CHANGELOG 0.8.0. Not run on Windows or in the game.
 
 ## 2026-12-20 — Claude — 0.7.0: campaign AI and battle AI
 
 Asked by Ian: "Start building it" (BAI and CAI editing), and that CAI and BAI building be "very
 capable and detailed, creating CAI profiles for factions, CAI Presets. Same goes for BAI."
-[CHANGES-0.7.0.md](CHANGES-0.7.0.md) has the list, [docs/AI.md](docs/AI.md) the guide.
+[CHANGELOG 0.7.0](CHANGELOG.md#twex-070-campaign-ai-and-battle-ai) has the list, [docs/AI.md](docs/AI.md) the guide.
 
 - `src/twex/ai/`: `schema.py` (the engine's fields, globals, personas), `cai.py` (read and edit
   `descr_campaign_ai_db_ex.xml`, keeping text), `cai_eval.py` (the engine's decision rules: explain,
@@ -282,7 +282,7 @@ capable and detailed, creating CAI profiles for factions, CAI Presets. Same goes
 ## 2026-12-20 — Claude — 0.6.1: TWEX and the M2EX agent in step
 
 Asked by Ian: "Sync TWEX and the M2EX Agent that now also resides within it".
-[CHANGES-0.6.1.md](CHANGES-0.6.1.md) has the list.
+[CHANGELOG 0.6.1](CHANGELOG.md#twex-061-twex-and-the-m2ex-agent-in-step) has the list.
 
 - `src/twex/agents/twex-agent` is now twex-agent 1.1.0: its skill's tool map, references, lead,
   specialists, `/twex-agent:setup`, README and Console agent describe TWEX 0.6, and
@@ -299,7 +299,7 @@ Asked by Ian: "Sync TWEX and the M2EX Agent that now also resides within it".
 ## 2026-12-20 — Claude — 0.6.0: the simulator's missing parts; the M2EX agent replaces the nine
 
 Asked by Ian: "Add what's missing" to the campaign simulator, and (his upload) "This agent is to
-replace the several agents that are in TWEX". [CHANGES-0.6.0.md](CHANGES-0.6.0.md) has the list,
+replace the several agents that are in TWEX". [CHANGELOG 0.6.0](CHANGELOG.md#twex-060-the-campaign-simulators-missing-parts-and-the-m2ex-modding-agent) has the list,
 [docs/CAMPAIGN_SIM.md](docs/CAMPAIGN_SIM.md) how the model works and what it still leaves out.
 
 - `src/twex/sim`: `data.py` reads the files each part needs; `world.py` builds characters, fleets,
@@ -322,7 +322,7 @@ replace the several agents that are in TWEX". [CHANGES-0.6.0.md](CHANGES-0.6.0.m
 
 Asked by Ian: bring into TWEX what still lived only in M2EX Studio and Warrior_Queen's six
 repositories, make the window easier to read, and show and edit the map as M2EX Studio does.
-[CHANGES-0.5.0.md](CHANGES-0.5.0.md) has the list; NOTICE.md the sources.
+[CHANGELOG 0.5.0](CHANGELOG.md#twex-050-the-map-editor-an-easier-window-and-warrior_queens-tools) has the list; NOTICE.md the sources.
 
 - `src/twex/studio` is M2EX Studio (commit 8282263) whole, with the changes NOTICE lists. Keep it
   close to the Studio, so fixes can move between the two: change only what TWEX needs, and say so
@@ -344,7 +344,7 @@ repositories, make the window easier to read, and show and edit the map as M2EX 
 
 ## 2026-12-20 — Claude — Rovdyr's AWiTW agents folded in
 
-169 tests passing (13 skipped, as before). See [CHANGES-rovdyr-agents.md](CHANGES-rovdyr-agents.md)
+169 tests passing (13 skipped, as before). See [the changelog's Rovdyr section](CHANGELOG.md#rovdyrs-awitw-agents-in-twex)
 for the full list.
 
 - Source: the nine development agents Rovdyr (Rovdyr740) wrote for A World in Total War

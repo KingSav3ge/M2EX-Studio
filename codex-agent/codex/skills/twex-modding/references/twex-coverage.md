@@ -66,7 +66,7 @@ Notes:
 
 ### Sources and credit
 
-Adapted and summarised from **TWEX** (README, FEATURE_MAP, CHANGES-0.5.0, `check/`), **M2EX
+Adapted and summarised from **TWEX** (README, FEATURE_MAP, CHANGELOG 0.5.0, `check/`), **M2EX
 Studio** by Ian Cameron (KingSav3ge), the **UI editor** by Warrior_Queen (CC BY-NC-SA 4.0 +
 source availability), **Rovdyr's** (Rovdyr740) AWiTW notes (facts only, rewritten) and the AWiTW
 0.9.2 patches.
