@@ -1,11 +1,10 @@
 # Changelog
 
-Every TWEX version, newest first. Work done since the last version is in [HANDOFF.md](HANDOFF.md)
-until the next version is cut.
+Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
-## Since 1.1.0 (not yet a version)
+## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes
 
-On main, 2026-12-21. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
+2026-12-21. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
 
 - The map editor's low fertility, high fertility and sparse forest ground colours match the engine.
 - Rome Remastered data is read: its JSON faction file, its unit and strat model lines, its file list.

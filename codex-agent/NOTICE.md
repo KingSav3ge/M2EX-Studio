@@ -2,7 +2,7 @@
 
 This package adapts TWEX Agent 1.7.0 for Codex. The Codex skills, custom
 agents, local MCP launcher, installation scripts and edit-backup hook are
-modified or newly written for this adaptation. The original TWEX 1.1.0
+modified or newly written for this adaptation. The original TWEX 1.2.9
 source is included in `TWEX/`.
 
 TWEX and the TWEX Agent are by KingSav3ge / Ian Cameron of T!DEMarch Studios.

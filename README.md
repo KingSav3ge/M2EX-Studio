@@ -94,7 +94,12 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 
-> **Status: version 1.1.0.** 1.1 is two pieces of work ([CHANGELOG 1.1.0](CHANGELOG.md#twex-110-the-animation-part)).
+> **Status: version 1.2.9** ([CHANGELOG 1.2.9](CHANGELOG.md#twex-129-rome-remastered-data-baselines-mod-diff-and-fixes)):
+> Rome Remastered data is read, `check`/`triage --baseline` compare against a known-good copy, `twex mod-diff`
+> shows what changed between two copies of a mod, save previews list the changed lines, and the ground
+> colours, crash file and browser edition got fixes.
+>
+> 1.1 was two pieces of work ([CHANGELOG 1.1.0](CHANGELOG.md#twex-110-the-animation-part)).
 > The **animation** part: a clip on the unit's own model (.mesh), campaign map character animations,
 > writing skeletons.dat (untested until `twex anim skelpack-verify` agrees with the game's own pack) and a
 > Blender bridge. The **gap** part: sounds and sound packs, `.texture` files, languages and translation
@@ -102,7 +107,7 @@ extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 > crash dumps, the engine's own file list and tools, and mods that build on other mods. The agent is the
 > TWEX Agent 1.7.0, now a team: a Foreman, five supervisors and the AI lead, and their helpers.
 > Earlier versions are in [CHANGELOG.md](CHANGELOG.md). Everything below has passed this project's tests on
-> Linux. **Nothing has been run on Windows or in the game yet.**
+> Linux. **Almost nothing has been run on Windows or in the game yet** (the crash file has, on M2EX).
 
 This README has five parts: [how to install and start TWEX](#start-here-on-windows), [how to do each
 job](#every-workflow), [the agent team](#the-twex-agent-team), [everything TWEX can do](#everything-twex-can-do)

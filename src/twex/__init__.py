@@ -5,7 +5,7 @@ library, a CLI, an MCP server and a window. It was built from the contributing w
 and ALSO_BUILDS_ON, reworked and extended into one design.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.9"
 
 PROJECT = "Total War Extended: Engine & Mod Building Tool"
 
