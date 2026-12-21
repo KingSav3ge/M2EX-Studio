@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 183 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 185 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |

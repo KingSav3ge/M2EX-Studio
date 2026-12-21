@@ -1636,6 +1636,7 @@ def _engine_files(c: Context) -> None:
 
 from . import enginetools  # noqa: E402,F401  (registers its rules)
 
+
 @rule("build")
 def _installed_build(c: Context) -> None:
     """The mod against the engine build installed next to it (or in the base data's game folder): what that
