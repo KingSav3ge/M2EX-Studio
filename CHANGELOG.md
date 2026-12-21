@@ -13,6 +13,8 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
   (`for_each unit`, bracketed condition groups, `local_settlement`, `destroy_unit` and more).
 - Rome Remastered's EDB grammar (tags, aliases, classifications, no_building_tagged), its
   data_controlled_*.json files and descr_campaigns.txt are checked, and faction groups count as faction names.
+- Also checked: RR's toggles/ folder, the six feral_descr_* files and descr_sm_resources.txt's JSON form, whose
+  resources now count in the descr_strat check.
 - The TWEX Agent (Claude and Codex) has a new reference on Rome Remastered data, REX and M2EX.
 
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes

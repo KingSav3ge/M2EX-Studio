@@ -54,7 +54,7 @@ tools don't edit the other data files; the window's Map page does, with a person
 | `disable_ui`, interface style toggles | window Interface | |
 | Banners, textures, sound faction names | checks some (`mod.*` rules in `studio_check`); since 1.1 `.texture` files (`twex_texture_*`) and sounds (`twex_sound_*`) | by hand, backed up, for banners |
 | Princess and marriage data; hidden-resource count | none | AWiTW `check_marriage.py`, `check_recruitment.py` (0.9.2 patches) |
-| Rome Remastered data on REX or M2EX | since 1.2.9: RR data read as RR reads it; RR lines the engine doesn't read and REX's campaign_script limits flagged (`script.rex_*`, `buildings.rr_*`, `rr.*`); see rome-remastered-and-rex.md | descr_mission_modifiers.txt, toggles/, feral_descr_* files by hand |
+| Rome Remastered data on REX or M2EX | since 1.2.9: RR data read as RR reads it; RR lines the engine doesn't read and REX's campaign_script limits flagged (`script.rex_*`, `buildings.rr_*`, `rr.*`); see rome-remastered-and-rex.md | descr_mission_modifiers.txt by hand (no published format) |
 | Diplomacy in the campaign summary | `twex_campaign` leaves it out | `studio_faction` (standings and relations) |
 
 Notes:

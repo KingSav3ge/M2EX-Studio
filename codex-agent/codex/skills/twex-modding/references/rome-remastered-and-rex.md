@@ -15,7 +15,11 @@ M2EX e00a81ef5, both from Dec 7 2026). None of it has been tried in Rome Remaste
   `classification`, `no_building_tagged`); data_controlled_features.json and data_controlled_variables.json (known
   names, types, variables whose feature is off); descr_campaigns.txt (menu, title, folder, the loyalty/religion/
   rebel merchants features). Faction groups count as faction names in EDB `factions { }` lists.
-- Not read yet: descr_mission_modifiers.txt, toggles/, feral_descr_* files, descr_sm_resources.txt's JSON tags.
+- Also checked: toggles/ (`toggle button states.txt`, each classic/remastered feature file; EDB `is_toggled` names
+  must be a toggle feature), the feral_descr_movement_multipliers, grass_textures, grass_usage, tonemap_lut,
+  reputations_and_relations and ai_personality files (names, numbers, order rules, cross-references), and
+  descr_sm_resources.txt's JSON form (subtypes, tags; its names feed the descr_strat resource check). Codes: `rr.*`.
+- Not read: descr_mission_modifiers.txt (Feral publishes no format for it).
 
 ## What the engines read of RR's lines (Pontus builds)
 | Line or file | RR | Pontus REX | M2EX |

@@ -20,8 +20,14 @@ Asked by John: finish TWEX's additions and make sure it has been taught the RR, 
   files group). Faction groups (faction tags, descr_faction_groups.txt) count as names in EDB factions lists.
 - The agent's new reference rome-remastered-and-rex.md (Claude and Codex): how RR data is read, which RR lines each
   engine reads, REX's campaign_script limits, and one script set per engine. tests/test_rex_limits.py.
-- Not done: descr_mission_modifiers.txt, toggles/, feral_descr_* files, descr_sm_resources.txt's JSON tags. The
-  descr_faction_groups.txt format is from rr.py's note, not a Feral guide. Nothing tried in RR or on Windows.
+- Then (John: "Can we get those read"): `twex.formats.rrfiles` reads and checks toggles/ (states file and each
+  classic/remastered feature file; EDB is_toggled names checked against the features), the six feral_descr_*
+  files (movement multipliers, grass textures and usage, tonemap LUT, reputations and relations, AI personality)
+  and descr_sm_resources.txt's JSON form, whose names now feed `strat.resource_unknown` on RR data (before, the
+  line-based reader found none, so the check was skipped). tests/test_rr_files.py.
+- Not done: descr_mission_modifiers.txt (Feral publishes no format; needs a copy from an RR install). The individual
+  toggle files' line format isn't in the guide (both `name :: 1` and `name 1` are read). descr_faction_groups.txt's
+  format is from rr.py's note, not a Feral guide. Nothing tried in RR or on Windows.
 
 ## 2026-12-21 — Claude — the last good start; more Check map fixes and Fix everything
 

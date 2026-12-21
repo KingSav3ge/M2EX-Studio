@@ -532,6 +532,12 @@ def _buildings_rr_grammar(c: Context) -> None:
               "known to read it, and an EDB line the engine doesn't know can stop the file being read.",
               p, used[0][1])
         return
+    from ..formats import rrfiles
+    for name, ln in g.toggles:
+        if name.lower() not in rrfiles.TOGGLE_FEATURES:
+            c.add("buildings.toggle_unknown", "warning", f'is_toggled "{name}" isn\'t one of RR\'s toggle '
+                  "features (toggles/classic and remastered)." + rrfiles._near(name.lower(), rrfiles.TOGGLE_FEATURES),
+                  p, ln)
     if not c.rr:
         rr_only = [(f'is_toggled "{n}"', ln) for n, ln in g.toggles] + list(g.extra_points)
         if rr_only:
@@ -601,7 +607,8 @@ def _rr_switch_files(c: Context) -> None:
     """data_controlled_features.json, data_controlled_variables.json and descr_campaigns.txt."""
     if not (c.rr or c.game.id == "rex"):
         return
-    for rel in ("data_controlled_features.json", "data_controlled_variables.json", "descr_campaigns.txt"):
+    for rel in ("data_controlled_features.json", "data_controlled_variables.json", "descr_campaigns.txt",
+                *RR_FERAL_FILES, "toggles/toggle button states.txt"):
         if c.text(rel) is not None and not c.rr:
             c.add("rr.file_not_read", "note", f"{rel} is a Rome Remastered file; the Pontus REX build doesn't "
                   "read it, so it changes nothing on REX.", c.file(rel))
@@ -677,6 +684,83 @@ def _rr_switch_files(c: Context) -> None:
         for f, n in Counter(folders).items():
             if n > 1:
                 c.add("rr.campaign_twice", "warning", f"Campaign folder {f} is listed {n} times.", p)
+
+
+RR_FERAL_FILES = ("feral_descr_movement_multipliers.txt", "feral_descr_grass_textures.txt",
+                  "feral_descr_grass_usage.txt", "feral_descr_tonemap_lut.txt",
+                  "feral_descr_reputations_and_relations.txt", "feral_descr_ai_personality.txt")
+
+
+@rule("files")
+def _rr_feral_files(c: Context) -> None:
+    """Rome Remastered's toggles/ and feral_descr_* files, as Feral's guides describe them (twex.formats.rrfiles)."""
+    if not (c.rr or c.game.id == "rex"):
+        return
+    from ..formats import rrfiles
+
+    def put(findings, rel):
+        p = c.file(rel)
+        for f in findings:
+            c.add(f["code"], f["severity"], f"{rel}: {f['message']}", p, f["line"])
+    rel = "toggles/toggle button states.txt"
+    t = c.text(rel)
+    if t is not None:
+        put(rrfiles.check_toggle_states(t), rel)
+    for side in ("classic", "remastered"):
+        for d in c.mod.data_dirs[:1]:
+            folder = d / "toggles" / side
+            if folder.is_dir():
+                for q in sorted(folder.glob("*.txt")):
+                    toggle = q.stem.lower()
+                    r = f"toggles/{side}/{q.name}"
+                    if toggle not in rrfiles.TOGGLES:
+                        c.add("rr.toggle_unknown", "warning", f"{r}: {q.stem} isn't one of RR's toggles.", q)
+                        continue
+                    put(rrfiles.check_toggle_file(read_text(q), toggle), r)
+                    other = d / "toggles" / ("remastered" if side == "classic" else "classic") / q.name
+                    if side == "classic" and not other.is_file():
+                        c.add("rr.toggle_pair", "note", f"{r} has no remastered/{q.name} beside it; the game's "
+                              "own is used for the remastered side.", q)
+    t = c.text("feral_descr_movement_multipliers.txt")
+    if t is not None:
+        put(rrfiles.check_movement(t), "feral_descr_movement_multipliers.txt")
+    textures = None
+    t = c.text("feral_descr_grass_textures.txt")
+    if t is not None:
+        textures, found = rrfiles.read_grass_textures(t)
+        put(found, "feral_descr_grass_textures.txt")
+    t = c.text("feral_descr_grass_usage.txt")
+    if t is not None:
+        put(rrfiles.check_grass_usage(t, textures), "feral_descr_grass_usage.txt")
+    for rel, fn in (("feral_descr_tonemap_lut.txt", rrfiles.check_tonemap),
+                    ("feral_descr_reputations_and_relations.txt", rrfiles.check_reputations)):
+        t = c.text(rel)
+        if t is not None:
+            put(fn(t), rel)
+    t = c.text("feral_descr_ai_personality.txt")
+    if t is not None:
+        put(rrfiles.read_ai_personality(t)[2], "feral_descr_ai_personality.txt")
+    got = _rr_json(c, "descr_sm_resources.txt") if c.rr and c.text("descr_sm_resources.txt") is not None \
+        and _looks_json(c.text("descr_sm_resources.txt")) else None
+    if got:
+        put(rrfiles.read_resources_json(got[1])[2], "descr_sm_resources.txt")
+
+
+def _looks_json(text: Optional[str]) -> bool:
+    from ..formats import feraljson
+    return bool(text) and feraljson.looks_like(text)
+
+
+def _resource_names(c: Context) -> Optional[set]:
+    """The resources descr_sm_resources.txt defines: type lines, or the names in RR's JSON form."""
+    t = c.text("descr_sm_resources.txt")
+    if t is not None and _looks_json(t):
+        from ..formats import feraljson, rrfiles
+        try:
+            return set(rrfiles.read_resources_json(feraljson.loads(t))[0])
+        except feraljson.FeralJsonError:
+            return None
+    return _names_after(t, "type")
 
 
 # ---------------------------------------------------------------------------
@@ -787,7 +871,7 @@ def _strat_traits(c: Context) -> None:
         return
     traits = _names_after(c.text("export_descr_character_traits.txt"), "Trait")
     ancs = _names_after(c.text("export_descr_ancillaries.txt"), "Ancillary")
-    resources = _names_after(c.text("descr_sm_resources.txt"), "type")
+    resources = _resource_names(c)
     for n, line in clean_lines(text):
         head, _, rest = line.partition(" ")
         if "\t" in head:
