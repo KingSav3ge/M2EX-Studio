@@ -95,7 +95,8 @@ def tools(s: Session) -> Dict[str, tuple]:
                          "automatic fixes with how much each would do.",
                          _obj({"only": {"type": "array", "items": S}, "limit": I}), True, False,
                          lambda a: s.check(a.get("only"), int(a.get("limit", 300)))),
-        "studio_fix": ("Apply one of Check map's automatic fixes by its code. One undo step.",
+        "studio_fix": ("Apply one of Check map's automatic fixes by its code, or all of them (code \"all\": every "
+                       "fix with something to do, in a set order, repeated until nothing changes). One undo step.",
                        _obj({"code": S}, ["code"]), False, False, lambda a: s.fix(a["code"])),
         "studio_undo": ("Undo the last edit step (not a save).", _obj({}), False, False, lambda a: s.undo()),
         "studio_redo": ("Redo the last undone step.", _obj({}), False, False, lambda a: s.redo()),

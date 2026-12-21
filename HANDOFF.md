@@ -3,6 +3,26 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — the last good start; more Check map fixes and Fix everything
+
+Asked by John: keep the last good version automatically, and have more errors and warnings fixed
+automatically from the map editor.
+
+- `twex.goodcopy`: when a start from TWEX (play with start, game-watch) logs `phase DataBuild ->
+  CampaignStart`, the watcher keeps the mod's text, scripts and map images in `<mod>/.twex/last-good`
+  (every other file listed with size and time; unchanged files are moved, not copied again). It counts
+  even if the game crashes later. `triage` uses it as the baseline when none is given (`--baseline none`
+  skips); `mod-diff MOD` alone compares with it. CLI `last-good [--take]`, MCP `twex_last_good`, window
+  button. tests/test_last_good.py. Not yet seen on a real start on Windows.
+- Check map fixes (`studio/edit/repair_more.py`): `climate_nearest`, `marker_orphan`, `port_coast`,
+  `region_values`, `character_on_map`, `port_building_drop`, `names_add`; `object_position` now also
+  takes objects off the map. `fixes.apply(doc, "all")` runs every fix with something to do in
+  `ALL_ORDER` as one undo step (up to 3 passes); the map window has Fix everything (menu and
+  problems panel), the browser edition a Fix everything button, `studio_fix` takes `all`.
+  tests/studio/test_repair_more.py.
+- `port_building_drop` removes the building; a province that should have a port needs one painted.
+  `names_add` writes the key with spaces as the display name.
+
 ## 2026-12-21 — Claude — the crash file, tested on Windows with the real game
 
 Asked by John. On his PC (M2EX from Steam, main at 4c30eb3) `twex game-watch` and `twex play --start` both
