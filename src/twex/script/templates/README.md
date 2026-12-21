@@ -10,21 +10,36 @@ I've credited it in `CREDITS.md`.
 Some of these scripts haven't had a full playthrough yet, so try them on a test campaign first. If one misbehaves, open
 an issue and let me know.
 
+## Two sets, one loader
+
+The scripts come as two sets, each written for its own engine and shipped side by side:
+
+- `script/m2ex/` for M2EX (Medieval II: Total War)
+- `script/rex/` for REX (Rome: Total War)
+
+`script/modules/00_compat.nut` is the loader. It asks the engine which game is running (`::scripting.port()`) and
+loads every module of that game's set. It holds no game logic of its own.
+
 ## How to use a script
 
-1. Copy the `.nut` into `<Medieval II Total War>\script\modules\`. That's the game folder, not your mod folder.
+1. Copy `script/modules/00_compat.nut`, and the set folder for your game (`script/m2ex/` or `script/rex/`), into the
+   game's `script` folder: `<Medieval II Total War>\script\` or `<Rome Total War>\script\`. That's the game folder,
+   not your mod folder. You can copy both sets; only the running game's set loads. Keep only `00_compat.nut` in
+   `script/modules`.
 2. Fill in the data table near the top of the file with your own factions, regions and units. The rows already there are
    examples that show the shape.
-3. Copy anything it needs. The top of each file lists it under NEEDS:
+3. Copy anything it needs into the same set folder. The top of each file lists it under NEEDS:
+   - `::dlvaRex` is `00_core.nut` (REX set only; most REX modules need it)
    - `::dlvaInc` is `01_event_engine.nut`
    - `::dlvaOptionOn` is `02_options.nut`
    - `::dlvaCustoms` is `03_customs_engine.nut`
    - `::dlvaUI` is `00_panel_kit.nut` plus `script/ui/panel_kit_renderer.nut`, and the small change in `docs/ui_main_patch.md`
-4. Scripts in that folder run under every mod you have installed. `docs/load_modules_for_one_mod.md` shows how to limit
-   them to yours.
+4. Scripts run under every mod you have installed. Set `MOD` at the top of `00_compat.nut` to your mod's folder name to
+   load the set only under your mod (`docs/load_modules_for_one_mod.md` has the older way, a check in `main.nut`).
 5. Rename the `dlva_` prefix, the `::persistent` names and the console commands to your own, so two mods never share
    saved data.
-6. Start a campaign and check `system.log.txt`. A script that didn't compile shows as `script: MOD FAILED [modules.<name>]`.
+6. Start a campaign and check `system.log.txt`. `[COMPAT]` lines say which set loaded; a module that didn't compile shows
+   as `[COMPAT] MOD FAILED [rex.<name>]` (or `m2ex.<name>`).
 
 Before you install an edited script, run the checkers on it:
 
@@ -36,12 +51,45 @@ python tools/freevars.py my_module.nut
 
 Some AI scripts start in dry run: they only write to the log what they would do, until you switch them on.
 
+## The REX set
+
+The REX set is the same family of modules written for Rome's engine, checked against REX's own API. Where Rome
+has no engine member for something, the module does it Rome's way or leaves it out; nothing is faked through a
+Medieval II name. `script/rex/00_core.nut` keeps in script what Rome's engine doesn't:
+
+- **Unrest**: Rome has no turmoil counter, so unrest turns are kept per town. While a town has turns left, its governor
+  gets `UNREST_POINTS` of unrest. Set `UNREST_MODE = "building"` to keep a hidden building standing instead (give its
+  EDB level a negative `order_bonus_fine`).
+- **Regard** between factions, seeded from the diplomatic state. It never changes a stance by itself.
+- **Turns per year**, measured from the campaign year.
+- **The stipend** of small realms, added to the treasury each turn (Rome has no king's purse).
+- **Turns as a protectorate**, counted from the time it is installed.
+
+Other differences:
+
+- **Culture instead of faith.** Rome has no religions, so modules that group realms by faith group them by culture
+  (the `descr_cultures.txt` name) instead. The example rows are still the Medieval II ones: replace them with names
+  from your Rome campaign.
+- **Decisions.** Rome has no accept/decline event cards. A choice shows as a notice, and the player answers it on the
+  Decisions page of the panel, or with `sq ::dlva_card(true)` / `sq ::dlva_card(false)` in the console.
+- **No castles, crusades, papacy, recruitment pools or AI labels.** Those parts are left out.
+- Reviving a dead faction (revivals, pretender risings) writes `Faction.status`, which REX allows but hasn't been
+  tested in game.
+
+Each REX module says what it does differently under REX SET in its header. Six modules are Medieval II only and have
+no REX version: `faith_leaders_and_holy_wars`, `faith_waves`, `faith_yearly_practices`, `holy_cities`,
+`military_orders_events` and `unit_upgrades`.
+
+Nothing in the REX set has been played in game yet.
+
 ## What's here
 
 ### Core services (load first)
 
 | File | What it does |
 | --- | --- |
+| `modules/00_compat.nut` | The loader: finds out which engine is running and loads the M2EX or the REX set. No game logic. |
+| `rex/00_core.nut` | REX set only: what Rome's engine doesn't keep (unrest turns, regard, turns per year, stipends, protectorate turns). |
 | `00_panel_kit.nut` | Immediate-mode panel kit (::dlvaUI) rebuilt on the daRg overlay after M2EX dropped ::UI. Launcher strip of medallion buttons, one window at a time, tabs, bars, wrapped text, tooltips, wheel scroll. Screens call kit.register({id,title,tip,icon,order,draw=function(area){...}}). |
 | `01_event_engine.nut` | Shared services for event modules: engine-clock quarters, once-per-save receipts, an accept/decline card queue (one player card at a time, AI answers at once), a chronicle, news routing and promises with due dates. |
 | `03_customs_engine.nut` | Rules engine for customs of a faith or culture: other modules hand it a book of data (when, needs, cost, effects, outcomes) and it runs every faction each turn, raises cards and draws a panel page with the player's buttons. Every key is documented at its top. |

@@ -3,6 +3,21 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — script templates: separate M2EX and REX sets
+
+Asked by John: M2EX and REX get their own scripts, shipped side by side, and the compat file only picks the
+set. Done in KingSav3ge/M2EX-Script-Templates PR #2 (merged) and PR #3 (the panel kit registered a renderer
+name the repo doesn't ship). `src/twex/script/templates` is re-synced (SOURCE.txt has the commit):
+`script/m2ex` (67, unchanged), `script/rex` (61 written for Rome plus `00_core.nut`), and the loader
+`script/modules/00_compat.nut`, which reads `::scripting.port()` and requires that set.
+
+- `twex script templates|template|template-add` (and the MCP tools, and the window's Script templates page)
+  take `--game m2ex|rex` (default m2ex). `template-add` writes the modules into `script/<set>` and always
+  adds the loader. A template asked for in the wrong set says which set has it.
+- The REX set was checked name by name against REX's generated api.d.nut on John's PC (that file comes from
+  the private engine source and stays there). None of it has been played in game; its example data rows are
+  still the Medieval II ones.
+
 ## 2026-12-21 — Claude — the crash file, tested on Windows with the real game
 
 Asked by John. On his PC (M2EX from Steam, main at 4c30eb3) `twex game-watch` and `twex play --start` both
@@ -170,7 +185,7 @@ Asked by Ian: "Build them into TWEX" (the rows of 0.8.2's "What is not here yet"
 - `formats/lzo.py` (LZO1X encoder; pack3 blocks compressed by default), `formats/strings.py` (.strings.bin
   writer from the engine's reader), `mod.py` reads the game's packs through M2EX Studio's pack reader into
   `<settings>/pack-cache` (TWEX_PACKS=0 off).
-- `script/templates/` (Ian's 67 templates, unchanged), `script/templates.py`, `script/nutcheck.py` (the three
+- `script/templates/` (Ian's templates, unchanged: script/m2ex 67, script/rex 61, the loader script/modules/00_compat.nut), `script/templates.py`, `script/nutcheck.py` (the three
   checkers, ported; same output as the originals on all 68 files).
 - `engine/testpacks.py` (testing hub format, scan, report), `vendor/data/features.tsv`.
 - `vendor/m2tw_modding/` (14 Build Tool modules, unchanged), `engine/modding.py` (their CLI restated; mod

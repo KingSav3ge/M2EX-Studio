@@ -19,7 +19,7 @@ to the game's files (`twex_ex_*`): the engine switch files, the new unit lines (
 spacing, several models per unit, replenishment), REX's senates, event counters, recruitment pools
 and capability words, and it checks scripts against the engine's current Squirrel and Lua API.
 Since 0.9 it compresses the archives it builds and writes `.strings.bin` (`twex_strings_build`),
-its checks read the game's `.pack` archives, it ships Ian's 67 script templates and their three
+its checks read the game's `.pack` archives, it ships Ian's script templates (67 for M2EX, 61 for REX) and their three
 checkers (`twex_script_templates`, `twex_script_lint`), the testing hub's test packs and feature
 scan (`twex_testpack_*`, `twex_feature_scan`), and the Build Tool's engine modding (`twex_engine_add`,
 `twex_engine_mod_*`, `twex_engine_edit_data`, `twex_engine_trigger_add`), its branches

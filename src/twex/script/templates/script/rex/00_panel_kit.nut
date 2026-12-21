@@ -1,5 +1,5 @@
 // ============================================================================
-// 00_panel_kit.nut
+// 00_panel_kit.nut (REX set)
 // By KingSav3ge (T!DEMARCH Studios). MIT licence.
 //
 // Immediate-mode panel kit (::dlvaUI) rebuilt on the daRg overlay after M2EX dropped ::UI. Launcher
@@ -330,7 +330,7 @@ try { if (::Enum.UiContext.campaignLive == null) log("campaignLive is null") } c
 
 try {
     if (!("uiTools" in getroottable())) ::uiTools <- {}
-    ::uiTools.dlvaCompat <- { module = "ui.dlva_ui_compat", ctl = ::dlvaUI }
+    ::uiTools.dlvaCompat <- { module = "ui.panel_kit_renderer", ctl = ::dlvaUI }
     log("overlay registered")
 } catch (e) { log("uiTools unavailable: " + e) }
 
