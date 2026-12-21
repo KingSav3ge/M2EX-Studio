@@ -31,8 +31,11 @@ repeats.
 """
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -401,10 +404,47 @@ def setup(mod_root: Path, game: Optional[Path] = None, game_id: str = "m2ex") ->
     return Setup(game, exe, mod_root.name, cfg, log, problems, game_id)
 
 
+#: how many earlier logs keep_previous_log keeps for each game
+KEEP_LOGS = 10
+
+
+def logs_dir(game_id: str = "m2ex") -> Path:
+    """Where TWEX keeps the game's earlier logs: outside the game folder and the mod."""
+    from .ex.scan import user_dir
+    return user_dir() / "logs" / game_id
+
+
+def keep_previous_log(s: Setup) -> Optional[Path]:
+    """The game rewrites system.log.txt on every start, so copy the last one aside first.
+
+    The copy is named for when the game last wrote the log; only the newest KEEP_LOGS are kept.
+    Returns the copy, or None when there was no log or it couldn't be copied."""
+    if s.log is None or not s.log.is_file() or s.log.stat().st_size == 0:
+        return None
+    try:
+        folder = logs_dir(s.game_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(s.log.stat().st_mtime))
+        dest = folder / f"system.log.{stamp}.txt"
+        if not dest.exists():
+            shutil.copy2(s.log, dest)
+        old = sorted(folder.glob("system.log.*.txt"), key=lambda p: p.name)
+        for p in old[:-KEEP_LOGS]:
+            p.unlink()
+        return dest
+    except OSError:
+        return None
+
+
 def launch(s: Setup) -> subprocess.Popen:
+    """Start the game. The last system.log.txt is copied aside first (keep_previous_log); the copy's
+    path is on the returned process as previous_log."""
     if s.exe is None or s.game is None:
         raise RuntimeError(" ".join(s.problems) or "No engine exe found.")
-    return subprocess.Popen(s.command(), cwd=str(s.game))
+    kept = keep_previous_log(s)
+    proc = subprocess.Popen(s.command(), cwd=str(s.game))
+    proc.previous_log = kept                    # type: ignore[attr-defined]
+    return proc
 
 
 def newest_report(s: Setup, since: float = 0.0) -> Optional[Path]:
@@ -439,9 +479,10 @@ def mod_file(mod_root: Path, rel: str) -> Optional[Path]:
 
 # twex: the summary as plain data --------------------------------------------------
 def report(log: Optional[Path] = None, reports_dir: Optional[Path] = None, worst: str = "warning",
-           limit: int = 100, harmless: bool = False) -> dict:
+           limit: int = 100, harmless: bool = False, since: Optional[float] = None) -> dict:
     """The problems in a system.log.txt, most serious first with repeats
-    counted, and the newest crash report beside it if there is one."""
+    counted, and the newest crash report beside it if there is one
+    (with since, only a report written at or after that time)."""
     out: dict = {"log": str(log) if log else None, "problems": [], "counts": {}, "crash": None}
     if log is not None and Path(log).is_file():
         entries = read_log(Path(log))
@@ -466,6 +507,8 @@ def report(log: Optional[Path] = None, reports_dir: Optional[Path] = None, worst
         out["note"] = f"No log at {log}: the game writes it when it starts."
     if reports_dir is not None and Path(reports_dir).is_dir():
         got = sorted(Path(reports_dir).glob("report-*.txt"), key=lambda p: p.stat().st_mtime)
+        if since is not None:
+            got = [p for p in got if p.stat().st_mtime >= since]
         if got:
             c = read_crash(got[-1])
             out["crash"] = {"file": str(got[-1]), "summary": crash_summary(c)}

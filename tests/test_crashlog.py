@@ -21,12 +21,14 @@ Unrecognised font type: map_names_fallback
 REPORT = "Crash report\nException: EXCEPTION_ACCESS_VIOLATION\nThe game was loading the interface fonts.\n"
 
 
-def stand_in_game(game: Path, crash: bool) -> None:
+def stand_in_game(game: Path, crash: bool, report: bool = True) -> None:
     """An M2EX.exe that writes what the real one would, and exits."""
     exe = game / "M2EX.exe"
     body = (f"from pathlib import Path\nimport sys\nhere = Path(sys.argv[0]).resolve().parent\n"
             f"(here / 'system.log.txt').write_text({(LOG if crash else '17:00:00.000 [game] [info] fine' + chr(10))!r})\n")
-    if crash:
+    if crash and not report:
+        body += "sys.exit(3)\n"
+    elif crash:
         body += (f"(here / 'reports').mkdir(exist_ok=True)\n"
                  f"(here / 'reports' / 'report-1.txt').write_text({REPORT!r})\nsys.exit(3)\n")
     exe.write_text(f"#!{sys.executable}\n" + body)
@@ -46,6 +48,8 @@ class CrashFile(unittest.TestCase):
         self.desk = tmp / "desk"
         os.environ[crashlog.CRASH_DIR_ENV] = str(self.desk)
         self.addCleanup(os.environ.pop, crashlog.CRASH_DIR_ENV, None)
+        os.environ["TWEX_HOME"] = str(tmp / "twex-home")
+        self.addCleanup(os.environ.pop, "TWEX_HOME", None)
 
     def test_a_crash_leaves_one_file_with_everything(self):
         stand_in_game(self.game, crash=True)
@@ -78,6 +82,53 @@ class CrashFile(unittest.TestCase):
         old.write_text(REPORT)
         os.utime(old, (time.time() - 3600, time.time() - 3600))
         self.assertFalse(actions.game_watch(self.mod)["failed"])
+
+    def test_an_old_crash_report_isnt_read_as_this_starts(self):
+        """On Windows the triage quoted a crash report from days before the start."""
+        stand_in_game(self.game, crash=True, report=False)
+        (self.game / "reports").mkdir()
+        old = self.game / "reports" / "report-0.txt"
+        old.write_text("Crash report\nException: OLD_CRASH_FROM_LAST_WEEK\n")
+        os.utime(old, (time.time() - 3600, time.time() - 3600))
+        got = actions.game_watch(self.mod)
+        self.assertTrue(got["failed"])
+        text = Path(got["crash_file"]).read_text(encoding="utf-8")
+        self.assertNotIn("OLD_CRASH_FROM_LAST_WEEK", text)
+        self.assertNotIn("crashed last time", text)
+        self.assertIn("The game wrote no crash report for this start.", text)
+
+    def test_the_last_log_is_kept_before_the_game_rewrites_it(self):
+        stand_in_game(self.game, crash=True)
+        log = self.game / "system.log.txt"
+        log.write_text("17:00:00.000 [game] [info] the session before this one\n")
+        os.utime(log, (time.time() - 3600, time.time() - 3600))
+        got = actions.game_watch(self.mod)
+        kept = Path(got["previous_log"])
+        self.assertEqual(kept.parent, gamelog.logs_dir("m2ex"))
+        self.assertIn("the session before this one", kept.read_text())
+        self.assertNotIn("the session before this one", log.read_text())     # the game rewrote it
+        self.assertIn(f"| Previous log | `{kept}`", Path(got["crash_file"]).read_text(encoding="utf-8"))
+
+    def test_only_the_newest_logs_are_kept(self):
+        s = gamelog.setup(self.mod, self.game)
+        log = self.game / "system.log.txt"
+        for i in range(gamelog.KEEP_LOGS + 3):
+            log.write_text(f"log {i}\n")
+            os.utime(log, (1_700_000_000 + i, 1_700_000_000 + i))
+            gamelog.keep_previous_log(s)
+        kept = sorted(gamelog.logs_dir("m2ex").glob("system.log.*.txt"))
+        self.assertEqual(len(kept), gamelog.KEEP_LOGS)
+        self.assertEqual(kept[-1].read_text(), f"log {gamelog.KEEP_LOGS + 2}\n")
+
+    def test_the_times_are_the_games_own(self):
+        stand_in_game(self.game, crash=True)
+        before = time.time()
+        got = actions.game_watch(self.mod)
+        text = Path(got["crash_file"]).read_text(encoding="utf-8")
+        started = next(l for l in text.splitlines() if l.startswith("| Started |"))
+        self.assertGreaterEqual(time.mktime(time.strptime(started.split("|")[2].strip(), "%Y-%m-%d %H:%M:%S")),
+                                int(before))
+        self.assertNotIn("when this file was written", text)
 
     def test_play_hands_the_game_to_a_watcher_that_outlives_it(self):
         stand_in_game(self.game, crash=True)

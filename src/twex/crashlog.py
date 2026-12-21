@@ -124,10 +124,16 @@ def _when(t: float) -> str:
 
 
 def write(mod_root, s: gamelog.Setup, since: float, exit_code: Optional[int], reasons: Sequence[str],
-          base_data=None, game: Optional[str] = None, extra: Sequence[str] = (), folder=None) -> Path:
-    """Write the Markdown file and return its path."""
+          base_data=None, game: Optional[str] = None, extra: Sequence[str] = (), folder=None,
+          started: Optional[float] = None, ended: Optional[float] = None,
+          previous_log: Optional[Path] = None) -> Path:
+    """Write the Markdown file and return its path.
+
+    since is the cut-off for files that belong to this start (a little before it began);
+    started and ended are when the game really started and stopped, when known."""
     mod_root = Path(mod_root)
-    ended = time.time()
+    ended_known = ended is not None
+    ended = ended if ended_known else time.time()
     out: List[str] = [f"# TWEX crash report: {mod_root.name}", "",
                       "Everything about this start in one file: TWEX's reading of it first, then the game's own "
                       "files. Send the whole file when you ask for help.", "",
@@ -135,17 +141,20 @@ def write(mod_root, s: gamelog.Setup, since: float, exit_code: Optional[int], re
                       f"| Mod | `{mod_root}` |",
                       f"| Game | {s.game_id.upper()}, `{s.game}` |",
                       f"| Command | `{' '.join(s.command()) if s.exe else '(none)'}` |",
-                      f"| Started | {_when(since)} |",
-                      f"| Ended | {_when(ended)} |",
+                      f"| Started | {_when(started if started is not None else since)} |",
+                      f"| Ended | {_when(ended)}{'' if ended_known else ' (when this file was written)'} |",
                       f"| Exit code | {exit_code if exit_code is not None else 'unknown'} |",
-                      f"| Why this file | {'; '.join(reasons) or 'asked for'} |", ""]
+                      f"| Why this file | {'; '.join(reasons) or 'asked for'} |"]
+    if previous_log is not None:
+        out.append(f"| Previous log | `{previous_log}` (the game's log from before this start) |")
+    out.append("")
     out += list(extra)
 
     # TWEX's reading: triage over the mod and this log
     try:
         from . import actions
         from .readable import _text_triage
-        tri = actions.triage(mod_root, base_data, game=game, log=str(s.log) if s.log else None)
+        tri = actions.triage(mod_root, base_data, game=game, log=str(s.log) if s.log else None, since=since)
         out += ["## What to do first", ""] + [f"- {t}" for t in tri["do_first"]] + [""]
         out += ["## TWEX's triage", "", _fence(_text_triage(tri))]
     except Exception as exc:                            # a broken mod mustn't lose the rest of the file
@@ -197,10 +206,12 @@ def write(mod_root, s: gamelog.Setup, since: float, exit_code: Optional[int], re
 
 
 def after_run(mod_root, s: gamelog.Setup, since: float, exit_code: Optional[int], base_data=None,
-              game: Optional[str] = None, folder=None) -> Optional[Path]:
+              game: Optional[str] = None, folder=None, started: Optional[float] = None,
+              ended: Optional[float] = None, previous_log: Optional[Path] = None) -> Optional[Path]:
     """The file for a start that failed, or None when it didn't."""
     why = failure(s, since, exit_code)
-    return write(mod_root, s, since, exit_code, why, base_data, game, folder=folder) if why else None
+    return write(mod_root, s, since, exit_code, why, base_data, game, folder=folder, started=started,
+                 ended=ended, previous_log=previous_log) if why else None
 
 
 # -- watching a start in the background -------------------------------------------------------------------
@@ -234,8 +245,13 @@ def start_watcher(mod_root, base_data=None, game: Optional[str] = None) -> subpr
 
 def run_and_watch(mod_root, s: gamelog.Setup, base_data=None, game: Optional[str] = None, folder=None) -> dict:
     """Start the game, wait for it to end, and write the file if it failed."""
-    since = time.time() - 2
+    started = time.time()
+    since = started - 2                                 # file times can lag the clock a little
     proc = gamelog.launch(s)
     code = proc.wait()
-    path = after_run(mod_root, s, since, code, base_data, game, folder=folder)
-    return {"exit_code": code, "failed": path is not None, "crash_file": str(path) if path else None}
+    ended = time.time()
+    kept = getattr(proc, "previous_log", None)
+    path = after_run(mod_root, s, since, code, base_data, game, folder=folder, started=started, ended=ended,
+                     previous_log=kept)
+    return {"exit_code": code, "failed": path is not None, "crash_file": str(path) if path else None,
+            "previous_log": str(kept) if kept else None}

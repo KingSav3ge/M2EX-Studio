@@ -131,15 +131,17 @@ def list_fixes() -> dict:
     return {"fixes": {code: label for code, (label, _fn) in fixes.FIXES.items()}, "rule_groups": check_mod.groups()}
 
 
-def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
+def triage(mod, base_data=None, campaign=None, game=None, log=None, since: Optional[float] = None) -> dict:
     """Everything known about a mod's state in one report: the checks, the
-    game's last log if there is one, and what to do first."""
+    game's last log if there is one, and what to do first. With since (a start
+    time), only a crash report written after it counts."""
     m = open_mod(mod, base_data)
     g = game_of(m, game, campaign)
     rep = check(mod, base_data, campaign, game, limit=60)
     setup = gamelog.setup(m.root, Path(base_data) if base_data and (Path(base_data) / g.exe).is_file() else None, g.id)
     log_path = Path(log) if log else setup.log
-    log_rep = gamelog.report(log_path, setup.reports() if setup.game else None, limit=30) if log_path else None
+    log_rep = (gamelog.report(log_path, setup.reports() if setup.game else None, limit=30, since=since)
+               if log_path else None)
     todo = []
     named = _where_unknown_names(m, log_rep)
     for u in named:
@@ -158,7 +160,8 @@ def triage(mod, base_data=None, campaign=None, game=None, log=None) -> dict:
     if c["error"]:
         todo.append(f"Then the {c['error']} error(s): the game loads, but wrong.")
     if log_rep and log_rep.get("crash"):
-        todo.append("The game crashed last time: read the crash summary below.")
+        todo.append(("The game crashed on this start" if since is not None else "The game crashed last time")
+                    + ": read the crash summary below.")
     if log_rep and log_rep.get("counts", {}).get("error"):
         todo.append("The game's own log has errors: each names its file and line where the game gave one.")
     # the last error, the likeliest parts of the mod and a test for each (from Rovdyr's crash notes)
