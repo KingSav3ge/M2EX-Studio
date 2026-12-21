@@ -15,6 +15,7 @@ Nothing here can write to the person's mod. Changes leave as a ZIP.
 """
 from __future__ import annotations
 
+import gc
 import io
 import json
 import time
@@ -80,6 +81,15 @@ def sort_files(paths: List[str]) -> dict:
     return {"name": parts[-1] if parts else "mod", "read": read, "named": named, "packs": packs}
 
 
+def free() -> None:
+    """Free a map that was let go. A session and its map refer to each other,
+    so only Python's cycle collector frees them, and it counts objects, not
+    bytes: a few large arrays never prompt it. In a browser, memory taken
+    stays taken (up to 4 GB in all), so a large mod opened again without this
+    keeps every earlier copy until the page runs out."""
+    gc.collect()
+
+
 def _rgba(argb: np.ndarray) -> bytes:
     """0xAARRGGBB pixels as the R, G, B, A bytes a canvas takes."""
     a = np.ascontiguousarray(argb, dtype=np.uint32)
@@ -130,7 +140,20 @@ class Web:
     def open(self, campaign: Optional[str] = None) -> dict:
         self.session.open(str(self.root), campaign)
         self.render = Renderer(self.session.need())
+        free()
         return self.status()
+
+    def discard(self) -> dict:
+        out = self.session.discard()
+        self.render = Renderer(self.session.need())
+        free()
+        return out
+
+    def close(self) -> None:
+        """Let go of the map. The page calls this before dropping a mod."""
+        self.session.doc = None
+        self.render = None
+        free()
 
     def status(self) -> dict:
         d = self.session.need()
@@ -249,7 +272,7 @@ ACTIONS = {
     "undo": lambda w, a: w.session.undo(),
     "redo": lambda w, a: w.session.redo(),
     "changes": lambda w, a: w.changes(),
-    "discard": lambda w, a: w.session.discard(),
+    "discard": lambda w, a: w.discard(),
 }
 
 

@@ -48,20 +48,21 @@ async function open({ files, campaign }) {
     say("Opening the map…");
     next.open(campaign ?? null);
   } catch (err) {
-    next.destroy();
-    removeTree(`/mods/${opened}`);
+    drop(next, `/mods/${opened}`);
     throw err;
   }
-  if (web) {
-    web.destroy();
-    removeTree(openRoot);
-  }
+  if (web) drop(web, openRoot);
   web = next;
   openRoot = `/mods/${opened}`;
   return { name: plan.name, packs: plan.packs, status: call("status", {}) };
 }
 
-function removeTree(path) {
+// Frees a mod's map and files. Memory a browser's Python has taken is never
+// given back, but freed memory is used again, so this keeps reopening a large
+// mod from running the page out.
+function drop(mod, path) {
+  mod.close();
+  mod.destroy();
   py.globals.get("remove_tree")(path);
 }
 
@@ -83,9 +84,17 @@ const actions = {
   download: () => bytes(web.download()),
 };
 
+const OUT_OF_MEMORY = "The browser ran out of memory for this mod. Reload the page to start again; "
+  + "changes not yet downloaded are lost.";
+
 function plain(err) {
+  // Out of memory shows as a MemoryError, a failed allocation, or (when even
+  // the answer can't be made) an answer that is only spaces.
+  const text = String(err?.message ?? err);
+  if (/MemoryError|out of memory|Cannot enlarge memory|Array buffer allocation failed/i.test(text)
+      || (err instanceof SyntaxError && /JSON/.test(text))) return OUT_OF_MEMORY;
   // A Python error arrives as a whole traceback; its last line is the message.
-  const last = String(err.message ?? err).trim().split("\n").pop();
+  const last = text.trim().split("\n").pop();
   return last.replace(/^[\w.]*StudioError: /, "");
 }
 
