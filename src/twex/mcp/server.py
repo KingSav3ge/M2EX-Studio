@@ -253,17 +253,18 @@ TOOLS.update({
                         lambda a: actions.strat_edit(a["mod"], list(a["ops"]), a.get("base_data"), a.get("campaign"),
                                                      a.get("game"), bool(a.get("adopt", False)),
                                                      bool(a.get("save", False)))),
-    "twex_script_vocab": ("Search the engine's events or conditions for one game: name, description, what an "
-                          "event exports, a condition's parameters and a sample, and whether the other engine "
-                          "has it too. Use this instead of reading engine source. Reads only.",
-                          _schema({"kind": {"type": "string", "enum": ["events", "conditions"]}, "game": _GAME,
+    "twex_script_vocab": ("Search the engine's events, conditions or campaign-script commands for one game: name, "
+                          "description, what an event exports, parameters and a sample, and whether the other "
+                          "engine has it too. Use this instead of reading engine source. Reads only.",
+                          _schema({"kind": {"type": "string", "enum": ["events", "conditions", "commands"]},
+                                   "game": _GAME,
                                    "query": _S, "category": _S, "limit": {"type": "integer", "default": 30}},
                                   ("kind", "game")),
                           lambda a: actions.script_vocab(a["kind"], a["game"], a.get("query", ""),
                                                          a.get("category", ""), int(a.get("limit", 30)))),
-    "twex_script_compare": ("Events or conditions that M2EX has and REX lacks, and the reverse: what a script "
-                            "ported between the games can't rely on.",
-                            _schema({"kind": {"type": "string", "enum": ["events", "conditions"]}}, ()),
+    "twex_script_compare": ("Events, conditions or commands that M2EX has and REX lacks, and the reverse: what a "
+                            "script ported between the games can't rely on.",
+                            _schema({"kind": {"type": "string", "enum": ["events", "conditions", "commands"]}}, ()),
                             lambda a: actions.script_compare(a.get("kind", "events"))),
     "twex_script_api": ("Search the engine's Squirrel API: classes, properties (type, read-only or read/write) "
                         "and functions (parameters, return type), and the Enum tables. No query and no owner "
@@ -718,6 +719,33 @@ TOOLS.update({
                     "Reads only.",
                     _schema({**_EXMOD, "limit": {"type": "integer"}}),
                     lambda a: actions.ex_eop(a["mod"], limit=int(a.get("limit", 200)), **_ex(a))),
+    "twex_ex_facts": ("Campaign-script events, conditions and commands per engine (m2ex, rex), read from the engine "
+                      "source following which files each game's project compiles: parameters, samples, what an "
+                      "event exports, Rome Remastered stub events that never fire, and the known builds that lack "
+                      "each name. Reads only.",
+                      _schema({"query": _S, "game": _GAME, "kind": {"type": "string",
+                                                                    "enum": ["events", "conditions", "commands"]},
+                               "limit": {"type": "integer"}, "engine_source": _S}, ()),
+                      lambda a: actions.ex_facts(a.get("query", ""), a.get("game", ""), a.get("kind", ""),
+                                                 int(a.get("limit", 60)), a.get("engine_source"))),
+    "twex_ex_builds": ("The engine builds TWEX compared with the newest engine source (John's Oct 5 REX, the Dec 4 "
+                       "stable build, Pontus M2EX Dec 6 and REX Dec 7): counts of what each lacks, and with build "
+                       "the names themselves (switches, script names, unit lines, capabilities, data files, "
+                       "Squirrel API members and events). Reads only.",
+                       _schema({"build": _S, "limit": {"type": "integer"}}, ()),
+                       lambda a: actions.ex_builds(a.get("build", ""), int(a.get("limit", 40)))),
+    "twex_ex_build_check": ("What a mod uses that one engine build doesn't know: switch keys it ignores, "
+                            "campaign-script names that stop the script, unit lines, capabilities, data files it "
+                            "never opens, Squirrel calls and events it lacks. build: a commit; without it, the build "
+                            "of the REX.exe/M2EX.exe in game_folder or the base data's game folder. Reads only.",
+                            _schema({**_EXMOD, "campaign": _S, "build": _S, "game_folder": _S}),
+                            lambda a: actions.ex_build_check(a["mod"], a.get("base_data"), a.get("game"),
+                                                             a.get("build", ""), a.get("game_folder", ""),
+                                                             a.get("campaign"))),
+    "twex_ex_limits": ("The engines' real limits, per game, checked against the engine source: army size (20 or "
+                       "40 by the player's army mode), factions, record tables that grow and fixed caps. Reads only.",
+                       _schema({"query": _S, "game": _GAME}, ()),
+                       lambda a: actions.ex_limits(a.get("query", ""), a.get("game", ""))),
     "twex_ex_eop_convert": ("A draft Squirrel module for one engine (m2ex or rex, converted separately) from an "
                             "EOP Lua script or an EOP mod's plugin scripts. Into a mod as "
                             "script/modules/eop_<name>.nut when save is true; review every TWEX: note.",

@@ -1,4 +1,9 @@
-"""The engines' event and condition names, per game.
+"""The engines' event, condition and command names, per game.
+
+The names come from TWEX's engine facts (twex.ex.facts: read from the engine
+source per game, following which files each game's project compiles), and,
+where the facts aren't there, from the Build Tool's list below. The Build
+Tool's labels and categories are kept on the names both know.
 
 The list is modding_vocab.json from the M2TW Build Tool by Warrior_Queen
 (https://github.com/unlimited-fun-ship-it/m2tw-build-tool, gui/m2tw_build_manager),
@@ -24,9 +29,42 @@ def _load() -> dict:
     return json.loads(VOCAB_FILE.read_text(encoding="utf-8"))
 
 
+def _facts(game: str, kind: str) -> Dict[str, dict]:
+    try:
+        from ..ex import facts
+        return facts.vocab(game, kind)
+    except (OSError, ValueError):
+        return {}
+
+
 def source() -> dict:
     """Which engine commit the vocabulary was generated from."""
+    try:
+        from ..ex import facts
+        data = facts.load()
+        if data.get("games"):
+            return {"project": "engine source (TWEX engine facts)", "commit": data.get("engine_commit"),
+                    "date": data.get("engine_date")}
+    except (OSError, ValueError):
+        pass
     return dict(_load().get("generated_from", {}))
+
+
+def _merge(game: str, kind: str, old: Dict[str, dict]) -> Dict[str, dict]:
+    new = _facts(game, kind)
+    if not new:
+        return old
+    out = {}
+    for name, d in new.items():
+        e = dict(old.get(name, {}))
+        e["name"] = name
+        if d.get("doc"):
+            e["description"] = d["doc"] + (" [RR stub: never fires]" if d.get("stub") else "")
+        for k in ("exports", "params", "sample", "where", "implemented", "stub", "requires"):
+            if k in d:
+                e["parameters" if k == "params" else k] = d[k]
+        out[name] = e
+    return out
 
 
 def _port(game: str) -> dict:
@@ -37,24 +75,30 @@ def _port(game: str) -> dict:
 
 
 def events(game: str) -> Dict[str, dict]:
-    return {e["name"]: e for e in _port(game).get("events", [])}
+    return _merge(game, "events", {e["name"]: e for e in _port(game).get("events", [])})
 
 
 def conditions(game: str) -> Dict[str, dict]:
-    return {c["name"]: c for c in _port(game).get("conditions", [])}
+    return _merge(game, "conditions", {c["name"]: c for c in _port(game).get("conditions", [])})
+
+
+def commands(game: str) -> Dict[str, dict]:
+    """Campaign-script command words (log, set_counter, console_command ...); empty without engine facts."""
+    return _merge(game, "commands", {})
 
 
 def search(kind: str, game: str, query: str = "", category: str = "", limit: int = 30) -> dict:
     """Events or conditions of one game whose name, label or description holds the query."""
-    if kind not in ("events", "conditions"):
-        raise ValueError("kind is events or conditions")
-    items = list((events if kind == "events" else conditions)(game).values())
+    if kind not in ("events", "conditions", "commands"):
+        raise ValueError("kind is events, conditions or commands")
+    get = {"events": events, "conditions": conditions, "commands": commands}[kind]
+    items = list(get(game).values())
     q = query.lower()
     hits = [i for i in items
             if (not q or q in i["name"].lower() or q in i.get("label", "").lower() or q in i.get("description", "").lower())
             and (not category or i.get("category", "").lower() == category.lower())]
     other = "rex" if game == "m2ex" else "m2ex"
-    other_names = set((events if kind == "events" else conditions)(other))
+    other_names = set(get(other))
     shown = hits[:limit] if limit else hits
     return {"game": game, "kind": kind, "total": len(items), "matched": len(hits),
             "categories": sorted({i.get("category", "") for i in items}),
@@ -64,7 +108,7 @@ def search(kind: str, game: str, query: str = "", category: str = "", limit: int
 
 def compare(kind: str = "events") -> dict:
     """What one engine has that the other lacks: the start of a porting report."""
-    get = events if kind == "events" else conditions
+    get = {"events": events, "conditions": conditions, "commands": commands}[kind]
     m2, rex = set(get("m2ex")), set(get("rex"))
     return {"kind": kind, "both": len(m2 & rex), "m2ex_only": sorted(m2 - rex), "rex_only": sorted(rex - m2),
             "generated_from": source()}

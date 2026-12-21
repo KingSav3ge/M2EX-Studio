@@ -513,3 +513,31 @@ def ex_script_check(mod, base_data=None, game=None, engine_source=None, limit: i
             "api": "current" if have else "none",
             "note": None if have else "No current API files, so nothing was checked: run 'twex ex api-sync "
                                       "--engine-source DIR --save' with an engine checkout."}
+
+
+# ---------------------------------------------------------------------------
+# engine facts: script names per game, builds, limits (twex.ex.facts, twex.ex.limits)
+
+def ex_facts(query: str = "", game: str = "", kind: str = "", limit: int = 60, engine_source=None) -> dict:
+    from . import facts
+    return facts.lookup(query, game, kind, limit, engine_source)
+
+
+def ex_builds(build: str = "", limit: int = 40) -> dict:
+    from . import facts
+    return facts.builds_report(build, None, limit)
+
+
+def ex_facts_scan(engine_source: str, builds: bool = True, do_save: bool = False) -> dict:
+    from . import facts
+    return facts.rescan(engine_source, builds, do_save)
+
+
+def ex_build_check(mod, base_data=None, game=None, build: str = "", game_folder: str = "", campaign=None) -> dict:
+    from . import facts
+    return facts.build_check(mod, game, build, game_folder, base_data, campaign)
+
+
+def ex_limits(query: str = "", game: str = "") -> dict:
+    from . import limits
+    return limits.report(query, game)

@@ -2,7 +2,10 @@
 
 M2EX (Medieval II) and REX (Rome) read more than the original games did. TWEX 0.8 reads these
 additions the way the engine's own parsers do (`twex_ex_*`). Its knowledge comes from the engine
-source at commit 51f3291; `twex_ex_catalogue` with engine_source reads a newer engine again.
+source, refreshed at commit 8a9870b (21 Dec 2026; `scroll_hd` is gone from descr_ex.txt since 51f3291);
+`twex_ex_catalogue` with engine_source reads a newer engine again. Which installed builds lack a
+switch, unit line or capability: `twex_ex_builds` and `twex_ex_build_check`, see
+[engine-source.md](engine-source.md).
 
 ## The switch files
 

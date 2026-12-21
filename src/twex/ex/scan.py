@@ -41,7 +41,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-ENGINE_COMMIT = "51f32919834f5323f91e1d911188d9a16a9dc30b"
+ENGINE_COMMIT = "8a9870b1dd194c16c289b7736ae80ca29190df39"
 SHIPPED = Path(__file__).with_name("data") / "engine_catalogue.json"
 FORMAT = "twex.engine-catalogue/1"
 

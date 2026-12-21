@@ -81,6 +81,32 @@ Checked against the Pontus builds' own data (envs, torch and burning-building ef
 findings. Not run on a real mod or in game. Item 7 of the survey (translations) needed nothing: twex.lang already
 reads the engine's layers.
 
+## 2026-12-21 — Claude — what the engine source says: script names per game, builds, limits
+
+Asked by John ("This is the Dev repo. Train Twex on it"), on his m2tw clone (fork KingSav3ge/m2tw, branch
+2022, read at 8a9870b). Sibling work covered m2tw/docs and m2tw/tools; this is the engine source itself.
+
+- `twex/ex/facts.py`: reads events, conditions and campaign-script commands per game, following the two
+  project files (romans.vcxproj = REX, medieval2.vcxproj = M2EX) and `#ifdef RTW` blocks, plus local
+  registration macros (counter-math commands, REX's 82 Rome Remastered stub events that never fire).
+  `scan_builds` checks out older commits with git and keeps what each lacks. Shipped as
+  `ex/data/engine_facts.json` for 078b01a2c (Oct 5 REX), 7c1e582c8 (Dec 4 stable), e00a81ef5 (Pontus M2EX),
+  4fb3cf725 (Pontus REX). Notable: Dec 4 and Pontus REX don't read descr_senate_ex.txt; Oct 5 REX lacks 80
+  switches and 18 data files.
+- `script.vocab` prefers these facts to the Build Tool list and gains `commands`; REX's event list is the
+  same 262 names, now with the stubs flagged.
+- `twex/ex/limits.py`: only limits the source enforces (army 20/40 by the player's mode, factions 31 by
+  default, 8 per battle, 32 climates, 365 turns a year); the record tables grow, so the old 500-unit cap
+  is gone.
+- Checks: `script.command_unknown`, `script.event_never_fires`, `strat.army_over_classic_cap`,
+  `strat.army_over_cap`, and a `build` group (`build.*`) that runs when an engine exe is next to the mod.
+- Commands `ex facts|builds|build-check|limits|facts-scan`, `script commands`; MCP twex_ex_facts,
+  twex_ex_builds, twex_ex_build_check, twex_ex_limits; window: Engine additions > Script API > Engine
+  builds and limits. Agent reference engine-source.md (Claude + Codex). The switch catalogue is
+  refreshed to 8a9870b (`scroll_hd` is gone).
+- Tests `tests/test_engine_facts.py` use a made-up engine tree. Not run in game; the build-check has not
+  been run on John's installs yet.
+
 ## 2026-12-21 — Claude — EOP (M2TWEOP) mods: report, converter, units in check
 
 Asked by John ("Make EOP our bitch", then "Do it all"). `twex/ex/eop.py`: `ex eop` (detection, plugin

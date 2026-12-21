@@ -1290,6 +1290,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
                            "at most", self.search_limit),
                       _row(self._button("Events", lambda: self.do_vocab("events")),
                            self._button("Conditions", lambda: self.do_vocab("conditions")),
+                           self._button("Commands", lambda: self.do_vocab("commands")),
                            self._button("Squirrel API", self.do_api_search),
                            self._button("Events one engine lacks", self._job(lambda: actions.script_compare("events"))),
                            self._button("Conditions one engine lacks",

@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 183 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -65,7 +65,7 @@ TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the
 | Rome sprite sheets (`.sd.xml`; old binary `.sd`/`.rsd` too) | `twex_ui_sprites`, `twex_ui_edit_sprites`, `twex_ui_sd_to_xml` (`ui sprites`, `ui set-sprites`, `ui sd-to-xml`) | file, edits, out, save |
 | Rome menu layouts (`.lnt`) | `twex_ui_layout`, `twex_ui_edit_layout` (`ui layout`, `ui set-layout`) | file, edits, save |
 | Porting between engines | `twex_port_report` (`port-report`) | to: m2ex/rex |
-| Script events/conditions | `twex_script_vocab` (`script events`, `script conditions`), `twex_script_compare` (`script compare`) | game, query |
+| Script events/conditions/commands | `twex_script_vocab` (`script events`, `script conditions`, `script commands`), `twex_script_compare` (`script compare`) | game, query |
 | Squirrel API | `twex_script_api` (`script api`), `twex_script_api_diff` (`script api-diff`) | query, owner, api_file, engine_source |
 | Convert campaign scripts | `twex_script_convert` (`script convert`, `script profiles`) | src, game, out or mod+save |
 | New script / check scripts | `twex_script_new` (`script new`), `twex_script_check` (`script check`) | name, kind: module/plugin |
@@ -106,6 +106,10 @@ TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the
 | Check scripts against the current API | `twex_ex_script_check` (`ex script-check`) | mod, game |
 | EOP (M2TWEOP) mod on M2EX/REX: Lua calls missing or ignored, newer events, launcher settings, EOP units | `twex_ex_eop` (`ex eop`) | mod, game |
 | EOP Lua to a draft Squirrel module, per engine | `twex_ex_eop_convert` (`ex eop-convert`) | src (.lua or mod), game, out or mod, save |
+| Engine facts: campaign-script names per engine, from the source, with builds lacking each | `twex_ex_facts` (`ex facts`) | query, game, kind |
+| Builds the team runs and what each lacks; a mod against one build | `twex_ex_builds` (`ex builds`), `twex_ex_build_check` (`ex build-check`) | build; mod, build or game_folder |
+| Real limits per engine (army size, factions, record tables) | `twex_ex_limits` (`ex limits`) | query, game |
+| Refresh the engine facts from a checkout | (`ex facts-scan`) | engine_source, save |
 | Battle animations: route, files, packs | `twex_anim_overview` (`anim overview`) | mod, base_data |
 | Skeleton types, one type, who plays a .cas | `twex_anim_types` (`anim types`), `twex_anim_type` (`anim type`), `twex_anim_find` (`anim find`) | query; name; cas |
 | Animation slot words the engine knows | `twex_anim_slots` (`anim slots`), `twex_anim_names` (`anim names`) | game, query, kind: battle engine; engine_source, save |
@@ -218,6 +222,11 @@ shipped API file lacks, [community-scripts.md](references/community-scripts.md).
 values it will read, and `twex_check --only ex` lists what a switch needs elsewhere. Unit lines
 (dismounting, spacing, soldiers blocks) go to twex-unit-features, senates to twex-senate-designer.
 Read [engine-additions.md](references/engine-additions.md).
+
+**"Does my installed engine know this?" / "Is that really a limit?"** `twex_ex_build_check` on the mod
+(it finds the REX.exe/M2EX.exe in the game folder) lists what that build ignores or rejects;
+`twex_ex_facts` and `twex_ex_limits` answer from the engine source. Read
+[engine-source.md](references/engine-source.md).
 
 **"Animations: a new move, a faster attack, a broken skeleton, units standing like statues."** Hand it
 to twex-animator: `twex_anim_overview` says whether the game reads the packs or descr_skeleton.txt
