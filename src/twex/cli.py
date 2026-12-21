@@ -320,15 +320,19 @@ def build_parser() -> argparse.ArgumentParser:
     q = script.add_parser("check", help="a mod's .nut files against the API (Medieval II only members in a REX mod)")
     mod_args(q, campaign=False)
     q.add_argument("--api-file")
-    q = script.add_parser("templates", help="KingSav3ge's 67 M2EX script templates: what each does and needs")
+    q = script.add_parser("templates", help="KingSav3ge's script templates (67 for M2EX, 61 for REX): what each "
+                                            "does and needs")
     q.add_argument("query", nargs="?", default="")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex", help="which set (default m2ex)")
     q = script.add_parser("template", help="one template, or a templates document (load_modules, ui_main_patch, "
                                            "edct_patterns, notes, guide, campaign_script_patterns, ...)")
     q.add_argument("name")
     q.add_argument("--source", action="store_true", help="include the whole .nut")
-    q = script.add_parser("template-add", help="add templates and what they need to FOLDER/script/modules "
-                                               "(the game folder; dry run until --save)")
-    q.add_argument("folder", help="the game folder (M2EX loads script/modules from there)")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex", help="which set (default m2ex)")
+    q = script.add_parser("template-add", help="add templates and what they need to FOLDER/script/<set>, with the "
+                                               "loader in script/modules (the game folder; dry run until --save)")
+    q.add_argument("folder", help="the game folder (the game loads script/modules from there)")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex", help="which set (default m2ex)")
     q.add_argument("names", help="template names, comma separated")
     q.add_argument("--with-optional", action="store_true", help="also the templates they can use but don't need")
     save_arg(q)
@@ -902,11 +906,11 @@ def _run(a):
             out = actions.script_check(a.mod, a.game, a.api_file)
             return out, None, 1 if out["findings"] else 0
         if c == "templates":
-            return actions.script_templates(a.query), None, 0
+            return actions.script_templates(a.query, a.game), None, 0
         if c == "template":
-            return actions.script_template(a.name, a.source), None, 0
+            return actions.script_template(a.name, a.source, a.game), None, 0
         if c == "template-add":
-            return actions.script_template_add(a.folder, _csv(a.names), a.with_optional, a.save), _text_plan, 0
+            return actions.script_template_add(a.folder, _csv(a.names), a.with_optional, a.save, a.game), _text_plan, 0
         if c == "lint":
             out = actions.script_lint(a.path, _csv(a.only) if a.only else None, a.strict, a.limit)
             return out, None, 0 if out["ok"] else 1

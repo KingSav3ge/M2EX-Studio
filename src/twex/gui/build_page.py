@@ -79,21 +79,28 @@ class BuildPages:
         self.tpl_table.setMinimumHeight(260)
         self.tpl_table.itemSelectionChanged.connect(self._tpl_selected)
         self.tpl_source = QCheckBox("With its source")
-        look = _box("KingSav3ge's M2EX script templates",
-                    _note("67 Squirrel modules for M2EX by KingSav3ge / Ian Cameron (MIT licence), from Deus Lo "
-                          "Vult: Ascendance: AI, realm and economy, faith, culture, characters, names, world and "
-                          "victory, UI. Pick one to see its settings and what it needs."),
+        self.tpl_game = QComboBox()
+        self.tpl_game.addItem("M2EX (Medieval II)", "m2ex")
+        self.tpl_game.addItem("REX (Rome)", "rex")
+        self.tpl_game.setToolTip("Each engine has its own set, written for it")
+        look = _box("KingSav3ge's script templates",
+                    _note("Squirrel modules by KingSav3ge / Ian Cameron (MIT licence), from Deus Lo Vult: "
+                          "Ascendance, in two sets: 67 for M2EX and 61 for REX. AI, realm and economy, faith or "
+                          "culture, characters, names, world and victory, UI. Pick one to see its settings and what "
+                          "it needs."),
+                    _row("Set", self.tpl_game, stretch=False),
                     _row("Search", self.tpl_query, self._button("List", self.do_templates),
                          self._button("Show the one picked", self.do_template), self.tpl_source, stretch=False),
                     self.tpl_table)
-        self.tpl_folder = PathField("dir", "The game folder: M2EX loads script/modules from there, under every mod")
+        self.tpl_folder = PathField("dir", "The game folder: the game loads script/modules from there, under every mod")
         self.tpl_names = QLineEdit()
         self.tpl_names.setPlaceholderText("template names, comma separated (picking rows fills this)")
         self.tpl_optional = QCheckBox("Also the ones they can use but don't need")
         add = _box("Add templates to a game",
-                   _note("Adds the templates and every template they need to FOLDER/script/modules, with the panel "
-                         "kit's renderer when it is needed. Then fill in each one's data table, give them your own "
-                         "prefix, and add the check in load_modules (Show it with the name load_modules)."),
+                   _note("Adds the templates of the set picked above, and every template they need, to "
+                         "FOLDER/script/m2ex or FOLDER/script/rex, with the loader (script/modules/00_compat.nut) "
+                         "that picks the set and the panel kit's renderer when it is needed. Then fill in each "
+                         "one's data table, give them your own prefix, and set MOD in 00_compat.nut."),
                    _row("Folder", self.tpl_folder, stretch=False),
                    _row("Templates", self.tpl_names, self.tpl_optional,
                         self._button("Preview adding them", self.do_template_add), stretch=False))
@@ -130,8 +137,8 @@ class BuildPages:
 
     def do_templates(self):
         def build():
-            q = self.tpl_query.text().strip()
-            return lambda: actions.script_templates(q)
+            q, g = self.tpl_query.text().strip(), self.tpl_game.currentData()
+            return lambda: actions.script_templates(q, g)
         return self.act(build, self._tpl_fill)
 
     def do_template(self):
@@ -140,8 +147,8 @@ class BuildPages:
                 [self.tpl_query.text().strip()]
             if not names or not names[0]:
                 raise ValueError("Pick a template in the table, or type its name in Search.")
-            src = self.tpl_source.isChecked()
-            return lambda: actions.script_template(names[0], src)
+            src, g = self.tpl_source.isChecked(), self.tpl_game.currentData()
+            return lambda: actions.script_template(names[0], src, g)
         return self.act(build)
 
     def do_template_add(self):
@@ -150,9 +157,9 @@ class BuildPages:
             names = [x.strip() for x in self.tpl_names.text().split(",") if x.strip()]
             if not folder or not names:
                 raise ValueError("Choose the game folder and at least one template.")
-            opt = self.tpl_optional.isChecked()
-            return (lambda: actions.script_template_add(folder, names, opt, False),
-                    lambda: actions.script_template_add(folder, names, opt, True))
+            opt, g = self.tpl_optional.isChecked(), self.tpl_game.currentData()
+            return (lambda: actions.script_template_add(folder, names, opt, False, g),
+                    lambda: actions.script_template_add(folder, names, opt, True, g))
         return self.act(build)
 
     def do_script_lint(self):
