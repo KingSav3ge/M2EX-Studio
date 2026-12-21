@@ -67,9 +67,20 @@ S.cond <- function(line) {
     return false
 }
 // A condition that reads the event (the faction, character ...) and that the converter has no
-// Squirrel form for. The engine answers it with no trigger, which is false for nearly all of them.
+// Squirrel form for. A build with the engine's trigger-scope change (::game.evaluateConditionAt)
+// answers it right: inside a handler through evaluateCondition, inside a for_each loop against the
+// loop's settlement or character. An older build answers it with no trigger: false, nearly always.
+S.hasAt <- false
+try { S.hasAt = "evaluateConditionAt" in ::game } catch (x) {}
 S.condT <- function(e, line) {
-    S.once("t" + line, "needs the event's trigger, which a Squirrel handler doesn't have: " + line)
+    local loop = S.get(e, "loop")
+    if (S.hasAt && loop != null) {
+        try {
+            if (loop == "settlement") return ::game.evaluateConditionAt(line, e.settlement) == true
+            if (loop == "character") return ::game.evaluateConditionFor(line, e.character) == true
+        } catch (x) { S.once("t" + line, "condition failed: " + line + ": " + x); return false }
+    }
+    if (!S.hasAt) S.once("t" + line, "this build gives a Squirrel script no event trigger, so this reads false: " + line)
     return S.cond(line)
 }
 // ---- reading the event (a payload object, or a table a for_each loop makes)
@@ -142,6 +153,22 @@ S.cmd <- function(tok, args) {
     if (!ok) S.once("k" + tok + args, "command refused: " + tok + " " + args)
     return ok
 }
+// A command whose `local` the converter couldn't fill in. In a loop, on a build with the engine's
+// trigger-scope change, it runs against the loop's settlement or character.
+S.cmdIn <- function(e, tok, args) {
+    local loop = S.get(e, "loop")
+    if (S.hasAt && loop != null) {
+        local ok = false
+        try {
+            if (loop == "settlement") ok = ::game.runScriptCommandAt(tok, args, e.settlement) == true
+            else if (loop == "character") ok = ::game.runScriptCommandFor(tok, args, e.character) == true
+            else return S.cmd(tok, args)
+        } catch (x) { S.log(tok + " failed: " + x); return false }
+        if (!ok) S.once("k" + tok + args, "command refused: " + tok + " " + args)
+        return ok
+    }
+    return S.cmd(tok, args)
+}
 S.console <- function(verb, args) {
     try { ::game.runConsoleCommand(verb, args) } catch (x) { S.log("console " + verb + " failed: " + x) }
 }
@@ -169,9 +196,10 @@ S.characters <- function(f) {
     return out
 }
 S.scope <- function(kind, it) {
-    if (kind == "faction") return { faction = it, settlement = null, character = null, characterRecord = null }
-    if (kind == "settlement") return { faction = it.owner, settlement = it, character = null, characterRecord = null }
-    return { faction = it.record != null ? it.record.faction : null, settlement = null, character = it, characterRecord = it.record }
+    if (kind == "faction") return { loop = kind, faction = it, settlement = null, character = null, characterRecord = null }
+    if (kind == "settlement") return { loop = kind, faction = it.owner, settlement = it, character = null, characterRecord = null }
+    return { loop = kind, faction = it.record != null ? it.record.faction : null, settlement = null, character = it,
+             characterRecord = it.record }
 }
 // ---- monitors and the script body
 S.monitor <- function(id, ev, fn) {

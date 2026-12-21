@@ -279,9 +279,10 @@ def _atom(words: List[str], neg: bool, line: int, ctx: _Ctx) -> str:
             if expr is None:
                 line_text = " ".join([name] + args)
                 ctx.findings.append(Finding(line, "error", "needs_trigger", text,
-                                            f"{name} reads the event ({needs}). A Squirrel handler has no trigger "
-                                            "in scope and TWEX has no Squirrel form for it yet, so the engine "
-                                            "answers it without one (nearly always false)"))
+                                            f"{name} reads the event ({needs}) and TWEX has no Squirrel form for "
+                                            "it. Builds with the engine's trigger-scope change "
+                                            "(::game.evaluateConditionAt) answer it right; older builds give a "
+                                            "Squirrel script no trigger, so there it reads false"))
                 expr = f"S.condT({ctx.ev}, {sq_str(line_text)})"
     return f"!({expr})" if neg else expr
 
@@ -549,8 +550,8 @@ class Writer:
         if re.search(r"(^|[\s,{])(local|this)([\s,}]|$)", args):
             sub = self._local_args(real, args, ctx)
             if sub is None:
-                self.note(line, "warning", "local_target", text, "`local`/`this` names the event's subject; a command "
-                          "run from Squirrel has no event in scope, so the engine resolves it without one")
+                self.note(line, "warning", "local_target", text, "`local`/`this` names the event's subject. Builds "
+                          "with the engine's trigger-scope change resolve it; older builds run it with no subject")
         if cmd.block:
             body = "\r\n".join(l.text.strip() for l in cmd.block)
             args = (args + " " if args else "") + "{\r\n" + body + "\r\n}"
@@ -560,6 +561,8 @@ class Writer:
                       "command (checked in the source, not yet in game)")
         if sub is not None and not cmd.block:
             self.w(ind, f"S.cmd({sq_str(real)}, @() {sub})")
+        elif re.search(r"(^|[\s,{])(local|this)([\s,}]|$)", args) and ctx.ev != "null":
+            self.w(ind, f"S.cmdIn({ctx.ev}, {sq_str(real)}, {sq_str(args)})")
         else:
             self.w(ind, f"S.cmd({sq_str(real)}, {sq_str(args)})")
 

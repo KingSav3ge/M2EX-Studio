@@ -51,11 +51,14 @@ else `script/modules/<stem>.nut`.
 - [ ] `twex script lint FILE` and `twex script check MOD`.
 - [ ] In game: a throwaway campaign; the `[<namespace>]` log lines; a save, a reload, an end turn.
 
-## The engine change that would close the gap
-`::game.evaluateCondition` and `runScriptCommand` use the trigger in `SCRIPT::current_activation`'s
-scope, which is null inside a Squirrel handler. If the engine pushed the event's trigger into that
-scope while a Squirrel trigger handler runs, every trigger condition and every `local` would work
-through the engine, and `needs_trigger` would go away. Not made; it is a change in the engine.
+## The engine change that closes the gap
+In builds up to now, `::game.evaluateCondition` and `runScriptCommand` run with no event trigger
+inside a Squirrel handler. The engine branch `squirrel-trigger-scope` (local, in John's dev clone; not
+in any release yet) puts the handler's event in scope and adds `::game.evaluateConditionAt(line,
+settlement)`, `evaluateConditionFor(line, character)`, `runScriptCommandAt(cmd, args, settlement)` and
+`runScriptCommandFor(cmd, args, character)` for loops. Converted scripts detect it
+(`"evaluateConditionAt" in ::game`) and use it, so on such a build `needs_trigger` conditions and
+unfilled `local` commands work; on older builds they still read false or run with no subject.
 
 ## Sources and credit
 The parser is the Total War Script Converter by Warrior_Queen (unlimited-fun-ship-it), CC BY-NC-SA

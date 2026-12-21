@@ -158,5 +158,39 @@ class Convert(unittest.TestCase):
             self.assertEqual(got["step"], "5")
 
 
+class WithTheEngineChange(unittest.TestCase):
+    """A build with the trigger-scope change (::game.evaluateConditionAt and friends)."""
+
+    SRC = ("script\nfor_each settlement in world\n    if SettlementBuildingExists >= barracks\n"
+           "        console_command add_money 5\n    end_if\nend_for\nend_script\n")
+    AT = """
+::game.evaluateConditionAt <- function(line, s) { ::H.cmds.append("at " + s.name + ": " + line); return s.name == "London" }
+::game.evaluateConditionFor <- function(line, c) { return false }
+::game.runScriptCommandAt <- function(c, a, s) { return true }
+::game.runScriptCommandFor <- function(c, a, ch) { return true }
+"""
+    DRIVE = '::print("cmds=" + ";".join(::H.cmds) + "\\n")\n::print("console=" + ";".join(::H.console) + "\\n")\n'
+
+    @unittest.skipUnless(os.environ.get("TWEX_QUIRREL"), "set TWEX_QUIRREL to a Quirrel 4.41 runner")
+    def test_loop_conditions_go_to_the_engine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            src = tmp / "loop.txt"
+            src.write_text(self.SRC)
+            got = s2s.convert(src, "m2ex")
+            self.assertEqual([f["code"] for f in got["report"]["findings"]], ["needs_trigger"])
+            (tmp / "out.nut").write_text(got["output"])
+            (tmp / "at.nut").write_text(self.AT)
+            (tmp / "drive.nut").write_text(self.DRIVE)
+            run = subprocess.run([os.environ["TWEX_QUIRREL"], str(DATA / "prelude.nut"), str(DATA / "world.nut"),
+                                  str(tmp / "at.nut"), str(tmp / "out.nut"), str(tmp / "drive.nut")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            out = dict(l.split("=", 1) for l in run.stdout.splitlines() if "=" in l)
+            self.assertEqual(out["cmds"], "at London: SettlementBuildingExists >= barracks;"
+                                          "at Paris: SettlementBuildingExists >= barracks")
+            self.assertEqual(out["console"], "add_money 5")
+
+
 if __name__ == "__main__":
     unittest.main()
