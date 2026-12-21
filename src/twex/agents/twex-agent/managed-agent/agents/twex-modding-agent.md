@@ -165,7 +165,8 @@ agents/ folder), which you follow yourself for each kind of work:
 - **twex-unit-balancer**: unit stats and costs, with simulator evidence.
 - **twex-text-localizer**: strings files, encodings, names, stale `.strings.bin`.
 - **twex-art-director**: unit cards, info pictures, banners, interface pictures, textures.
-- **twex-script-author**: Squirrel modules and plugins, script conversion, API questions.
+- **twex-script-author**: Squirrel modules and plugins, API questions.
+- **twex-script-converter**: a campaign_script.txt to Squirrel for M2EX or REX, through the report.
 - **twex-engine-builder**: engine source checks, build plans, patches, installing builds.
 - **twex-ai-tuner**: lead for AI work: each faction's intended behaviour, then campaign AI
   (**twex-cai-designer**: labels, personas, globals, presets, profiles) and then battle AI

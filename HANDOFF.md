@@ -3,6 +3,25 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — A script converter that runs (TWEX's S2S writer)
+
+John asked for a proper script converter built on Warrior_Queen's Total War Script Converter (S2S). TWEX already
+carried it unchanged (src/twex/vendor/twscript, same as upstream 134abe5), but its Squirrel can't load on either
+engine: `import()`, `and` between conditions (Quirrel needs `&&`; checked with the engine's Quirrel 4.41.0), a
+keyless `{ "..." }` table, `M2TWEOP.callConsole`, and event registration that only logs. New:
+`src/twex/script/s2s` keeps her parser and writes Squirrel for the real API, one runtime per engine
+(runtime_m2ex.nut, runtime_rex.nut, written into each output file). What it rests on, from the engine source:
+`::game.evaluateCondition` and `runScriptCommand` run with NO event trigger inside a Squirrel handler, so trigger
+conditions are written in Squirrel from the payload (`_native`), the rest are `needs_trigger` errors; the
+engine's counter commands assert without a text script, so counters live in `::persistent.<ns>`; the top-level
+body is a generator resumed on campaignTick with saved steps. `actions.script_convert_file` routes the two
+Squirrel targets here (`writer="original"` keeps the old path); CLI `--writer`, MCP `writer`. Agent:
+twex-script-converter; script-conversion.md rewritten. tests/test_s2s.py; set TWEX_QUIRREL to a Quirrel 4.41
+runner (built from the engine's external/quirrel plus a 30-line main) to compile and run the output against
+tests/data/s2s. Not run in game yet. Legionary2's 51k-line RR script converts for REX and compiles; 799
+`needs_trigger` left (trade-resource HasResource in settlement loops). Engine idea that would clear them: push
+the event's trigger into the script scope while a Squirrel handler runs.
+
 ## 2026-12-21 — Claude — Lessons from the dev repo's Claude skills
 
 From John's dev clone (m2tw/.claude/skills). Five skills: changelog and triage are the M2EX developers' own;
