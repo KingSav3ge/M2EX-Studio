@@ -70,7 +70,9 @@ The hook does not intercept every shell command or tool.
 Preview installation with `--dry-run`. Use `--without-hook` to omit the
 hook. Run `.\Install-TWEXCodex.ps1 --uninstall` with the same scope to remove
 managed integration files. Modified managed files cause the installer to
-stop. Configuration backups remain under the Codex home in
+stop. When the Codex app has rewritten `config.toml` without the installer's marker
+comments, the installer finds its own settings by their values and puts the
+markers back. Configuration backups remain under the Codex home in
 `twex-codex-backups`.
 
 ## In the TWEX-EMBT repository
