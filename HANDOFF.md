@@ -25,6 +25,14 @@ show" (empty log/AVX2, off-map positions at start, 0xFFFFFFFF index, null read, 
 sync.py maps the command name for Codex. Not taken: the triage skill's Code Atlas and private memory files
 (engine-side, not shipped with the repo).
 
+## 2026-12-21 — Claude — The Codex installer after Codex rewrites config.toml
+
+The Codex app saves `config.toml` without comments, so the `# BEGIN/END TWEX CODEX` markers go and `install.py` stopped
+with "A TWEX receipt exists without its configuration block". `without_unmarked_block` now finds TWEX's server and hook
+by the receipt's folder, refuses if they aren't as installed, cuts them out, and checks that every other setting parses
+the same before anything is written. A file with only one of the markers is still refused. Test:
+`test_config_rewritten_by_codex`.
+
 ## 2026-12-21 — Claude — TWEX items from the engine's own docs
 
 From the review of John's dev clone docs (m2tw/docs): `rexlimits` now goes by build (FIXED_IN: Dec 10 2026 for
