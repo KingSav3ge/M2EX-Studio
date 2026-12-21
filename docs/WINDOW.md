@@ -112,7 +112,7 @@ question), and **Save it as a file…** in script conversion writes the file you
 Long jobs (a batch of simulations, unpacking archives) run while the window stays usable;
 the tabs grey out and a bar in the corner moves until the result is in.
 
-New in 0.9: **Script templates** (KingSav3ge's 67 M2EX templates in a table; pick rows to fill the
+New in 0.9: **Script templates** (KingSav3ge's templates in a table, M2EX or REX set; pick rows to fill the
 names, preview adding them with what they need to a game folder; check Squirrel scripts), **Test packs**
 (make, check, install with undo, which the installed build can run, the report; the feature scan) and
 **Engine edits** (four tabs: events for a mod, additions to the engine committed to a branch, data edits

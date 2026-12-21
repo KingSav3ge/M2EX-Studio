@@ -57,7 +57,7 @@ The full tree, with what each helper does, is in [The TWEX Agent team](#the-twex
 - **Engine additions and settings:** the M2EX and REX switch files, new unit lines, REX senates,
   event counters, all 596 `.cfg` options, and the 238 files the engine reads.
 - **Scripting:** Squirrel and Lua against the engine's current API, text script converted to them,
-  and KingSav3ge's 67 M2EX Script Templates.
+  and KingSav3ge's Script Templates (M2EX and REX sets).
 - **The engine itself:** check a source checkout, add conditions, commands, bindings and events on a
   branch, plan or run a build (locally or on a Windows machine over SSH), install it with undo, and
   run the engine's own tools.
@@ -149,7 +149,7 @@ by how serious they are. The colours follow Windows' light or dark mode.
 | Campaign | Build campaign edits from a form (pick the operation, fill in the boxes), then preview and save |
 | Simulation | One campaign, a batch, or two compared (another folder or a what-if), with every setting |
 | Scripting | Events, conditions and the Squirrel API; compare API files; check scripts; port report; new script; convert a campaign script |
-| **Script templates** | KingSav3ge's 67 M2EX script templates: what each does and needs; add them, with what they need, to a game; check Squirrel scripts with their three checkers |
+| **Script templates** | KingSav3ge's script templates, an M2EX set and a REX set: what each does and needs; add them, with what they need, to a game; check Squirrel scripts with their three checkers |
 | **Test packs** | Packs that try one engine feature, in the testing hub's format: make, check, install with undo, which the installed build can run, the report; the feature scan |
 | Archives | List a `.pack` / `.pak`; unpack archives as base data; **build a new archive, compressed**; read a `.strings.bin` and **compile one from a `.txt`** |
 | **Interface** | Rome's sprite sheets (`.sd.xml`) and menu layouts (`.lnt`): a table to change, with the sprite or the menu's boxes beside it |

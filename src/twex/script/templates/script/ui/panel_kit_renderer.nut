@@ -1,14 +1,16 @@
 // ############################################################################
-// ui/panel_kit_renderer.nut - daRg renderer for the ::dlvaUI panel kit (modules/00_panel_kit.nut).
+// ui/panel_kit_renderer.nut - daRg renderer for the ::dlvaUI panel kit (dlva/panel_kit.nut, loaded by
+// each set's 00_panel_kit.nut). The same file serves M2EX and REX.
 // LOAD: <game>\script\ui\. The module registers ::uiTools.dlvaCompat = { module = "ui.panel_kit_renderer", ctl = ::dlvaUI };
 // the stock ui/tools.nut requires that module and calls it with ctl, and its overlay draws over the native UI.
 // Needs hud.keepScene(true) in ui/main.nut when the game runs the classic UI (see ui_main_patch.md).
 // ############################################################################
 
 // UI overlay (script/ui/panel_kit_renderer.nut), loaded by ui/tools.nut for the tool that
-// script/modules/00_panel_kit.nut registers in ::uiTools. Every frame it runs the registered screens
+// each set's 00_panel_kit.nut registers in ::uiTools (through dlva/panel_kit.nut). Every frame it runs the registered screens
 // through ::dlvaUI and draws what they recorded: rectangles, boxes, images, text (free, aligned or
-// wrapped) and hot spots (click, hover tooltip in the game's own tooltip box, mouse wheel).
+// wrapped), hot spots (click, hover tooltip in the game's own tooltip box, mouse wheel) and the
+// declarative screens (view = function(ctx) -> component) a module registers.
 // Keep the window and launcher in view on both wide and narrow displays.
 
 let { sw, sh, Picture } = require("daRg")
@@ -44,6 +46,7 @@ return function(ctl) {
   local reported = false
   local tipOwner = null
   local scrollAreas = []
+  let views = {} // declarative screens, by id, for this scene
 
   function onMap() {
     try {
@@ -191,6 +194,30 @@ return function(ctl) {
           fontSize = c[6] * k
           color = col(c[7])
         }
+      }
+    }
+    if (t == "v") {
+      // A declarative screen (kit.register({ view = function(ctx) })): built once per scene and kept, so
+      // its own Watched state survives; it is placed in the window body the kit measured.
+      let id = c[5]
+      if (!(id in views)) {
+        local built = null
+        try {
+          let screen = ctl.kit.screen(id)
+          if (screen != null && ("view" in screen))
+            built = screen.view({ w = c[3] * k, h = c[4] * k, px = @(v) v * k })
+        }
+        catch (e) {
+          println($"[DLVAUI] {id} view failed - {e}")
+        }
+        views[id] <- built
+      }
+      return {
+        key = $"view|{id}"
+        pos = [c[1] * k, c[2] * k]
+        size = [c[3] * k, c[4] * k]
+        clipChildren = true
+        children = views[id]
       }
     }
     if (t == "s") {

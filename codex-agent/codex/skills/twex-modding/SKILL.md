@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 178 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -69,7 +69,7 @@ TWEX 1.1 serves 178 `twex_*` tools and, when numpy and Pillow are installed, the
 | Squirrel API | `twex_script_api` (`script api`), `twex_script_api_diff` (`script api-diff`) | query, owner, api_file, engine_source |
 | Convert campaign scripts | `twex_script_convert` (`script convert`, `script profiles`) | src, game, out or mod+save |
 | New script / check scripts | `twex_script_new` (`script new`), `twex_script_check` (`script check`) | name, kind: module/plugin |
-| Ian's 67 M2EX script templates | `twex_script_templates` (`script templates`), `twex_script_template` (`script template`), `twex_script_template_add` (`script template-add`) | query; name, source (also docs: load_modules, ui_main_patch, edct_patterns, notes, guide); folder (the game folder), names, with_optional, save |
+| Ian's script templates (67 for M2EX, 61 for REX) | `twex_script_templates` (`script templates`), `twex_script_template` (`script template`), `twex_script_template_add` (`script template-add`) | game (m2ex or rex, default m2ex) on all three; query; name, source (also docs: load_modules, ui_main_patch, edct_patterns, notes, guide); folder (the game folder: modules go in script/<set>, the loader in script/modules), names, with_optional, save |
 | The templates' Squirrel checkers | `twex_script_lint` (`script lint`) | path, checks: pitfalls lint freevars, strict |
 | Feature use in a mod (testing hub) | `twex_feature_scan` (`features`) | mod, used_only |
 | Test packs (testing hub format) | `twex_testpack_new`, `twex_testpack_check`, `twex_testpack_list`, `twex_testpack_install`, `twex_testpack_report` (`testpack new`, `testpack check`, `testpack list`, `testpack install`, `testpack report`) | folder, id, engine, install: overlay/modfolder, features, tests; pack, dest, game_dir, result; install saves with undo; the report is text for the user to paste |
@@ -104,6 +104,8 @@ TWEX 1.1 serves 178 `twex_*` tools and, when numpy and Pillow are installed, the
 | Recruitment pools and capability words | `twex_ex_pools` (`ex pools`) | mod, campaign |
 | Engine's current script API (Squirrel and Lua) | `twex_ex_api_sync` (`ex api-sync`), `twex_ex_api` (`ex api`), `twex_ex_api_events` (`ex api-events`) | engine_source, save; game, query, lua |
 | Check scripts against the current API | `twex_ex_script_check` (`ex script-check`) | mod, game |
+| EOP (M2TWEOP) mod on M2EX/REX: Lua calls missing or ignored, newer events, launcher settings, EOP units | `twex_ex_eop` (`ex eop`) | mod, game |
+| EOP Lua to a draft Squirrel module, per engine | `twex_ex_eop_convert` (`ex eop-convert`) | src (.lua or mod), game, out or mod, save |
 | Battle animations: route, files, packs | `twex_anim_overview` (`anim overview`) | mod, base_data |
 | Skeleton types, one type, who plays a .cas | `twex_anim_types` (`anim types`), `twex_anim_type` (`anim type`), `twex_anim_find` (`anim find`) | query; name; cas |
 | Animation slot words the engine knows | `twex_anim_slots` (`anim slots`), `twex_anim_names` (`anim names`) | game, query, kind: battle engine; engine_source, save |

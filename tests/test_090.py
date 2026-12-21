@@ -222,13 +222,31 @@ class Templates(Tmp):
         game.mkdir()
         out = actions.script_template_add(game, ["court_favour"])
         rels = sorted(c["file"] for c in out["plan"]["changes"])
-        self.assertEqual(rels, ["script/modules/00_panel_kit.nut", "script/modules/01_event_engine.nut",
-                                "script/modules/court_favour.nut", "script/ui/panel_kit_renderer.nut"])
+        self.assertEqual(rels, ["script/dlva/panel_kit.nut", "script/m2ex/00_panel_kit.nut",
+                                "script/m2ex/01_event_engine.nut", "script/m2ex/court_favour.nut",
+                                "script/modules/00_compat.nut", "script/ui/panel_kit_renderer.nut"])
         self.assertTrue(any("ui_main_patch" in n for n in out["notes"]))
         saved = actions.script_template_add(game, ["ai_navy"], do_save=True)
-        self.assertTrue((game / "script" / "modules" / "ai_navy.nut").is_file())
+        self.assertTrue((game / "script" / "m2ex" / "ai_navy.nut").is_file())
+        self.assertTrue((game / "script" / "modules" / "00_compat.nut").is_file())
         self.assertTrue(any("dry run" in n for n in saved["notes"]))
         self.assertEqual(len(history(game)), 1)
+
+    def test_the_rex_set(self):
+        from twex.script import templates
+        cat = templates.catalogue("rex")
+        self.assertEqual(len(cat), 62)          # 61 modules and 00_core
+        self.assertNotIn("holy_cities", cat)
+        self.assertIn("00_core", cat["vassal_annexation"]["needs"])
+        game = self.tmp / "rome"
+        game.mkdir()
+        out = actions.script_template_add(game, ["vassal_annexation"], game="rex")
+        rels = sorted(c["file"] for c in out["plan"]["changes"])
+        self.assertIn("script/rex/00_core.nut", rels)
+        self.assertIn("script/modules/00_compat.nut", rels)
+        self.assertFalse(any(r.startswith("script/m2ex/") for r in rels))
+        with self.assertRaisesRegex(ValueError, "only in the M2EX"):
+            actions.script_template_add(game, ["holy_cities"], game="rex")
 
     def test_documents_and_source(self):
         self.assertIn("belongsHere", actions.script_template("load_modules")["text"])
@@ -260,7 +278,7 @@ class SquirrelCheckers(Tmp):
     def test_the_shipped_templates_compile_their_brackets(self):
         res = actions.script_lint(Path(__file__).resolve().parents[1] / "src/twex/script/templates/script",
                                   ["lint"])
-        self.assertEqual(res["files"], 68)
+        self.assertEqual(res["files"], 132)        # m2ex 67, rex 62, the loader, the kit core and the renderer
         self.assertFalse([r["file"] for r in res["results"] if any(f["check"] == "lint.brackets" for f in r["findings"])])
 
     def test_lint_on_a_file_from_the_command_line(self):

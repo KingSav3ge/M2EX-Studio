@@ -276,7 +276,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
           "tends to win, and compare two versions of a mod.")
         T(self._script_tab(), "Scripting", "The engine's events, conditions and Squirrel API; check a mod's "
           "scripts; convert an old campaign script to Squirrel or Lua.")
-        T(self._templates_tab(), "Script templates", "KingSav3ge's 67 M2EX script templates: what each does and "
+        T(self._templates_tab(), "Script templates", "KingSav3ge's script templates (M2EX and REX sets): what each does and "
           "needs, add them to a game with what they need, and check Squirrel scripts with their three checkers.")
         T(self._testpack_tab(), "Test packs", "Packs that try one engine feature (the REX/M2EX testing hub's format): "
           "make, check, install with undo, see which the installed build can run, fill in the report; and the "

@@ -526,35 +526,40 @@ def script_new(mod, name: str, kind: str = "module", game=None, do_save: bool = 
     return commit(p, do_save)
 
 
-def script_templates(query: str = "") -> dict:
-    """KingSav3ge's M2EX Script Templates shipped with TWEX (MIT): each with what it does and what it needs."""
+def script_templates(query: str = "", game: str = "m2ex") -> dict:
+    """KingSav3ge's M2EX Script Templates shipped with TWEX (MIT): each with what it does and what it needs.
+    game picks the set: m2ex (Medieval II) or rex (Rome)."""
     from .script import templates
-    return templates.listing(query)
+    return templates.listing(query, game)
 
 
-def script_template(name: str, source: bool = False) -> dict:
+def script_template(name: str, source: bool = False, game: str = "m2ex") -> dict:
     """One template (its settings and the templates it needs), or one of the templates' documents by name."""
     from .script import templates
     if name in templates.DOCS:
         return templates.doc(name)
-    return templates.show(name, source)
+    return templates.show(name, source, game)
 
 
-def script_template_add(folder, names: List[str], with_optional: bool = False, do_save: bool = False) -> dict:
-    """Add templates, and every template they need, to FOLDER/script/modules (FOLDER is the game folder:
-    M2EX loads modules from there). A dry run until do_save; a module already there with other contents
-    is replaced, with a backup."""
+def script_template_add(folder, names: List[str], with_optional: bool = False, do_save: bool = False,
+                        game: str = "m2ex") -> dict:
+    """Add templates of one set (game: m2ex or rex), and every template they need, to FOLDER/script/<set>,
+    with the loader in FOLDER/script/modules (FOLDER is the game folder: the game loads modules from
+    there). A dry run until do_save; a file already there with other contents is replaced, with a backup."""
     from .script import templates
     folder = Path(folder)
     if not folder.is_dir():
         raise ValueError(f"{folder} is not a folder")
-    files = templates.files_for(names, with_optional)
-    mods = templates.closure(names, with_optional)
-    p = save.plan_files(folder, files, "add script templates: " + ", ".join(templates._resolve(n) for n in names),
-                        {rel: ("asked for" if Path(rel).stem in [templates._resolve(n) for n in names] else
+    g = templates._set(game)
+    files = templates.files_for(names, with_optional, g)
+    mods = templates.closure(names, with_optional, g)
+    asked = [templates._resolve(n, g) for n in names]
+    p = save.plan_files(folder, files, f"add {g} script templates: " + ", ".join(asked),
+                        {rel: ("the loader that picks the set" if rel == templates.LOADER else
+                               "asked for" if Path(rel).stem in asked else
                                "needed by the templates asked for") for rel in files})
-    return commit(p, do_save, {"modules": mods, "notes": templates.notes_for(names, with_optional, folder),
-                               "check_with": f"twex script lint {folder / 'script' / 'modules'}"})
+    return commit(p, do_save, {"game": g, "modules": mods, "notes": templates.notes_for(names, with_optional, folder, g),
+                               "check_with": f"twex script lint {folder / 'script' / g}"})
 
 
 def script_lint(path, checks: Optional[List[str]] = None, strict: bool = False, limit: int = 200) -> dict:
@@ -1147,7 +1152,8 @@ from .ai.api import (ai_assign, ai_bai_profile_apply, ai_bai_profile_export, ai_
 
 
 # -- what the EX engines added (twex/ex) ----------------------------------------------------
-from .ex.api import (ex_api, ex_api_events, ex_api_sync, ex_catalogue, ex_counters, ex_pools,  # noqa: E402,F401
+from .ex.api import (ex_api, ex_api_events, ex_api_sync, ex_catalogue, ex_counters, ex_eop,  # noqa: E402,F401
+                     ex_eop_convert, ex_pools,
                      ex_script_check, ex_senate, ex_senate_edit, ex_switch_new, ex_switch_set, ex_switches,
                      ex_units, ex_units_edit)
 

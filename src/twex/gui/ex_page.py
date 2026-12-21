@@ -380,7 +380,29 @@ class ExPages:
                  _row(self._button("Events", self.do_ex_api_events),
                       self._button("Check the mod's scripts", self.do_ex_script_check),
                       self._button("Copy the API from the engine source", self.do_ex_api_sync)))
-        return _scroll(s)
+        e = _box("EOP (M2TWEOP) mods",
+                 _note("An EOP mod runs its Lua plugin from eopData/eopScripts. Check it against this engine's EOP "
+                       "layer, or turn it into a draft Squirrel module for the game chosen above (M2EX and REX get "
+                       "their own copy). The draft goes into the mod as script/modules/eop_<name>.nut."),
+                 _row(self._button("Check the EOP mod", self.do_ex_eop),
+                      self._button("Convert its Lua to Squirrel", self.do_ex_eop_convert)))
+        return _scroll(s, e)
+
+    def do_ex_eop(self):
+        def build():
+            a = self._ex_args()
+            g = a.get("game") or self.exa_game.currentText()
+            a["game"] = g
+            return lambda: actions.ex_eop(**a)
+        return self.act(build)
+
+    def do_ex_eop_convert(self):
+        def build():
+            a = self._ex_args()
+            g, es = self.exa_game.currentText(), a.get("engine_source")
+            return (lambda: actions.ex_eop_convert(a["mod"], g, None, a["mod"], es, False),
+                    lambda: actions.ex_eop_convert(a["mod"], g, None, a["mod"], es, True))
+        return self.act(build)
 
     def do_ex_api(self):
         def build():

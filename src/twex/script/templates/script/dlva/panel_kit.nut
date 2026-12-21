@@ -1,32 +1,38 @@
 // ============================================================================
-// 00_panel_kit.nut
+// dlva/panel_kit.nut
 // By KingSav3ge (T!DEMARCH Studios). MIT licence.
 //
-// Immediate-mode panel kit (::dlvaUI) rebuilt on the daRg overlay after M2EX dropped ::UI. Launcher
-// strip of medallion buttons, one window at a time, tabs, bars, wrapped text, tooltips, wheel scroll.
-// The bar sits in the top-right corner and hides while one of the game's own large scrolls is open.
-// Screens call kit.register({id,title,tip,icon,order,draw=function(area){...}}).
+// The panel kit (::dlvaUI) shared by the M2EX and the REX set. It holds no engine-specific code: each
+// set's 00_panel_kit.nut fills ::dlvaUIArt with that game's art folder, scroll names, icons, colours and
+// caps, then requires this file. Change the look of one game in its own 00_panel_kit.nut; change how
+// the kit works here, once, for both.
 //
-// SETTINGS
-//   Art paths (data/ui_hd/<your_panels>/*.png), colours, the 1080-high design space. Pair it with
-//   ui/panel_kit_renderer.nut (the daRg renderer). File name sorts first so later modules find ::dlvaUI.
+// Everything draws on the daRg overlay layer through ::uiTools (script/ui/panel_kit_renderer.nut), the
+// UI framework both engines ship. The kit does not use the old ::UI toolkit.
 //
-// NEEDS
-//   ::dlvaUI, ::uiTools
+// Launcher strip of medallion buttons, one window at a time, pages, plaque buttons and tabs, bars,
+// checkboxes, steppers, wrapped text, tooltips (the game's own tooltip box), mouse-wheel scrolling.
 //
-// M2EX removed the old immediate-mode script UI (::UI). This module
-// re-creates the part of that API my screens use as ::dlvaUI, and draws what they record
-// on the daRg overlay layer through ::uiTools (script/ui/panel_kit_renderer.nut).
+// A screen registers with
+//   kit.register({ id, title, tip, icon, order, draw = function(area) { ... } })
+// and draws inside area = { x, y, w, h } with the kit's immediate calls (k.label, k.button, ...).
+// A screen may instead (or as well) give
+//   view = function(ctx) -> daRg component
+// for a declarative screen: the renderer builds it once per scene and places it in the window body.
+// ctx = { w, h, px } (px turns 1080-design pixels into screen pixels). require("daRg") inside view,
+// not at the top of your module: the scene only exists once the renderer calls you.
 //
-// ::dlvaUI.kit is the shared look: one launcher bar of bronze medallions in the
-// top-right corner , one window at a time (bronze-framed umber panel, faith frieze under the title),
-// plaque buttons and tabs, progress troughs, wrapped text, hover tooltips (the game's own tooltip
-// box) and mouse-wheel scrolling. Screens register with kit.register({ id, title, tip, icon,
-// order, draw = function(area) }) and draw inside area = { x, y, w, h }.
+// ::dlvaUIArt keys (see either 00_panel_kit.nut for a full example):
+//   engine   "m2ex" or "rex"
+//   dir      art folder, e.g. "data/ui_hd/dlva_panels/"
+//   colours  { body, gold, muted, dim, good, bad, warn, ink } as [r, g, b]
+//   window   { w, h } in design pixels
+//   scrolls  names of the game's large scrolls; the launcher bar hides while one is open
+//   icons    { key = icon } for kit.iconFor(key); fallbackIcon when a key is missing
+//   shelf    { screenId = { name, page, parent } } to place screens on the bar
+//   caps     what this game's UI has, for screens that differ: kit.has("finance")
 //
-// Coordinates use a 1080-high design space with extra vertical room on narrow displays.
-// Art: data/ui_hd/dlva_panels/*.png (not included; supply your own).
-// Loads first (file name sorts before every other module). Log lines start with "[DLVAUI]".
+// Log lines start with "[DLVAUI]".
 // ============================================================================
 
 local P = "[DLVAUI] "
@@ -99,23 +105,29 @@ if (!("dlvaUI" in getroottable())) {
 // ---------------------------------------------------------------- the Religious War kit
 if (!("kit" in ::dlvaUI)) {
     local U = ::dlvaUI
-    local ART = "data/ui_hd/dlva_panels/"
+    local A = ("dlvaUIArt" in getroottable()) ? ::dlvaUIArt : {}
+    local function opt(key, fallback) { return (key in A) ? A[key] : fallback }
+    local ART = opt("dir", "data/ui_hd/dlva_panels/")
     local function rgba(c, a = 255) { return [c[0], c[1], c[2], a] }
+    local C = { body = [245, 230, 200], gold = [246, 204, 131], muted = [205, 186, 153], dim = [162, 143, 116],
+                good = [185, 221, 141], bad = [245, 153, 127], warn = [249, 195, 115], ink = [32, 23, 15] }
+    foreach (key, v in opt("colours", {})) C[key] <- v
     local K = {
-        C = { body = [245, 230, 200], gold = [246, 204, 131], muted = [205, 186, 153], dim = [162, 143, 116],
-              good = [185, 221, 141], bad = [245, 153, 127], warn = [249, 195, 115], ink = [32, 23, 15] },
+        C = C, engine = opt("engine", ""), caps = opt("caps", {}),
         tabs = [], open = null, scroll = {}, pending = [], toastText = null, toastFrames = 0,
-        win = { w = 1136, h = 792 }
+        win = opt("window", { w = 1136, h = 792 })
     }
-    local FAITH_ICON = { catholic = "faith_catholic", protestant = "faith_catholic", heretic = "faith_catholic",
-        orthodox = "faith_orthodox", oriental = "faith_oriental", nestorian = "faith_oriental",
-        islam = "faith_islam", shia = "faith_islam", ibadi = "faith_islam", judaism = "faith_judaism",
-        tengriism = "faith_tengriism", pagan = "faith_pagan", sun = "faith_pagan", african = "faith_spirit", spirit = "faith_spirit",
-        buddhism = "faith_dharmic", hinduism = "faith_dharmic", dharmic = "faith_dharmic" }
+    if (!("dlvaUIArt" in getroottable())) log("no ::dlvaUIArt: using the default art folder, colours and no scroll list")
+    local ICONS = opt("icons", {})
+    local FALLBACK_ICON = opt("fallbackIcon", "tab_realm")
 
     K.art <- function(name) { return ART + name + ".png" }
     K.image <- function(name, x, y, w, h, tint = 0xFFFFFFFF) { U.image(K.art(name), x, y, w, h, tint) }
-    K.faithIcon <- function(faith) { return (faith != null && (faith in FAITH_ICON)) ? FAITH_ICON[faith] : "faith_spirit" }
+    // The icon for a key of this game's icons table (a faith on M2EX, a culture on REX), or the fallback.
+    K.iconFor <- function(key) { return (key != null && (key in ICONS)) ? ICONS[key] : FALLBACK_ICON }
+    K.faithIcon <- K.iconFor   // the old name, kept for screens written before the kit was shared
+    // Does this game's UI have it? Keys are in caps of ::dlvaUIArt; unknown keys answer false.
+    K.has <- function(cap) { return (cap in K.caps) && K.caps[cap] == true }
     K.nine <- function(nm, x, y, w, h, b, tint = 0xFFFFFFFF) {
         local xs = [x, x + b, x + w - b], ws = [b, w - 2 * b, b]
         local ys = [y, y + b, y + h - b], hs = [b, h - 2 * b, b]
@@ -202,13 +214,32 @@ if (!("kit" in ::dlvaUI)) {
             K.para(entries[i], x + 10, yy + 6, rw - 20, rowH - 15, 14)
         }
     }
+    // A tick box with its label; returns the new state (flipped on the frame it is clicked).
+    K.checkbox <- function(label, x, y, w, on, tip = null, item = "") {
+        local hit = U.hitRect(x, y, w, 26, tip, "check|" + label + "|" + item)
+        local hot = hit.hovered
+        U.box(x, y + 3, 20, 20, [18, 13, 10, 255], hot ? [250, 217, 157, 255] : [150, 116, 72, 255], 1, 3)
+        if (on) U.box(x + 4, y + 7, 12, 12, rgba(K.C.gold), rgba(K.C.gold), 0, 2)
+        U.label(label, x + 30, y, w - 30, 26, "body", 15, rgba(hot ? [250, 236, 200] : K.C.body), -1)
+        return hit.clicked ? !on : on
+    }
+    // A number with - and + plaques; the wheel over it steps too. Returns the new value, kept in lo..hi.
+    K.stepper <- function(id, value, lo, hi, x, y, w, step = 1, tip = null) {
+        local h = 30, bw = 30
+        if (K.button("-", x, y, bw, h, value > lo, tip, false, "step-|" + id)) value -= step
+        if (K.button("+", x + w - bw, y, bw, h, value < hi, tip, false, "step+|" + id)) value += step
+        local hit = U.hitRect(x + bw, y, w - 2 * bw, h, tip, "step|" + id)
+        value += U.wheelRect("step|" + id, x + bw, y, w - 2 * bw, h) * step
+        if (value < lo) value = lo
+        if (value > hi) value = hi
+        K.nine("bar9", x + bw + 4, y, w - 2 * bw - 8, h, 6)
+        U.label("" + value, x + bw, y, w - 2 * bw, h, "body", 15, rgba(hit.hovered ? [250, 236, 200] : K.C.body), 0)
+        return value
+    }
     K.toast <- function(t, frames = 300) { K.toastText = t; K.toastFrames = frames }
     // How the screens sit on the bar. A screen with a parent gets no button of its own: it opens as a page of the parent.
-    // change this table for your own screens (name, icon, tip, page = the label of its page button).
-    local SHELF = {
-        faiths = { name = "Faith", page = "Faiths of the World" },
-        faithways = { parent = "faiths", page = "Ways of the Faith" }
-    }
+    // Each game sets its own table in ::dlvaUIArt.shelf (name, icon, tip, page = the label of its page button).
+    local SHELF = opt("shelf", {})
     K.register <- function(tab) {
         if (tab.id in SHELF) foreach (key, v in SHELF[tab.id]) tab[key] <- v
         foreach (i, t in K.tabs) if (t.id == tab.id) { K.tabs[i] = tab; return }
@@ -232,14 +263,8 @@ if (!("kit" in ::dlvaUI)) {
     K.close <- function() { K.open = null }
     K.isOpen <- function(id) { return K.open == id }
 
-    // Is one of the game's large scrolls open? Checked every tenth frame.
-    local SCROLLS = ["faction_summary_scroll", "combined_overview_scroll", "combined_listview_scroll", "diplomacy_overview_scroll",
-        "diplomacy_scroll", "pope_overview_scroll", "college_of_cardinals_scroll", "finance_scroll", "trade_summary_scroll",
-        "family_tree_scroll", "faction_ranking_scroll", "faction_events_scroll", "missions_scroll", "own_settlement_info_scroll",
-        "enemy_settlement_info_scroll", "advanced_settlement_info_scroll", "building_browser_scroll", "building_info_scroll",
-        "unit_info_scroll", "own_army_info_scroll", "enemy_army_info_scroll", "own_garrison_info_scroll", "own_navy_info_scroll",
-        "own_named_character_info_scroll", "enemy_character_info_scroll", "own_agent_info_scroll", "agent_info_scroll",
-        "fort_info_scroll", "landmark_info_scroll", "field_construction_scroll", "help_scroll"]
+    // Is one of the game's large scrolls open (::dlvaUIArt.scrolls)? Checked every tenth frame.
+    local SCROLLS = opt("scrolls", [])
     local seen = { tick = 0, up = false, name = "" }
     K.scrollUp <- function() {
         seen.tick++
@@ -307,7 +332,10 @@ if (!("kit" in ::dlvaUI)) {
             if (K.button(("page" in p) ? p.page : p.title, bx2, by2, pbw, 34, true, p.tip, pid == tab.id, "page")) K.pending.append(function() { K.open = pid })
         }
         if (K.button("Close", x + w - 134, y + 44, 96, 34, true, "Return to the campaign map")) K.pending.append(function() { K.close() })
-        try { tab.draw({ x = x + 34, y = y + 123 + drop, w = w - 68, h = h - 157 - drop }) }
+        local area = { x = x + 34, y = y + 123 + drop, w = w - 68, h = h - 157 - drop }
+        // A declarative screen: the renderer puts its daRg component here (see view at the top).
+        if ("view" in tab) U._cmds.append(["v", area.x, area.y, area.w, area.h, tab.id])
+        if ("draw" in tab) try { tab.draw(area) }
         catch (e) {
             if (!(tab.id in U._errors)) { U._errors[tab.id] <- true; log(tab.id + " screen: " + e) }
             K.label("This screen could not load. Close it and try again.", x + 34, y + h - 38, w - 68, 22, 15, K.C.bad, -1)
@@ -330,7 +358,7 @@ try { if (::Enum.UiContext.campaignLive == null) log("campaignLive is null") } c
 
 try {
     if (!("uiTools" in getroottable())) ::uiTools <- {}
-    ::uiTools.dlvaCompat <- { module = "ui.dlva_ui_compat", ctl = ::dlvaUI }
+    ::uiTools.dlvaCompat <- { module = "ui.panel_kit_renderer", ctl = ::dlvaUI }
     log("overlay registered")
 } catch (e) { log("uiTools unavailable: " + e) }
 

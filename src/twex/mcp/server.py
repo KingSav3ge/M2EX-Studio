@@ -707,9 +707,23 @@ TOOLS.update({
                              _schema({**_EXMOD, "limit": {"type": "integer"}}),
                              lambda a: actions.ex_script_check(a["mod"], limit=int(a.get("limit", 100)),
                                                                **_ex(a))),
+    "twex_ex_eop": ("An EOP (M2TWEOP) mod on M2EX or REX: which EOP files it carries, every call of its Lua plugin "
+                    "against the engine's EOP layer (calls that stop the script, calls that do nothing, events "
+                    "newer than the engine), EOP launcher settings that are on, and the units it adds from files. "
+                    "Reads only.",
+                    _schema({**_EXMOD, "limit": {"type": "integer"}}),
+                    lambda a: actions.ex_eop(a["mod"], limit=int(a.get("limit", 200)), **_ex(a))),
+    "twex_ex_eop_convert": ("A draft Squirrel module for one engine (m2ex or rex, converted separately) from an "
+                            "EOP Lua script or an EOP mod's plugin scripts. Into a mod as "
+                            "script/modules/eop_<name>.nut when save is true; review every TWEX: note.",
+                            _schema({"src": _S, "game": _GAME, "out": _S, "mod": _S, "engine_source": _S,
+                                     "save": {"type": "boolean"}}, ("src",)),
+                            lambda a: actions.ex_eop_convert(a["src"], a.get("game", "m2ex"), a.get("out"),
+                                                             a.get("mod"), a.get("engine_source"),
+                                                             bool(a.get("save")))),
 })
 WRITES |= {"twex_ex_switch_set", "twex_ex_switch_new", "twex_ex_units_edit", "twex_ex_senate_edit",
-           "twex_ex_catalogue", "twex_ex_api_sync"}
+           "twex_ex_catalogue", "twex_ex_api_sync", "twex_ex_eop_convert"}
 
 # -- 0.9.0: script templates, test packs, the feature scan, engine additions and branches ----------------
 _DRAFT = {"type": "object", "description": "The draft as a JSON object (see twex engine mod-catalog and the "
@@ -717,23 +731,28 @@ _DRAFT = {"type": "object", "description": "The draft as a JSON object (see twex
 _PORTS = {"type": "string", "description": "rex, m2ex or both (default: the draft's)."}
 _RUN = {"type": "boolean", "default": False, "description": "Carry the plan out. Without it nothing is run."}
 TOOLS.update({
-    "twex_script_templates": ("KingSav3ge's 67 M2EX Script Templates shipped with TWEX (MIT): what each does and "
-                              "which others it needs. query filters by name or text. Reads only.",
-                              _schema({"query": _S}, ()), lambda a: actions.script_templates(a.get("query", ""))),
+    "twex_script_templates": ("KingSav3ge's Script Templates shipped with TWEX (MIT), in two sets: game m2ex (67, "
+                              "Medieval II, the default) or rex (61, Rome). What each does and which others it "
+                              "needs. query filters by name or text. Reads only.",
+                              _schema({"query": _S, "game": _GAME}, ()),
+                              lambda a: actions.script_templates(a.get("query", ""), a.get("game") or "m2ex")),
     "twex_script_template": ("One script template (settings, what it needs, with source true its code), or a "
                              "templates document: load_modules, ui_main_patch, edct_patterns, holy_war_traits, "
                              "campaign_script_patterns, notes, guide, descr_ex, descr_caps_ex, credits. Reads only.",
-                             _schema({"name": _S, "source": _B}, ("name",)),
-                             lambda a: actions.script_template(a["name"], bool(a.get("source", False)))),
-    "twex_script_template_add": ("Add script templates, and every template they need, to FOLDER/script/modules "
-                                 "(FOLDER is the game folder: M2EX loads modules from there, under every mod). "
+                             _schema({"name": _S, "source": _B, "game": _GAME}, ("name",)),
+                             lambda a: actions.script_template(a["name"], bool(a.get("source", False)),
+                                                               a.get("game") or "m2ex")),
+    "twex_script_template_add": ("Add script templates of one set (game m2ex or rex, default m2ex), and every "
+                                 "template they need, to FOLDER/script/<set>, with the loader "
+                                 "script/modules/00_compat.nut that picks the set (FOLDER is the game folder). "
                                  "names: template names. Returns the plan with what to do next; writes only "
                                  "with save.",
                                  _schema({"folder": _S, "names": {"type": "array", "items": _S},
-                                          "with_optional": _B, "save": _SAVE}, ("folder", "names")),
+                                          "with_optional": _B, "save": _SAVE, "game": _GAME}, ("folder", "names")),
                                  lambda a: actions.script_template_add(a["folder"], list(a["names"]),
                                                                        bool(a.get("with_optional", False)),
-                                                                       bool(a.get("save", False)))),
+                                                                       bool(a.get("save", False)),
+                                                                       a.get("game") or "m2ex")),
     "twex_script_lint": ("The M2EX Script Templates' three Squirrel checkers on a .nut or a folder: pitfalls "
                          "('base' as a name, .find(, delete, ::campaign., UnitType.name, one-string "
                          "runScriptCommand, hoisting), lint (brackets, strings, undefined calls) and freevars "

@@ -1,3 +1,5 @@
-From KingSav3ge/M2EX-Script-Templates at commit 5a7caddbda38c868040b30c9615c7e81e6be7950 (2026-12-20), copied unchanged.
+From KingSav3ge/M2EX-Script-Templates at commit abd5fe1 (2026-12-21: main with the M2EX and REX script sets
+and the shared panel kit core, PR #4), copied unchanged; tools/ is left out (TWEX has its own copies of the
+checkers in twex/script/nutcheck.py).
 MIT licence: see LICENSE. TWEX reads these files; it does not change them.
 https://github.com/KingSav3ge/M2EX-Script-Templates

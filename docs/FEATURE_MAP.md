@@ -9,7 +9,7 @@ KingSav3ge / Ian Cameron. "Build Tool" is the M2TW Build Tool v0.0030.0025 by Wa
 |---|---|---|---|---|
 | M2EX Studio | Desktop editor for a mod's map, campaign and data, with checks, safe saving and 35 MCP tools | Python (NumPy, Pillow, PySide6) | M2EX only | none stated |
 | M2TW Build Tool | Builds REX and M2EX from the engine source, installs builds, tests that the game loads, and generates engine and script changes | Bash, PowerShell, Python (PyQt5) | REX and M2EX | CC BY-NC-SA 4.0 + source |
-| M2EX Script Templates | 67 Squirrel modules, three script checkers, data templates and a scripting guide | Squirrel, Python | M2EX | MIT |
+| M2EX Script Templates | Squirrel modules in two sets (67 for M2EX, 61 for REX) with a loader that picks the set, three script checkers, data templates and a scripting guide | Squirrel, Python | M2EX, REX | MIT |
 | Total War Script Converter | Converts campaign text scripts between dialects and to Squirrel or Lua, through one shared form | Python, C++ | RTW, REX, Rome Remastered, M2TW, M2EX | CC BY-NC-SA 4.0 + source |
 | REX Squirrel guide | HTML scripting guide | HTML | REX | CC BY-NC-SA 4.0 + source |
 | UI editor | Experimental editor for the campaign HUD layout | Python (PyQt5) | REX and M2EX | CC BY-NC-SA 4.0 + source |
@@ -126,7 +126,7 @@ The last column of the table above is as it was at 0.2.0. Since then:
 | Run the game and read the log | The Studio's log and crash reader, for both games; `log`, `triage`, with the last error and the likeliest causes (Rovdyr's method) | Starting the game, headless load tests: Studio, Build Tool |
 | Engine modding | no | Build Tool's `m2tw-modding` |
 | Engine vocabulary | Events and conditions per engine, searchable and compared | Commands; the REX reference lists |
-| Campaign script and Squirrel | Converter, API search and comparison, new module or plugin, a light REX check | The three checkers and 67 templates: Script Templates |
+| Campaign script and Squirrel | Converter, API search and comparison, new module or plugin, a light REX check | The three checkers and the M2EX and REX template sets: Script Templates |
 | Map painting, new maps, generators | no | Studio |
 | `descr_strat.txt` editing | 15 operations for both games, by command and MCP tool | Armies, campaign objects: Studio |
 | Mod data editors | Read for checking only | Studio; Build Tool's `edit-data` |
