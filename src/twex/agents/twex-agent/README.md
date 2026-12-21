@@ -105,11 +105,12 @@ plugins/twex-agent/               the plugin
                                   ai-tuner (with cai-designer and bai-designer), engine-settings, unit-features, senate-designer,
                                   sim-analyst, ui-designer, release-packager, porter, animator
   skills/twex-modding/            the knowledge: SKILL.md (rules, TWEX tool map, recipes) and
-                                  15 references (data files, campaign and map, units and modeldb,
+                                  18 references (data files, campaign and map, units and modeldb,
                                   Squirrel scripting, the API map, script conversion, engine
                                   builds, testing, UI files, AWiTW lessons, community scripts,
-                                  campaign and battle AI, engine additions, battle animations,
-                                  TWEX coverage)
+                                  campaign and battle AI, engine additions, engine source,
+                                  battle animations, Rome Remastered and REX, working on
+                                  DLVA, TWEX coverage)
   commands/                       /twex-agent:setup, check, triage, new-mod, script, changelog
   hooks/                          edit guard: backs up mod files before hand edits, and asks
                                   before hand edits of descr_strat.txt, battle_models.modeldb
@@ -133,8 +134,7 @@ TWEX-FEEDBACK.md                  TWEX gaps and bugs found while building and te
   The guard hook covers the hand edits TWEX can't make yet.
 - **The map editor comes with TWEX**: TWEX's MCP server also serves M2EX Studio's `studio_*`
   tools when numpy and Pillow are installed, and the agent uses them for map pixels, heights,
-  provinces, armies, resources, forts and the Forge inbox for DLVA. Your own M2EX Studio plugin
-  serves the same names, so the agent works with either.
+  provinces, armies, resources and forts. It replaces the separate M2EX Studio plugin.
 
 ## Install on Windows
 

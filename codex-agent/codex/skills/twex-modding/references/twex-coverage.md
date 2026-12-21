@@ -61,8 +61,8 @@ Notes:
 - The `studio_*` tools need numpy and Pillow (`pip install "twex-studio[map]"`); without them
   TWEX serves only its `twex_*` tools.
 - Their tiles count from the north-west; the game's y counts from the bottom.
-- Ian's own M2EX Studio plugin, when installed, serves the same `studio_*` names from his PC; its
-  saves go to `.m2ex-studio/history`, TWEX's to `.twex/history`.
+- TWEX replaces the separate M2EX Studio. Its old saves are in `.m2ex-studio/history`, TWEX's in
+  `.twex/history`.
 - A recurring mistake no rule catches: describe the rule for TWEX.
 
 ### Sources and credit

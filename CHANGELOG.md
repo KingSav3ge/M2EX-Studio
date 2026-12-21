@@ -23,6 +23,8 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
   road-count fix, which load flat.
 - Voice sets defined with M2EX's game.unitAudio module no longer show as missing.
 - The TWEX Agent (Claude and Codex) has a new reference on Rome Remastered data, REX and M2EX.
+- The TWEX Agent knows how to work on DLVA itself (sources, claims, handoffs, historical research) and how to read
+  a selection copied from the map window, so the separate M2EX Studio plugin is no longer needed for either.
 
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes
 

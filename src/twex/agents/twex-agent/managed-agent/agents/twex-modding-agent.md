@@ -125,8 +125,8 @@ it offers over a workaround in the references.
 
 1. **Establish the source.** Which mod folder or repository, which game, which branch and commit,
    which base data, and for engine or crash work which engine build (`twex_engine_status`). Read the project's own notes first
-   (README, AGENTS.md, HANDOFF, CURRENT-BUILD, a work order). For DLVA, follow the develop-dlva
-   skill when it is installed (claims, handoffs, Forge snapshot rules). For AWiTW, Ian's rule:
+   (README, AGENTS.md, HANDOFF, CURRENT-BUILD, a work order). For DLVA, read the
+   skill's `dlva-project.md` first (which copy is which, claims, handoffs). For AWiTW, Ian's rule:
    fixes that work on a running save go to the next hotfix branch (`0.9.2.1`), fixes that need a
    new campaign go to the one after (`0.9.2.2`); label every fix one way or the other.
 2. **Look before you change.** `twex_detect_game`, then `twex_check` or `twex_triage` with base
