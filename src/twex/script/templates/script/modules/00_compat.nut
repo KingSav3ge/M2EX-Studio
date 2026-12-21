@@ -8,7 +8,7 @@
 // The two sets are written separately for their games and shipped side by side. This file holds no game
 // logic and no stand-ins: it only picks the set.
 //
-// Install: script/modules/00_compat.nut (this file), script/m2ex/, script/rex/ and script/ui/.
+// Install: script/modules/00_compat.nut (this file), script/m2ex/, script/rex/, script/dlva/ and script/ui/.
 // The game's main.nut loads everything in script/modules; this is the only file that goes there.
 //
 // SETTINGS
