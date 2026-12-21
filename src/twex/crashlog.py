@@ -243,15 +243,36 @@ def start_watcher(mod_root, base_data=None, game: Optional[str] = None) -> subpr
     return subprocess.Popen(watcher_command(mod_root, base_data, game), env=env, **kw)
 
 
-def run_and_watch(mod_root, s: gamelog.Setup, base_data=None, game: Optional[str] = None, folder=None) -> dict:
-    """Start the game, wait for it to end, and write the file if it failed."""
+def run_and_watch(mod_root, s: gamelog.Setup, base_data=None, game: Optional[str] = None, folder=None,
+                  poll: float = 3.0) -> dict:
+    """Start the game, wait for it to end, and write the file if it failed. Once the log shows the
+    campaign starting, the mod is kept as its last good start (goodcopy), even if it crashes later."""
+    from . import goodcopy
     started = time.time()
     since = started - 2                                 # file times can lag the clock a little
     proc = gamelog.launch(s)
-    code = proc.wait()
+    good = None
+    while True:
+        try:
+            code = proc.wait(timeout=poll)
+            break
+        except subprocess.TimeoutExpired:
+            pass
+        if good is None and goodcopy.reached_campaign(s.log, since):
+            good = _keep_good(goodcopy, mod_root, s)
     ended = time.time()
+    if good is None and goodcopy.reached_campaign(s.log, since):
+        good = _keep_good(goodcopy, mod_root, s)
     kept = getattr(proc, "previous_log", None)
     path = after_run(mod_root, s, since, code, base_data, game, folder=folder, started=started, ended=ended,
                      previous_log=kept)
     return {"exit_code": code, "failed": path is not None, "crash_file": str(path) if path else None,
-            "previous_log": str(kept) if kept else None}
+            "previous_log": str(kept) if kept else None, "last_good": good}
+
+
+def _keep_good(goodcopy, mod_root, s: gamelog.Setup) -> str:
+    """The snapshot's time, or why it couldn't be kept (a full disk mustn't stop the watcher)."""
+    try:
+        return goodcopy.take(mod_root, "the game reached the campaign map", s.game_id)["time"]
+    except Exception as exc:
+        return f"not kept: {type(exc).__name__}: {exc}"

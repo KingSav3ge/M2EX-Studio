@@ -159,18 +159,26 @@ TOOLS.update({
                                        a.get("game"), bool(a.get("save", False)))),
     "twex_triage": ("One report on a mod's state: the checks, the game's last log and crash report if the mod "
                     "sits in a game folder (or log names one), and what to do first. baseline: the last version "
-                    "known to start; what to do first then counts only findings it doesn't also have. Reads only.",
+                    "known to start; what to do first then counts only findings it doesn't also have. Without it "
+                    "the mod's last good start is used when TWEX has one ('none': no baseline). Reads only.",
                     _schema({**_MOD, "log": _S, "baseline": _S}),
                     lambda a: actions.triage(a["mod"], a.get("base_data"), a.get("campaign"), a.get("game"), a.get("log"),
                                              a.get("baseline"))),
     "twex_mod_diff": ("What changed between two snapshots of a mod (such as the last version that started and "
                       "today's): files under data added, removed or changed, and by name the units, regions, "
                       "settlements, factions and characters added, removed or changed, each changed field with "
-                      "was and now. Both are read through base_data. Reads only.",
+                      "was and now. Both are read through base_data. With old alone, old is the mod, compared "
+                      "with its last good start (twex_last_good). Reads only.",
                       _schema({"old": _S, "new": _S, "base_data": _S, "campaign": _S,
-                               "limit": {"type": "integer", "default": 200}}, ("old", "new")),
-                      lambda a: actions.mod_diff(a["old"], a["new"], a.get("base_data"), a.get("campaign"),
+                               "limit": {"type": "integer", "default": 200}}, ("old",)),
+                      lambda a: actions.mod_diff(a["old"], a.get("new"), a.get("base_data"), a.get("campaign"),
                                                  int(a.get("limit", 200)))),
+    "twex_last_good": ("The mod's last good start: a snapshot TWEX keeps in <mod>/.twex/last-good when a start "
+                       "from TWEX reaches the campaign map. twex_triage compares with it when no baseline is "
+                       "given; twex_mod_diff with the mod alone lists what changed since. take keeps the mod as "
+                       "it is now (only when the user says this version works). Writes only inside .twex.",
+                       _schema({"mod": _S, "take": _B}),
+                       lambda a: actions.last_good(a["mod"], bool(a.get("take", False)))),
     "twex_log": ("Read a system.log.txt: problems grouped, repeats counted, each tied to the file and line the "
                  "game names, with what the common ones mean; and the newest crash report beside it. Give log, "
                  "or mod to find the log from its game folder. Reads only.",
