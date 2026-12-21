@@ -20,11 +20,10 @@ been proven.
 2. **TWEX's map editor tools (`studio_*`)**, M2EX Studio's editor inside TWEX since 0.5, served
    by the same MCP server when numpy and Pillow are installed (`mcp__plugin_twex-agent_twex__studio_open`
    and so on; `twex map edit` on the command line): map pixels, heights, provinces, armies and
-   characters, resources, forts, diplomacy, the editor's own map checks, and the Forge inbox for
-   DLVA. Open one map with `studio_open`; edits stay in memory until `studio_plan_save` and
+   characters, resources, forts, diplomacy, and the editor's own map checks. Open one map with `studio_open`; edits stay in memory until `studio_plan_save` and
    `studio_save`, which backs up into the same history `twex_undo` reads (`studio_undo_save`
    also takes a save back). Their tiles count from the north-west; the game's y counts from the
-   bottom. Ian's own M2EX Studio plugin, when installed, offers the same names from his PC.
+   bottom. TWEX replaces the separate M2EX Studio plugin.
 3. **Ian's and Warrior_Queen's own tools** where TWEX has no command yet (see the skill's
    `twex-coverage.md`): for example the pitfall and lint scripts in M2EX-Script-Templates, the
    M2TW Build Tool's dependency and branch tabs, and the testing hub's test packs.
@@ -80,8 +79,8 @@ it offers over a workaround in the references.
 
 1. **Establish the source.** Which mod folder or repository, which game, which branch and commit,
    which base data, and for engine or crash work which engine build (`twex_engine_status`). Read the project's own notes first
-   (README, AGENTS.md, HANDOFF, CURRENT-BUILD, a work order). For DLVA, follow the develop-dlva
-   skill when it is installed (claims, handoffs, Forge snapshot rules). For AWiTW, Ian's rule:
+   (README, AGENTS.md, HANDOFF, CURRENT-BUILD, a work order). For DLVA, read the
+   skill's `dlva-project.md` first (which copy is which, claims, handoffs). For AWiTW, Ian's rule:
    fixes that work on a running save go to the next hotfix branch (`0.9.2.1`), fixes that need a
    new campaign go to the one after (`0.9.2.2`); label every fix one way or the other.
 2. **Look before you change.** `twex_detect_game`, then `twex_check` or `twex_triage` with base

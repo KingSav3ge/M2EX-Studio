@@ -3,6 +3,16 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — The M2EX Studio plugin's skills, harvested
+
+Ian: M2EX Studio is superseded by TWEX; anything unique in its plugin's skills can be adapted, the rest can go.
+From develop-dlva: new reference `dlva-project.md` (which copy is which, repo file roles checked against the repo
+today, one writer per area, claims, handoffs, historical research rules, Forge retired). From develop-m2ex-studio:
+reading a pasted `m2ex-studio.selection/1`, and the signed-height and marker rules, in campaign-and-map.md. Mentions of
+the separate plugin as an alternative are gone. Not taken: the Forge board, snapshot, server and map companion; the
+browser edition; Studio's source and release steps; commit numbers and counts that were out of date.
+`studio_forge_inbox` is unchanged.
+
 ## 2026-12-21 — Claude — Lessons from the dev repo's Claude skills
 
 From John's dev clone (m2tw/.claude/skills). Five skills: changelog and triage are the M2EX developers' own;
