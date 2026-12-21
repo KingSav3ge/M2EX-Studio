@@ -71,6 +71,35 @@ names the file.
 4. Confirm by putting just that piece back on a clean copy. With two suspects left, test each
    alone. TWEX's suspects list gives a test per suspect for the first cut.
 
+## Hypotheses, not causes
+Until a check confirms it, a suspect is a hypothesis. For each, give a confidence (low, medium,
+high) and one cheap check that would prove it wrong: a line to read, a name to grep, a value to
+compare. Run the checks, cheapest first; the first suspect that survives is the cause, with the
+evidence that promoted it. If none survives, say "I don't know", list what was ruled out and
+what evidence would settle it (a trace log, a save, a smaller repro). Never dress a guess as a
+verdict.
+
+## Engine-side patterns a crash can show
+From the M2EX developers' own crash-triage notes (m2tw repo, Dec 2026). They point at the
+engine build, or at data that trips a known engine weakness; check them before longer hunts.
+- **Crash before anything is logged** (empty `system.log.txt`, often with a popup): a build
+  that needs AVX2 on a CPU without it. Ask for the CPU and try a build without AVX2.
+- **Crash as the campaign or a custom battle starts**, with tile, region or climate lookups in
+  the report: something placed outside the map or on an invalid tile. Run `twex check` (the
+  `strat.*` position rules) and fix with `studio_fix`.
+- **An index of 4294967295 (0xFFFFFFFF)** in the report: a "none" value (-1) used as an index,
+  usually a name the engine did not find (a faction, unit or type). Grep for the name that does
+  not match.
+- **A read at address 0** in an accessor: something referenced but never set up, such as a
+  missing record or entry.
+- **Crash while a save loads**: a save from another mod version or engine build;
+  `twex_saves_info` shows which made it.
+- **33 or more factions and per-faction glitches**: a known engine-side weakness in older
+  builds. Check the build with `twex engine status GAME` and report it with the build date;
+  data edits will not fix it.
+A fix to one engine's files or scripts: check the other engine's twin (M2EX and REX keep
+separate scripts) and fix it too, or say why it is exempt.
+
 ## After a fix: regression checks
 - Re-run the offline checks; the diff should touch only the lines meant (`diff`).
 - Re-run the original repro at the level it failed, then the levels above it, ending with

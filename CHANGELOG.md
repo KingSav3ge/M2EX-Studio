@@ -4,6 +4,8 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
 
 ## Since 1.2.9 (not yet a version)
 
+- Agents: `/twex-agent:changelog` (Codex `$twex-changelog`) writes Discord-ready release bullets in chat, and
+  the crash debugger works by hypotheses it tries to disprove and checks the engine-side crash patterns first.
 - The last good start: when a start from TWEX reaches the campaign map, the mod is kept in
   `<mod>/.twex/last-good`. `triage` uses it as its baseline when none is given, `twex mod-diff MOD`
   compares with it, and `twex last-good` shows or takes it.

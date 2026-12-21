@@ -3,6 +3,18 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — Lessons from the dev repo's Claude skills
+
+From John's dev clone (m2tw/.claude/skills). Five skills: changelog and triage are the M2EX developers' own;
+debugging-code, refactoring-code and dottrace-analyze are JetBrains Rider bundles (Rider debugger and
+refactoring tools, .NET profiler) with nothing for TWEX. Taken, rewritten in TWEX's words, nothing copied:
+`commands/changelog.md` plus Codex `$twex-changelog` (Discord bullets: past tense, scope tag, no internals,
+no em-dashes, chat only); testing.md gains "Hypotheses, not causes" and "Engine-side patterns a crash can
+show" (empty log/AVX2, off-map positions at start, 0xFFFFFFFF index, null read, save from another build,
+33+ factions), and the twin-engine rule for fixes. crash-debugger and release-packager point at them;
+sync.py maps the command name for Codex. Not taken: the triage skill's Code Atlas and private memory files
+(engine-side, not shipped with the repo).
+
 ## 2026-12-21 — Claude — TWEX items from the engine's own docs
 
 From the review of John's dev clone docs (m2tw/docs): `rexlimits` now goes by build (FIXED_IN: Dec 10 2026 for
