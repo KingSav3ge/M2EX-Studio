@@ -63,6 +63,12 @@ Formats come from Feral's guides and example mods (github.com/FeralInteractive/r
 - `twex detect` adds `rome_remastered` and its reasons; `twex files catalogue --game rr`;
   `files mod` on RR data counts RR's own files (and .json) as read. `script convert --game rex`
   on a script inside RR data uses the converter's `rr-text` profile.
+- Checked against the Pontus test builds (REX 4fb3cf725, M2EX e00a81ef5, Dec 7) by their exe strings:
+  both already name infinite_ammo, inexhaustible, general_unit_upgrade_event, ignore_registry,
+  no_building_tagged, classification, display_string and merchants; neither names voice_indexes,
+  rebalance_statblock, no_variation, pbr_texture, any .json or feral_ file, descr_campaigns,
+  faction groups, is_toggled or extra_*_points. So on REX data those are flagged (`ex.unit_line_rr`,
+  `strat.rr_line`) and the rest pass.
 - NOT VERIFIED on the RR install itself (not reachable from here): re-run `twex check` on it and
   compare with the 305 fatals. The `no_indiv_range` and packed-model choices are inferred from RR's
   shipped files loading in the game. Not done yet: readers for data_controlled_*.json,

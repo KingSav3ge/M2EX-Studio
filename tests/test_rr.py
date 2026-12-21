@@ -228,6 +228,11 @@ class StratModels(unittest.TestCase):
         sf = st.parse(TextDoc.new(RR_STRAT.splitlines()))
         self.assertIn("strat.no_indiv_range", [i["code"] for i in sf.models[0].issues])
 
+    def test_rex_is_told_about_rr_lines(self):
+        sf = st.parse(TextDoc.new(RR_STRAT.splitlines()))
+        self.assertEqual([i["line"] for i in sf.issues if i["code"] == "strat.rr_line"], [5, 8, 9])
+        self.assertFalse([f for f in sf.models[0].models if f.no_variation])
+
 
 class Mods(unittest.TestCase):
     def setUp(self):

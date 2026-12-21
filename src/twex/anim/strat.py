@@ -169,6 +169,13 @@ def parse(doc: TextDoc, path: str = FILE, rr: bool = False) -> StratFile:
             code = code[code.find("no_variation") + len("no_variation"):]
             ws = ws[1:]
         head = ws[0]
+        if not rr and (no_var or head == "pbr_texture"):
+            # the REX and M2EX builds (Pontus, Dec 2026) name neither word: a Rome Remastered line
+            sf.issues.append({"line": n + 1, "severity": "warning", "code": "strat.rr_line",
+                              "message": f"'{'no_variation' if no_var else head}' is a Rome Remastered line; the EX "
+                                         "engines don't read it."})
+            if no_var:
+                continue
         if head == "ignore_registry":
             continue
         if head == "type":

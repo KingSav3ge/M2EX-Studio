@@ -38,7 +38,7 @@ page first, then only the reference the job needs.
 - Copy `system.log.txt` before relaunching: the game rewrites it at every start. For a thin
   log, set `level = * trace` in the `[log]` section of the mod's `.cfg`, then set it back.
 
-## TWEX tool map (1.1)
+## TWEX tool map (1.2)
 
 TWEX 1.1 serves 177 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
