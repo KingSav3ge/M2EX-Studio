@@ -110,7 +110,7 @@ plugins/twex-agent/               the plugin
                                   builds, testing, UI files, AWiTW lessons, community scripts,
                                   campaign and battle AI, engine additions, battle animations,
                                   TWEX coverage)
-  commands/                       /twex-agent:setup, check, triage, new-mod, script
+  commands/                       /twex-agent:setup, check, triage, new-mod, script, changelog
   hooks/                          edit guard: backs up mod files before hand edits, and asks
                                   before hand edits of descr_strat.txt, battle_models.modeldb
                                   and the font lists; `twex undo agent-...` takes them back
@@ -174,7 +174,8 @@ To update later, replace the folder and run `claude plugin update twex-agent@tid
   `claude --agent twex-agent:twex-modder`
 - Or, in any Claude Code session, ask: "Use the twex-modder agent to ..."
 - Or a command: `/twex-agent:triage <mod> <game folder> <log>`, `/twex-agent:check <mod> <game>`,
-  `/twex-agent:new-mod ...`, `/twex-agent:script <mod> <what it should do>`.
+  `/twex-agent:new-mod ...`, `/twex-agent:script <mod> <what it should do>`,
+  `/twex-agent:changelog [mod or change]` (Discord-ready release bullets).
 
 Always give it the base game folder (or text unpacked from the game's `.pack` files): a mod only
 holds what it changes, and TWEX can't follow the rest without it.

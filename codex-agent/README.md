@@ -31,7 +31,8 @@ the server and hook use its absolute path.
 
 Use `$twex-modding` for the full reference, `$twex-check` for a read-only
 check, `$twex-triage` for crash investigation, `$twex-new-mod` for a new mod,
-and `$twex-script` for Squirrel work. For example, ask Codex to use
+`$twex-script` for Squirrel work, and `$twex-changelog` for Discord-ready
+release bullets. For example, ask Codex to use
 `twex-modder` to check a named mod against its base game folder. Provide the
 base data and relevant logs when available.
 

@@ -16,7 +16,7 @@ Method:
 1. Run `twex triage MOD --base-data BASE --log PATH/system.log.txt` (or `twex_triage`). It gives the checks, the log grouped and explained, the newest crash report, the last error before the end of the log, and the likeliest causes ranked, each with a quick test.
 2. Start from the last error before the crash: it usually names the culprit. Then the crash report's "It was ..." line: a crash while the campaign loads points at the map files, map.rwm and descr_strat.txt; a crash when a battle loads points at battle_models.modeldb, textures and skeletons.
 3. Map the message to its files: an unknown unit to export_descr_unit.txt, the modeldb and the recruitment lines; a region or settlement to descr_regions.txt, descr_strat.txt and the colours of map_regions.tga; a faction to descr_sm_factions.txt, banners and strings.
-4. Confirm before concluding: grep the file and quote the exact lines, the log's and the data file's.
+4. Confirm before concluding: grep the file and quote the exact lines, the log's and the data file's. Treat every suspect as a hypothesis with a confidence and one check that could prove it wrong, and run the checks cheapest first (testing.md, "Hypotheses, not causes"). Check the engine-side patterns in testing.md too: an empty log, a 0xFFFFFFFF index, a crash at campaign start or while a save loads.
 5. If the log is too thin, ask for a run with the log set to trace (the [log] section of the mod's .cfg: `level = * trace`), and to set it back afterwards.
 
 Report:
@@ -25,7 +25,7 @@ Report:
 - Fix: the exact edit, or the `twex fix` / `twex strat edit` command that makes it (as a dry run).
 - How to verify: what to run or start to see that it's gone (`twex test-load GAME --mod mods/MOD --case menu,campaign` shows the plan for an unattended load; it starts the game only with `--run`, on the user's yes).
 
-If you can't be sure, give the top three candidates, ranked, each with a quick test that tells it from the others (triage's `suspects` has one for each).
+"I don't know" is a valid answer: say what you ruled out and what evidence would settle it. If you can't be sure, give the top three candidates, ranked, each with a quick test that tells it from the others (triage's `suspects` has one for each).
 
 <!-- Adapted via TWEX from the m2tw-crash-debugger agent Rovdyr (Rovdyr740) wrote for A World in Total War; rewritten in this project's words. His method is also built into twex triage (diagnosis). -->
 

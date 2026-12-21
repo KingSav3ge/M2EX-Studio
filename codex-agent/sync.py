@@ -31,6 +31,7 @@ REPLACE = [
     ("run `/twex-agent:setup`", "invoke `$twex-setup`"),
     ("mcp__plugin_twex-agent_twex__", "mcp__twex__"),
     ("/twex-agent:setup", "$twex-setup"),
+    ("/twex-agent:changelog", "$twex-changelog"),
 ]
 
 
