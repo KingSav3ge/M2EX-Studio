@@ -141,7 +141,7 @@ def _voicelines(c) -> None:
                   "the engine ignores the line.", p, r["line"])
         if sets is not None and r["set"] not in sets:
             c.add("sound.voiceline_set", "warning", f"No script defines the voice set '{r['set']}' "
-                  "(campaignVoice.defineSet): the engine ignores the line.", p, r["line"])
+                  "(campaignVoice.defineSet or game.unitAudio's defineSet): the engine ignores the line.", p, r["line"])
 
 
 def script_voice_sets(mod):

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .text import clean_lines
 
@@ -199,6 +199,166 @@ def parse_buildings(text: str) -> Tuple[List[BuildingTree], List[str]]:
                 if name:
                     b.faction_refs.append((name.lower(), n))
     return trees, hidden
+
+
+@dataclass
+class EdbGrammar:
+    """Rome Remastered's additions to export_descr_buildings.txt (2.0.2 and 2.0.4), as Feral's EDB guide
+    describes them: a tags { } block, alias NAME { requires ... display_string KEY }, a building's tag
+    and classification, and the no_building_tagged, is_toggled and extra_*_points lines."""
+    tags: Dict[str, int] = field(default_factory=dict)                   # declared tag -> line
+    tags_line: int = 0
+    aliases: Dict[str, Tuple[int, Optional[str]]] = field(default_factory=dict)  # name -> (line, display_string)
+    building_tags: List[Tuple[str, str, int]] = field(default_factory=list)       # building, tag, line
+    classifications: List[Tuple[str, str, int]] = field(default_factory=list)     # building, value, line
+    tagged_refs: List[Tuple[str, int]] = field(default_factory=list)              # no_building_tagged X
+    toggles: List[Tuple[str, int]] = field(default_factory=list)                  # is_toggled "X"
+    extra_points: List[Tuple[str, int]] = field(default_factory=list)             # extra_*_points
+
+    def used(self) -> bool:
+        return bool(self.tags_line or self.aliases or self.building_tags or self.classifications
+                    or self.tagged_refs or self.toggles or self.extra_points)
+
+
+EDB_CLASSIFICATIONS = ["core", "defence", "military", "trade", "water", "culture", "religious"]
+EDB_CLASSIFICATIONS_DEPRECATED = ["fortification", "infrastructure", "other"]
+
+
+def parse_edb_grammar(text: str) -> EdbGrammar:
+    g = EdbGrammar()
+    block = None            # "tags" or ("alias", name) while inside its braces
+    pending = None          # a tags/alias header waiting for its {
+    depth = 0
+    building = ""
+    for n, s in clean_lines(text):
+        low = s.lower()
+        if block is None and pending is None:
+            if re.fullmatch(r"tags\s*(\{.*)?", low):
+                pending, g.tags_line = "tags", n
+                s = s[4:].strip()
+                low = s.lower()
+            else:
+                m = re.match(r"alias\s+(\w+)\s*(\{.*)?$", s, re.I)
+                if m:
+                    pending = ("alias", m.group(1).lower())
+                    g.aliases[pending[1]] = (n, None)
+                    s = (m.group(2) or "").strip()
+                    low = s.lower()
+        if pending is not None:
+            if not s:
+                continue
+            if s.startswith("{"):
+                block, pending, depth = pending, None, 0
+            else:
+                pending = None
+        if block is not None:
+            depth += s.count("{") - s.count("}")
+            inner = s.replace("{", " ").replace("}", " ").strip()
+            if block == "tags":
+                for t in re.split(r"[\s,]+", inner):
+                    if t:
+                        g.tags.setdefault(t.lower(), n)
+            else:
+                m = re.search(r"\bdisplay_string\s+(\S+)", inner, re.I)
+                if m:
+                    g.aliases[block[1]] = (g.aliases[block[1]][0], m.group(1))
+                for m in re.finditer(r"\bno_building_tagged\s+(\w+)", inner, re.I):
+                    g.tagged_refs.append((m.group(1).lower(), n))
+            if depth <= 0:
+                block = None
+            continue
+        m = re.match(r"building\s+(\w+)", s, re.I)
+        if m:
+            building = m.group(1).lower()
+            continue
+        m = re.match(r"tag\s+(\w+)\s*$", s, re.I)
+        if m and building:
+            g.building_tags.append((building, m.group(1).lower(), n))
+            continue
+        m = re.match(r"classification\s+(\w+)", s, re.I)
+        if m and building:
+            g.classifications.append((building, m.group(1).lower(), n))
+            continue
+        for m in re.finditer(r"\bno_building_tagged\s+(\w+)", s, re.I):
+            g.tagged_refs.append((m.group(1).lower(), n))
+        for m in re.finditer(r'\bis_toggled\s+"([^"]+)"', s, re.I):
+            g.toggles.append((m.group(1), n))
+        for m in re.finditer(r"\b(extra_(?:recruitment|construction)_points)\b", s, re.I):
+            g.extra_points.append((m.group(1).lower(), n))
+    return g
+
+
+@dataclass
+class EdbLevel:
+    name: str
+    line: int
+    construction: Optional[int] = None
+    construction_line: int = 0
+    upgrades: List[Tuple[str, int]] = field(default_factory=list)     # target level, line
+
+
+@dataclass
+class EdbChain:
+    name: str
+    line: int
+    levels: List[str] = field(default_factory=list)                   # the levels line, in order
+    defined: Dict[str, EdbLevel] = field(default_factory=dict)        # the levels that have a { } block
+
+
+def parse_edb_levels(text: str) -> List[EdbChain]:
+    """export_descr_buildings.txt's chains with each level's construction turns and upgrades { } targets,
+    by brace depth: building (1) > levels (2) > a level (3) > upgrades (4)."""
+    chains: List[EdbChain] = []
+    depth = 0
+    chain: Optional[EdbChain] = None
+    level: Optional[EdbLevel] = None
+    pending_level: Optional[EdbLevel] = None
+    in_upgrades = False
+    upgrades_depth = 0
+    pending_upgrades = False
+    for n, s in clean_lines(text):
+        s = re.sub(r"\bfactions\s*\{[^{}]*\}", "factions", s, flags=re.I)      # requires factions { a, b, }
+        for part in re.split(r"([{}])", s):
+            part = part.strip()
+            if not part:
+                continue
+            if part == "{":
+                depth += 1
+                if pending_level is not None and depth == 3:
+                    level, pending_level = pending_level, None
+                    if chain is not None:
+                        chain.defined.setdefault(level.name, level)
+                if pending_upgrades:
+                    in_upgrades, upgrades_depth, pending_upgrades = True, depth, False
+                continue
+            if part == "}":
+                if in_upgrades and depth == upgrades_depth:
+                    in_upgrades = False
+                if depth == 3:
+                    level = None
+                depth -= 1
+                if depth == 0:
+                    chain = None
+                continue
+            w = part.split()
+            low = w[0].lower()
+            if depth == 0:
+                m = re.match(r"building\s+(\w+)", part, re.I)
+                if m:
+                    chain = EdbChain(m.group(1).lower(), n)
+                    chains.append(chain)
+            elif depth == 1 and chain is not None and low == "levels" and not chain.levels:
+                chain.levels = [x.lower() for x in re.split(r"[\s,]+", part[6:].split(";")[0]) if x]
+            elif depth == 2 and chain is not None:
+                pending_level = EdbLevel(low, n)
+            elif depth == 3 and level is not None:
+                if low == "construction" and len(w) > 1 and re.fullmatch(r"-?\d+", w[1]):
+                    level.construction, level.construction_line = int(w[1]), n
+                elif low == "upgrades":
+                    pending_upgrades = True
+            elif in_upgrades and level is not None and depth == upgrades_depth:
+                level.upgrades.append((low, n))
+    return chains
 
 
 def parse_string_keys(text: str) -> Dict[str, int]:

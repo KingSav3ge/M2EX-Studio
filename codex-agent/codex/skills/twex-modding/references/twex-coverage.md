@@ -54,6 +54,7 @@ tools don't edit the other data files; the window's Map page does, with a person
 | `disable_ui`, interface style toggles | window Interface | |
 | Banners, textures, sound faction names | checks some (`mod.*` rules in `studio_check`); since 1.1 `.texture` files (`twex_texture_*`) and sounds (`twex_sound_*`) | by hand, backed up, for banners |
 | Princess and marriage data; hidden-resource count | none | AWiTW `check_marriage.py`, `check_recruitment.py` (0.9.2 patches) |
+| Rome Remastered data on REX or M2EX | since 1.2.9: RR data read as RR reads it; RR lines the engine doesn't read and REX's campaign_script limits flagged (`script.rex_*`, `buildings.rr_*`, `rr.*`); see rome-remastered-and-rex.md | descr_mission_modifiers.txt by hand (no published format) |
 | Diplomacy in the campaign summary | `twex_campaign` leaves it out | `studio_faction` (standings and relations) |
 
 Notes:
@@ -101,7 +102,7 @@ source availability.
 
 ## Scripting jobs TWEX does not cover yet
 
-What TWEX has: `script events|conditions|compare` (trigger vocabulary), `script api|api-diff` (API search), `script convert|profiles`, `script new` (module or plugin skeleton), `script check` (M2-only members in REX mods), `check --only script` (campaign_script events/conditions, plugin manifest and entry), `port-report`, and the simulator's reading of the safe part of `campaign_script.txt`.
+What TWEX has: `script events|conditions|compare` (trigger vocabulary), `script api|api-diff` (API search), `script convert|profiles`, `script new` (module or plugin skeleton), `script check` (M2-only members in REX mods), `check --only script` (campaign_script events/conditions, REX's limits for RR syntax, plugin manifest and entry), `port-report`, and the simulator's reading of the safe part of `campaign_script.txt`.
 
 | Job | TWEX gap | What the repos offer |
 |---|---|---|
@@ -118,6 +119,7 @@ What TWEX has: `script events|conditions|compare` (trigger vocabulary), `script 
 | Proving a script runs in game | `twex_load_test` proves the menu, campaign and battle load, not that a script's events fire | m2tw-build-tool `m2tw-modding apply DRAFT --format squirrel --check menu\|campaign\|battle`; rex-m2ex-testing-hub `rex_feature_scan`. Real proof: throwaway campaign, probe via `sq`, save, reload, end turn. |
 | Generating event/trigger scripts from a spec | None | m2tw-build-tool `m2tw-modding validate/render/deploy` drafts (campaign, Squirrel or EOP-Lua output with a saved event-counter `once` guard). |
 | New engine bindings | `engine build` builds what is in the checkout | m2tw-build-tool `m2tw-modding add squirrel-api` (commits a binding to a local engine branch, both ports); Ian's eight patches (README in project files; uncompiled). Engine source is private: never copy it into a mod or report. |
+| Running a Rome Remastered campaign_script on REX | since 1.2.9 `check --only script` flags what REX can't parse or do (`script.rex_*`); no automatic rewrite | Flatten bracketed groups into counter ifs, comment out `for_each unit` and `message_prompt`, then port the rest to a Squirrel module; see rome-remastered-and-rex.md |
 | REX-true API answers | Shipped api.d.nut is the Medieval II generation | `--api-file rex --engine-source DIR` with a REX checkout. |
 
 Small fixes worth raising for TWEX: MCP `twex_script_check` takes `api_file` but not `engine_source`; `script new` could emit the gated, self-starting pattern from Ian's guide.

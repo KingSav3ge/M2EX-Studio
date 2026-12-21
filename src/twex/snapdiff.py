@@ -16,6 +16,7 @@ import hashlib
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
 
+from . import goodcopy
 from .formats import moddata
 from .formats.text import read_text
 from .mod import Mod, ModError
@@ -40,7 +41,35 @@ def _files(root: Path) -> Dict[str, Path]:
     return out
 
 
+def _snapshot_files(old: Path, new: Path, limit: int) -> dict:
+    """files() when old is a last good start: its record lists every file, and holds copies of some."""
+    import json
+    rec = json.loads((old / goodcopy.MANIFEST).read_text(encoding="utf-8"))["files"]
+    a = {rel.lower(): (rel, info) for rel, info in rec.items()}
+    b = _files(new)
+    added = sorted(b.keys() - a.keys())
+    removed = sorted(a.keys() - b.keys())
+    changed = []
+    for k in sorted(a.keys() & b.keys()):
+        rel, info = a[k]
+        st = b[k].stat()
+        if st.st_size != info["size"]:
+            changed.append(k)
+        elif info.get("copied") and (old / rel).is_file():
+            if (old / rel).read_bytes() != b[k].read_bytes():
+                changed.append(k)
+        elif int(st.st_mtime) != info["mtime"]:
+            changed.append(k)                   # not kept, so its time is all there is to go by
+    return {"added": [b[k].relative_to(new).as_posix() for k in added[:limit]],
+            "removed": [a[k][0] for k in removed[:limit]],
+            "changed": [b[k].relative_to(new).as_posix() for k in changed[:limit]],
+            "counts": {"added": len(added), "removed": len(removed), "changed": len(changed),
+                       "same": len(a.keys() & b.keys()) - len(changed)}}
+
+
 def files(old: Path, new: Path, limit: int = LIMIT) -> dict:
+    if goodcopy.is_snapshot(old):
+        return _snapshot_files(old, new, limit)
     a, b = _files(old), _files(new)
     added = sorted(b.keys() - a.keys())
     removed = sorted(a.keys() - b.keys())

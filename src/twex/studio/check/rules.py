@@ -190,25 +190,26 @@ def _record(doc: MapDoc):
             if total != 100:
                 yield Finding("region.record", "fatal",
                               f"{r.name}: its religion percentages add up to {total}; the game "
-                              f"crashes on load unless they total 100.", file=rf, line=line)
+                              f"crashes on load unless they total 100.", file=rf, line=line,
+                              fix="region_values" if total > 0 else "")
             for name, v in r.religions:
                 if v < 0:
                     yield Finding("region.record", "fatal",
                                   f"{r.name}: {name} is {v}%; a percentage can't be negative.",
-                                  file=rf, line=line)
+                                  file=rf, line=line, fix="region_values")
         if "triumph" in r.lines and r.triumph != TRIUMPH_USUAL:
             odd_triumph.setdefault(r.triumph, []).append(r)
         twice = sorted({x for x in r.resources if r.resources.count(x) > 1})
         if twice:
             yield Finding("region.record", "warn",
                           f"{r.name}: {', '.join(twice)} listed twice in its resources.",
-                          file=rf, line=r.lines.get("resources", 0) + 1)
+                          file=rf, line=r.lines.get("resources", 0) + 1, fix="region_values")
         lo, hi = FARMING_RANGE
         if "farming" in r.lines:
             if r.farming < lo:
                 yield Finding("region.record", "warn",
                               f"{r.name}: farming level {r.farming} is below 0.", file=rf,
-                              line=r.lines["farming"] + 1)
+                              line=r.lines["farming"] + 1, fix="region_values")
             elif r.farming > hi:
                 high_farming.append(r)
     # unusual values come in batches in real mods: one finding per batch
@@ -287,7 +288,11 @@ def _extra(doc: MapDoc):
                           fix="port_extra" if kind == "port" else "settlement_place")
 
 
-@rule("marker.orphan", "A settlement or port pixel belonging to no province", "fatal")
+def _seaside(doc: MapDoc, x: int, y: int) -> bool:
+    return any(doc.on_map(x + dx, y + dy) and doc.water[y + dy, x + dx] for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)))
+
+
+@rule("marker.orphan", "A settlement or port pixel belonging to no province", "fatal", fix="marker_orphan")
 def _orphan(doc: MapDoc):
     ms, _ = _marker_table(doc)
     for m in ms:
@@ -296,7 +301,8 @@ def _orphan(doc: MapDoc):
                    "the game can't work out which side faces the sea, so no province gets it")
             yield Finding("marker.orphan", "fatal",
                           f"The {m.kind} pixel at {m.x},{m.y} belongs to no province: {why}.",
-                          (m.x, m.y), _layer_rel(doc, "regions"))
+                          (m.x, m.y), _layer_rel(doc, "regions"),
+                          fix="port_coast" if m.kind == "port" and not _seaside(doc, m.x, m.y) else "marker_orphan")
 
 
 def _marker_faults(doc: MapDoc):
@@ -332,7 +338,7 @@ def _marker_faults(doc: MapDoc):
                 out["port.inland"].append(Finding(
                     "port.inland", "fatal",
                     f"{who} at {m.x},{m.y} has no sea beside it, so no ship can use it.",
-                    (m.x, m.y), rel))
+                    (m.x, m.y), rel, fix="port_coast"))
     return out
 
 
@@ -351,7 +357,7 @@ def _m_sea(doc):
     return _marker_faults(doc)["marker.sea"]
 
 
-@rule("port.inland", "A port with no sea beside it", "fatal")
+@rule("port.inland", "A port with no sea beside it", "fatal", fix="port_coast")
 def _m_inland(doc):
     return _marker_faults(doc)["port.inland"]
 
@@ -376,7 +382,8 @@ def _unknown(doc: MapDoc, code: str, rule_code: str, what: str):
                       "%d %d %d is on %d tile(s) of %s and isn't a %s colour."
                       % (*vocab.unpack(k), c, doc.layers[code].spec.file, what),
                       (int(xs[0]), int(ys[0])), _layer_rel(doc, code),
-                      fix={"ground_types": "ground_nearest", "features": "feature_none"}.get(code, ""))
+                      fix={"ground_types": "ground_nearest", "features": "feature_none",
+                           "climates": "climate_nearest"}.get(code, ""))
 
 
 @rule("feature.unknown", "Feature colours that mean nothing", "fatal")
@@ -389,7 +396,7 @@ def _ground_unknown(doc):
     return _unknown(doc, "ground_types", "ground.unknown", "ground type")
 
 
-@rule("climate.unknown", "Climate colours the mod doesn't declare", "fatal")
+@rule("climate.unknown", "Climate colours the mod doesn't declare", "fatal", fix="climate_nearest")
 def _climate_unknown(doc):
     return _unknown(doc, "climates", "climate.unknown", "declared climate")
 
@@ -590,7 +597,7 @@ def _object_position(doc: MapDoc):
         if not doc.on_map(x, y):
             items.append(Finding("strat.object_position", "fatal",
                                  f"The {name} at {o.x},{o.y} is off the {doc.width} x {doc.height} map.",
-                                 None, rel, o.line + 1))
+                                 None, rel, o.line + 1, fix="object_position"))
         elif doc.water[y, x]:
             near = nearest_land(doc, x, y)
             where = f" The nearest land is at {doc.game_xy(*near)[0]},{doc.game_xy(*near)[1]}." if near else ""
@@ -600,7 +607,7 @@ def _object_position(doc: MapDoc):
     return _capped(items, "... and {n:,} more objects off the map or in the sea.")
 
 
-@rule("strat.character_position", "A character off the map", "fatal")
+@rule("strat.character_position", "A character off the map", "fatal", fix="character_on_map")
 def _character_position(doc: MapDoc):
     st = doc.strat
     if st is None:
@@ -610,7 +617,7 @@ def _character_position(doc: MapDoc):
         if not doc.on_map(x, y):
             yield Finding("strat.character_position", "fatal",
                           f"{c.name} ({c.faction}) starts at {c.x},{c.y}, off the map.",
-                          None, _rel(doc, "strat"), c.line + 1)
+                          None, _rel(doc, "strat"), c.line + 1, fix="character_on_map")
 
 
 @rule("strat.settlement_region", "A settlement in a province nobody declares", "fatal")
@@ -657,7 +664,7 @@ def _unowned(doc: MapDoc):
                           file=_rel(doc, "strat"))
 
 
-@rule("strat.port_building", "A port building where there is no port", "fatal")
+@rule("strat.port_building", "A port building where there is no port", "fatal", fix="port_building_drop")
 def _port_building(doc: MapDoc):
     st = doc.strat
     if st is None:
@@ -669,13 +676,13 @@ def _port_building(doc: MapDoc):
             yield Finding("strat.port_building", "fatal",
                           f"{doc.label(s.region)} starts with a {ports[0].split()[-1]} building but "
                           f"has no port pixel, so it has nowhere to stand.",
-                          file=_rel(doc, "strat"), line=s.start + 1)
+                          file=_rel(doc, "strat"), line=s.start + 1, fix="port_building_drop")
 
 
 # ---------------------------------------------------------------------------
 # names
 
-@rule("loc.missing", "Names missing from the names or lookup file", "warn")
+@rule("loc.missing", "Names missing from the names or lookup file", "warn", fix="names_add")
 def _names(doc: MapDoc):
     names = doc.names.entries()
     lookup = set(doc.lookup.keys()) if doc.lookup is not None else None
@@ -688,11 +695,11 @@ def _names(doc: MapDoc):
             if key not in names:
                 yield Finding("loc.missing", "warn",
                               f"{key} has no line in the names file, so the game shows its key.",
-                              file=_rel(doc, "names"))
+                              file=_rel(doc, "names"), fix="names_add")
             if lookup is not None and key not in lookup:
                 yield Finding("loc.missing", "note",
                               f"{key} is missing from descr_regions_and_settlement_name_lookup.txt.",
-                              file=_rel(doc, "lookup"))
+                              file=_rel(doc, "lookup"), fix="names_add")
 
 
 # ---------------------------------------------------------------------------

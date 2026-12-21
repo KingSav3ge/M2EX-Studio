@@ -3,6 +3,63 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — TWEX items from the engine's own docs
+
+From the review of John's dev clone docs (m2tw/docs): `rexlimits` now goes by build (FIXED_IN: Dec 10 2026 for
+message_prompt, destroy_unit, create_unit local; Dec 12 for condition groups and for_each unit), reading REX.exe's
+stamp from the base data folder or the folders above the mod (`installed_build`). EDB traps
+(`moddata.parse_edb_levels`; `buildings.construction_zero`, `level_unreachable`, `construction_zero_root`,
+`upgrade_backwards`, `upgrade_unknown`; no false hits on Feral's five example EDBs). `twex.formats.pipbg`
+(descr_pip_backgrounds_ex.txt) and `twex.formats.wfc` (map.wfc road-count surplus, road-free maps only), written
+from the docs' facts, nothing copied. The sound check counts `game.unitAudio` defineSet sets. tests/test_ex_files.py.
+Not tried on a real map.wfc or in game.
+
+## 2026-12-21 — Claude — RR's remaining files, REX's script limits, and the agents taught
+
+Asked by John: finish TWEX's additions and make sure it has been taught the RR, REX and M2EX work.
+
+- `twex.script.rexlimits` and `check --only script` on plain REX data: `script.rex_for_each_unit` (fatal: the
+  script won't load), `_for_each_character_in_settlement`, `_local_target` (local_settlement/local_character),
+  `_destroy_unit`, `_message_prompt`, `_condition_group`, `_create_unit_local_in_settlement_loop`. One finding per
+  kind, with the count. From the Pontus REX build's parser, found on Legionary2's Empire script
+  (/mnt/project-files/rex-ports/legionary2-empire/ has the bug report and quick-fix converter).
+- EDB grammar (`moddata.parse_edb_grammar`): tags, tag, alias with display_string, classification,
+  no_building_tagged, is_toggled, extra_*_points. On RR and REX data: undeclared tags, unknown or deprecated
+  classifications, alias strings missing from expanded_bi.txt; on plain REX, `buildings.rr_only` for is_toggled and
+  extra_*_points (Pontus doesn't read them); on M2EX, `buildings.rr_grammar`.
+- data_controlled_features.json, data_controlled_variables.json and descr_campaigns.txt are checked (`rr.*`, in the
+  files group). Faction groups (faction tags, descr_faction_groups.txt) count as names in EDB factions lists.
+- The agent's new reference rome-remastered-and-rex.md (Claude and Codex): how RR data is read, which RR lines each
+  engine reads, REX's campaign_script limits, and one script set per engine. tests/test_rex_limits.py.
+- Then (John: "Can we get those read"): `twex.formats.rrfiles` reads and checks toggles/ (states file and each
+  classic/remastered feature file; EDB is_toggled names checked against the features), the six feral_descr_*
+  files (movement multipliers, grass textures and usage, tonemap LUT, reputations and relations, AI personality)
+  and descr_sm_resources.txt's JSON form, whose names now feed `strat.resource_unknown` on RR data (before, the
+  line-based reader found none, so the check was skipped). tests/test_rr_files.py.
+- Not done: descr_mission_modifiers.txt (Feral publishes no format; needs a copy from an RR install). The individual
+  toggle files' line format isn't in the guide (both `name :: 1` and `name 1` are read). descr_faction_groups.txt's
+  format is from rr.py's note, not a Feral guide. Nothing tried in RR or on Windows.
+
+## 2026-12-21 — Claude — the last good start; more Check map fixes and Fix everything
+
+Asked by John: keep the last good version automatically, and have more errors and warnings fixed
+automatically from the map editor.
+
+- `twex.goodcopy`: when a start from TWEX (play with start, game-watch) logs `phase DataBuild ->
+  CampaignStart`, the watcher keeps the mod's text, scripts and map images in `<mod>/.twex/last-good`
+  (every other file listed with size and time; unchanged files are moved, not copied again). It counts
+  even if the game crashes later. `triage` uses it as the baseline when none is given (`--baseline none`
+  skips); `mod-diff MOD` alone compares with it. CLI `last-good [--take]`, MCP `twex_last_good`, window
+  button. tests/test_last_good.py. Not yet seen on a real start on Windows.
+- Check map fixes (`studio/edit/repair_more.py`): `climate_nearest`, `marker_orphan`, `port_coast`,
+  `region_values`, `character_on_map`, `port_building_drop`, `names_add`; `object_position` now also
+  takes objects off the map. `fixes.apply(doc, "all")` runs every fix with something to do in
+  `ALL_ORDER` as one undo step (up to 3 passes); the map window has Fix everything (menu and
+  problems panel), the browser edition a Fix everything button, `studio_fix` takes `all`.
+  tests/studio/test_repair_more.py.
+- `port_building_drop` removes the building; a province that should have a port needs one painted.
+  `names_add` writes the key with spaces as the display name.
+
 ## 2026-12-21 — Claude — EOP (M2TWEOP) mods: report, converter, units in check
 
 Asked by John ("Make EOP our bitch", then "Do it all"). `twex/ex/eop.py`: `ex eop` (detection, plugin

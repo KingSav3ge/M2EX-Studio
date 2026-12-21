@@ -108,14 +108,20 @@ def build_parser() -> argparse.ArgumentParser:
     mod_args(q)
     q.add_argument("--log", help="the game's system.log.txt, if the mod isn't in a game folder")
     q.add_argument("--baseline", metavar="OTHER_MOD",
-                   help="the last version known to start: what to do first counts only findings it doesn't have")
+                   help="the last version known to start: what to do first counts only findings it doesn't have "
+                        "(default: the mod's last good start, if TWEX has kept one; 'none' for no baseline)")
     q = sub.add_parser("mod-diff", help="what changed between two snapshots of a mod: files, units, regions, "
                                         "settlements, factions, characters")
-    q.add_argument("old", help="the earlier copy, such as the last version that started")
-    q.add_argument("new", help="the copy to compare with it")
+    q.add_argument("old", help="the earlier copy, such as the last version that started; given alone, the mod "
+                               "itself, compared with its last good start")
+    q.add_argument("new", nargs="?", help="the copy to compare with it")
     q.add_argument("--base-data", help="the game's data folder (or the game folder), read behind both")
     q.add_argument("--campaign")
     q.add_argument("--limit", type=int, default=200, help="entries listed per kind (counts are always whole)")
+    q = sub.add_parser("last-good", help="the mod's last good start: the snapshot TWEX keeps when the game reaches "
+                                         "the campaign map")
+    q.add_argument("mod")
+    q.add_argument("--take", action="store_true", help="keep the mod as it is now as its last good start")
     q = sub.add_parser("play", help="how the game starts a mod; with --start, start it")
     q.add_argument("mod")
     q.add_argument("--base-data", help="the game folder, if the mod isn't inside it")
@@ -803,6 +809,8 @@ def _run(a):
     if a.cmd == "triage":
         out = actions.triage(a.mod, a.base_data, a.campaign, a.game, a.log, a.baseline)
         return out, _text_triage, 0 if (out["check"].get("baseline") or out["check"])["ok"] else 1
+    if a.cmd == "last-good":
+        return actions.last_good(a.mod, a.take), None, 0
     if a.cmd == "mod-diff":
         return actions.mod_diff(a.old, a.new, a.base_data, a.campaign, a.limit), _text_mod_diff, 0
     if a.cmd == "play":

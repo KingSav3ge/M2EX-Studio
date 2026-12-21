@@ -732,8 +732,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         self.check_limit = QSpinBox()
         self.check_limit.setRange(1, 100000)
         self.check_limit.setValue(300)
-        self.baseline = PathField("dir", "Optional: a known-good copy of the mod (such as the last version that "
-                                  "started); findings it has too are marked")
+        self.baseline = PathField("dir", "Optional: a known-good copy of the mod; empty uses its last good start "
+                                  "(kept when the game reaches the campaign) for triage")
         self.findings = QTableWidget(0, 5)
         self.findings.setHorizontalHeaderLabels(["Severity", "Code", "File", "Line", "What"])
         self.findings.horizontalHeader().setStretchLastSection(True)
@@ -754,7 +754,9 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         lay.addLayout(_row(self._button("Check the mod", self.do_check), "Show at most", self.check_limit,
                            self._button("Triage (checks + the game's log)", self.do_triage)))
         lay.addLayout(_row("Baseline", self.baseline,
-                           self._button("What changed since the baseline", self.do_mod_diff), stretch=False))
+                           self._button("What changed since the baseline", self.do_mod_diff),
+                           self._button("Keep this version as the last good start", self.do_last_good),
+                           stretch=False))
         lay.addWidget(self.findings, 1)
         lay.addWidget(QLabel("Automatic fixes (a check ticks the ones that apply):"))
         lay.addWidget(self.fix_list)
@@ -827,9 +829,15 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         def build():
             a = self.args()
             old = self.baseline.text()
-            if not old:
-                raise ValueError("Name the known-good copy as Baseline first.")
-            return lambda: actions.mod_diff(old, a["mod"], a.get("base_data"))
+            if old:
+                return lambda: actions.mod_diff(old, a["mod"], a.get("base_data"))
+            return lambda: actions.mod_diff(a["mod"], None, a.get("base_data"))     # since the last good start
+        return self.act(build)
+
+    def do_last_good(self):
+        def build():
+            mod = self.args()["mod"]
+            return lambda: actions.last_good(mod, take=True)
         return self.act(build)
 
     def _fix_codes(self, codes: List[str]):

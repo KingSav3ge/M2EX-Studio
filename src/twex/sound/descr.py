@@ -250,4 +250,6 @@ def voicelines(text: str) -> List[dict]:
     return out
 
 
-SET_RE = re.compile(r"campaignVoice\s*\.\s*defineSet\s*\(\s*\"([^\"]+)\"")
+# campaignVoice.defineSet, or M2EX's game.unitAudio module, which shares the registry and is often bound to a local
+# (local audio = require("game.unitAudio"); audio.defineSet("name", [...]))
+SET_RE = re.compile(r"\b[A-Za-z_]\w*\s*\.\s*defineSet\s*\(\s*\"([^\"]+)\"")

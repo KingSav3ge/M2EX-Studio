@@ -2,6 +2,26 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## Since 1.2.9 (not yet a version)
+
+- The last good start: when a start from TWEX reaches the campaign map, the mod is kept in
+  `<mod>/.twex/last-good`. `triage` uses it as its baseline when none is given, `twex mod-diff MOD`
+  compares with it, and `twex last-good` shows or takes it.
+- Seven more Check map fixes in the map editor, and Fix everything (in the map window, the browser
+  edition and `studio_fix all`).
+- Rome Remastered scripts on REX: `check --only script` flags what REX's campaign_script can't parse or do
+  (`for_each unit`, bracketed condition groups, `local_settlement`, `destroy_unit` and more).
+- Rome Remastered's EDB grammar (tags, aliases, classifications, no_building_tagged), its
+  data_controlled_*.json files and descr_campaigns.txt are checked, and faction groups count as faction names.
+- Also checked: RR's toggles/ folder, the six feral_descr_* files and descr_sm_resources.txt's JSON form, whose
+  resources now count in the descr_strat check.
+- REX's script limits go by the installed build: a REX.exe from Dec 12 2026 on isn't flagged for what it fixed.
+- EDB traps: an upgrade with construction 0 never finishes, and a level no upgrade leads to can't be built.
+- descr_pip_backgrounds_ex.txt is checked, and so are battle maps (map.wfc) saved by x64 builds before the
+  road-count fix, which load flat.
+- Voice sets defined with M2EX's game.unitAudio module no longer show as missing.
+- The TWEX Agent (Claude and Codex) has a new reference on Rome Remastered data, REX and M2EX.
+
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes
 
 2026-12-21. Each item has its own entry in [HANDOFF.md](HANDOFF.md).

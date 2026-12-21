@@ -68,6 +68,18 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(np.array_equal(fresh.over, r.over), "overlay out of date")
 
     # -----------------------------------------------------------------
+    def test_fix_everything_button(self):
+        from twex.studio.edit import paint
+        paint._write(self.doc, "regions", np.array([5]), np.array([20]), vocab.SETTLEMENT_RGB)
+        before = len(self.doc.undo_steps)
+        self.assertTrue(self.win.problems.fix_all_btn.isVisibleTo(self.win.problems))
+        self.win.fix_everything(ask=False)
+        self.win.runner.wait()
+        app.processEvents()
+        self.assertEqual(len(self.doc.undo_steps), before + 1)
+        self.assertNotEqual(int(self.doc.keys[20, 5]), vocab.SETTLEMENT_KEY)
+        self.assertIn("No problems", self.win.statusBar().currentMessage())     # Check map ran again after
+
     def test_opens(self):
         self.assertEqual((self.doc.width, self.doc.height), (32, 24))
         self.assertIs(self.win.canvas.renderer, self.win.renderer)

@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 179 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -36,7 +36,8 @@ TWEX 1.1 serves 179 `twex_*` tools and, when numpy and Pillow are installed, the
 | Check a mod | `twex_check` (`check`) | mod, base_data, only: strat factions units buildings models refs map script files ai ex anim sound texture lang battles cfg; baseline marks findings a known-good copy has too |
 | Apply automatic fixes | `twex_fix` (`fix`) | mod, codes (or ["all"]), save |
 | One report: checks + log + crash + suspects | `twex_triage` (`triage`) | mod, base_data, log, baseline (a known-good copy) |
-| What changed since it last worked | `twex_mod_diff` (`mod-diff`) | old, new, base_data: files, units, regions, settlements, factions, characters, each change with was and now |
+| What changed since it last worked | `twex_mod_diff` (`mod-diff`) | old, new, base_data: files, units, regions, settlements, factions, characters, each change with was and now; old alone compares the mod with its last good start |
+| The last good start | `twex_last_good` (`last-good`) | mod, take (only when the user says this version works); kept by TWEX when a start reaches the campaign map, and triage's default baseline |
 | Read system.log.txt | `twex_log` (`log`) | log, worst |
 | Campaign start summary | `twex_campaign` (`campaign`) | mod |
 | Edit descr_strat | `twex_strat_ops` (`strat ops`), then `twex_strat_edit` (`strat edit`) | ops (JSON list), adopt, save |
@@ -160,7 +161,8 @@ exists, rehearse both saves in a scratch folder and show the diff.
 **"What would stop it starting?" with no log or no game.** First find the tree the user
 actually runs (a large mod repo can hold old `data/`, authoring sources and dated snapshots of the
 installed mod: read its README, CURRENT-BUILD or manifest). Then compare with the last version
-known to reach a campaign: `twex_triage` (or `twex_check`) with baseline set to that version marks
+known to reach a campaign (`twex_last_good`: TWEX keeps one when a start from TWEX reaches the campaign
+map, and `twex_triage` uses it when no baseline is given): `twex_triage` (or `twex_check`) with baseline set to that version marks
 each finding `in_baseline` and counts only the new ones in what to do first; treat only those as
 candidates, and `twex_mod_diff` on the two shows what else moved. A finding that the known-good
 version also has is not the new blocker. Regions written
@@ -212,6 +214,11 @@ bridge are twex-animator's too. Read [battle-animations.md](references/battle-an
 
 **"Convert campaign_script.txt."** `twex_script_convert` gives a work list, not a module to ship.
 Read [script-conversion.md](references/script-conversion.md).
+
+**"Rome Remastered data, or an RR script on REX."** `twex_detect_game` says whether the data is RR's; `twex_check`
+reads RR's forms there and, on plain REX or M2EX data, flags the RR lines that engine doesn't read and what REX's
+campaign_script can't do (`script.rex_*`). Scripts for both engines are separate sets, one per engine. Read
+[rome-remastered-and-rex.md](references/rome-remastered-and-rex.md).
 
 **"Build or patch the engine."** `twex_engine_doctor`, `twex_engine_source`, then
 `twex_engine_build` as a plan (method `msbuild` follows the M2TW Build Tool's sequence); correct

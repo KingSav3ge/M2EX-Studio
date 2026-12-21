@@ -15,18 +15,18 @@ from typing import Dict, List, Optional, Tuple
 
 # files only Rome Remastered reads: name (as under data/) -> what it is
 FILES: Dict[str, str] = {
-    "data_controlled_features.json": "feature switches (opaque_black_fow, public_order_bonuses, night_control...)",
-    "data_controlled_variables.json": "the tunables behind those switches (order bonus thresholds, torch angles)",
-    "descr_campaigns.txt": "the campaign list, with loyalty, religion and rebel merchants per campaign",
+    "data_controlled_features.json": "feature switches (opaque_black_fow, public_order_bonuses, night_control...); TWEX checks them",
+    "data_controlled_variables.json": "the tunables behind those switches (order bonus thresholds, torch angles); TWEX checks them",
+    "descr_campaigns.txt": "the campaign list, with loyalty, religion and rebel merchants per campaign; TWEX checks it",
     "descr_mission_modifiers.txt": "agent mission and merchant constants that were in the exe",
-    "descr_faction_groups.txt": "faction groups (group fgroup_X / faction ...) for EDB, EDU and scripts",
+    "descr_faction_groups.txt": "faction groups (group fgroup_X / faction ...) for EDB, EDU and scripts; TWEX accepts the groups as names",
     "descr_battle_ai_personalities.txt": "battle AI tactic knobs (JSON default_personality)",
-    "feral_descr_ai_personality.txt": "campaign AI personality profiles",
-    "feral_descr_reputations_and_relations.txt": "reputation and relationship changes for actions",
-    "feral_descr_movement_multipliers.txt": "campaign movement by unit category and class",
-    "feral_descr_tonemap_lut.txt": "tone map definitions",
-    "feral_descr_grass_textures.txt": "grass textures",
-    "feral_descr_grass_usage.txt": "where each grass is used",
+    "feral_descr_ai_personality.txt": "campaign AI personality profiles; TWEX checks it",
+    "feral_descr_reputations_and_relations.txt": "reputation and relationship changes for actions; TWEX checks it",
+    "feral_descr_movement_multipliers.txt": "campaign movement by unit category and class; TWEX checks it",
+    "feral_descr_tonemap_lut.txt": "tone map definitions; TWEX checks it",
+    "feral_descr_grass_textures.txt": "grass textures; TWEX checks it",
+    "feral_descr_grass_usage.txt": "where each grass is used; TWEX checks it",
     "feral_descr_portraits_variation.txt": "portraits matched to the character's look",
     "descr_sm_factions_difficulty.json": "per-faction difficulty settings",
     "descr_prebattle_script.txt": "pre-battle speeches picked by army size and traits",
@@ -36,17 +36,18 @@ FILES: Dict[str, str] = {
     "descr_skeleton_feral_overrides.txt": "extra animation sets on top of descr_skeleton.txt",
     "export_descr_prologue_feral.txt": "advisor threads with side-objective task lists",
     "original_overrides/override files.txt": "the classic file loaded when a remastered toggle is off",
-    "toggles/toggle button states.txt": "which classic/remastered toggles the player may change, and defaults",
+    "toggles/toggle button states.txt": "which classic/remastered toggles the player may change, and defaults; TWEX checks it",
 }
 
 # files both read whose RR form differs: name -> how
 CHANGED: Dict[str, str] = {
     "descr_sm_factions.txt": "JSON (\"factions\": [ \"name\": { ... } ]); TWEX reads it",
-    "descr_sm_resources.txt": "JSON, one \"name\": { ... } per resource, with tags; hidden resources moved here",
+    "descr_sm_resources.txt": "JSON, one \"name\": { ... } per resource, with tags; hidden resources moved here; TWEX reads it",
     "export_descr_unit.txt": "voice_indexes, rebalance_statblock (a second stat block), general_unit_upgrade "
                              "\"event\", infinite_ammo / inexhaustible, up to 9 officers; TWEX reads them",
     "export_descr_buildings.txt": "classification, tags { } with no_building_tagged, alias { }, is_toggled, "
-                                  "is_player, extra_recruitment_points / extra_construction_points",
+                                  "is_player, extra_recruitment_points / extra_construction_points; TWEX checks the tags, aliases and "
+                                  "classifications (Pontus REX reads all but is_toggled and extra_*_points)",
     "descr_model_battle.txt": "pbr_texture, no_variation model lines, models per faction and ethnicity",
     "descr_model_strat.txt": "pbr_texture, no_variation lines, ignore_registry; TWEX reads them",
 }
