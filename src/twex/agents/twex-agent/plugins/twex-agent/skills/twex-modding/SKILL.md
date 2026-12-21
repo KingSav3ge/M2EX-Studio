@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.2)
 
-TWEX 1.1 serves 179 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 180 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -46,7 +46,7 @@ TWEX 1.1 serves 179 `twex_*` tools and, when numpy and Pillow are installed, the
 | Build an archive | `twex_archive_build` (`archive build`) | folder, out, format: pack3 pack4 pak0 pak1, compress (default on: LZO1X blocks in pack3, zstd in pack4 when Python has it; CLI `--store` turns it off), save |
 | Compile a strings `.txt` into `.strings.bin` | `twex_strings_build` (`archive strings-build`) | file, out, style: auto hashed enumerated, save; the engine reads a `.bin` only where there is no `.txt` of that name |
 | Compiled text `.strings.bin` to `.txt` | `twex_strings_bin` (`archive strings`) | file, out, save |
-| Rome sprite sheets (`.sd.xml`) | `twex_ui_sprites`, `twex_ui_edit_sprites` (`ui sprites`, `ui set-sprites`) | file, edits, save |
+| Rome sprite sheets (`.sd.xml`; old binary `.sd`/`.rsd` too) | `twex_ui_sprites`, `twex_ui_edit_sprites`, `twex_ui_sd_to_xml` (`ui sprites`, `ui set-sprites`, `ui sd-to-xml`) | file, edits, out, save |
 | Rome menu layouts (`.lnt`) | `twex_ui_layout`, `twex_ui_edit_layout` (`ui layout`, `ui set-layout`) | file, edits, save |
 | Porting between engines | `twex_port_report` (`port-report`) | to: m2ex/rex |
 | Script events/conditions | `twex_script_vocab` (`script events`, `script conditions`), `twex_script_compare` (`script compare`) | game, query |

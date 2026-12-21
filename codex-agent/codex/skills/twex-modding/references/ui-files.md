@@ -10,6 +10,7 @@
 
 ## With TWEX (0.5 and later)
 
+- **Old binary sprite sheets:** Medieval II shipped `.sd` (version 6) and Rome `.rsd` (versions 2 to 5); the EX engines read the version-7 `.sd.xml`. `twex ui sprites FILE.sd` reads a binary sheet as it is, and `twex ui sd-to-xml FILE.sd` (`twex_ui_sd_to_xml`) writes the `.sd.xml` beside it, a dry run until `--save`. Works offline; the engine's own `ui_unpack` needs the game running.
 - **Rome sprite sheets:** `twex ui sprites FILE` (`twex_ui_sprites`) lists each page and the sprites cut from it, and sprites off their page; `twex ui set-sprites FILE '[{"name":..,"x":..,"y":..,"w":..,"h":..}]'` (`twex_ui_edit_sprites`) moves or resizes them, a dry run until `--save`.
 - **Rome menu layouts:** `twex ui layout FILE` (`twex_ui_layout`) lists pages and pieces; `twex ui set-layout FILE '[{"piece":..,"x":..,"y":..}]'` (`twex_ui_edit_layout`) moves or resizes pieces, a dry run until `--save`.
 - Both rewrite only the numbers that change, back up the file and can be undone (`twex undo`). From Warrior_Queen's UI editor; not yet tried on Rome's real files in game.

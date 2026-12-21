@@ -91,3 +91,22 @@ Adapted and summarised, in our own words, from:
 - **AWiTW 0.9.2 fix patches**: lessons only.
 
 Uncertain items: whether `descr_settlement_mechanics.xml` and REX's strings files work as described; the 64 hidden-resource limit on M2EX; which text folder M2EX prefers (from M2EX Studio's notes, not tested here).
+
+## From the engine team's data tools (M2EX/REX, Dec 2026)
+
+- **CRLF line ends.** Every `descr_*.txt` and `export_descr_*.txt` must end its lines in CRLF: a bare LF throws the
+  engine's parser off from there on. `twex check` reports `files.bare_lf`; `twex fix MOD files.to_crlf` fixes it.
+- **Lighting (Pontus builds on).** Global lighting envs (`data/globallighting/**`) keep `exposure 1` and set the level
+  by their light values, in one linear unit (1.0 = what a white surface fully facing the light shows). Fire and light
+  effects (`descr_torch_fire.txt`, Rome's `descr_effects_*.txt` ...) use `keyframe_colour_linear` inside `type light`
+  blocks: light levels, not bytes (a torch core about 3, a burning building about 5.5; the shipped files peak near 5).
+  An old `keyframe_colour` there is converted on load. `descr_ex.txt` has `ground_albedo_scale`.
+- **Grass** atlases (`data/new_vegetation/grass/<climate>/*.dds`) are grey masks the engine tints with the ground
+  colour; only the bottom quarter (the flower row) keeps its colour. A coloured atlas is tinted twice.
+- **REX HD battle terrain:** `descr_geography_ex.txt` names textures under `terrain/battlefield_ex/<climate>/<season>/`
+  by ground type (`texture <type> <path>.tga`); the files ship as `<path>.tga.dds` with `_pbr`/`_pbrn` twins.
+- **Positional strings files.** A style-1 `.strings.bin` (shared, tooltips, battle, strat, battle_ed; shortcut in
+  M2EX; diplomacy and expanded in REX) is read by position against the original game's list of names, so it must
+  keep the original order and count (`text.bin_count`).
+- **Crash reports** name functions from the `.xdb` beside the exe. The report's `Symbols:` line says whether it
+  loaded; an exe and `.xdb` from different builds give a stack of wrong names, which the crash file now says.

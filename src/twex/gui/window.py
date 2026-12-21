@@ -850,8 +850,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
     # -- Interface (Rome's sprite sheets and menu layouts) --------------------------------
     def _ui_tab(self) -> QWidget:
         from .ui_page import LayoutView, UiEditor
-        self.ui_file = PathField("file", "A sprite sheet (.sd.xml) or a menu layout (.lnt) in the mod's data",
-                                 "Interface files (*.sd.xml *.lnt *.xml);;All files (*)")
+        self.ui_file = PathField("file", "A sprite sheet (.sd.xml, or an old .sd/.rsd) or a menu layout (.lnt) in the mod's data",
+                                 "Interface files (*.sd.xml *.lnt *.xml *.sd *.rsd);;All files (*)")
         self.ui_page_pick = QComboBox()
         self.ui_table = QTableWidget(0, 6)
         self.ui_table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -883,7 +883,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
                    split,
                    _row(self._button("Preview the changes", self.do_ui_preview),
                         self._button("Put the numbers back", lambda: self.ui.load(str(self.ui.path), self.ui.data)
-                                     if self.ui.path else None)))
+                                     if self.ui.path else None),
+                        self._button("Old .sd/.rsd to .sd.xml", self.do_ui_sd_to_xml)))
         return _scroll(box)
 
     def do_ui_read(self):
@@ -896,6 +897,14 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             return lambda: actions.ui_sprites(f)
         return self.act(build, lambda data: self.ui.load(self.ui_file.text(), data)
                         if isinstance(data, dict) and ("sprites" in data or "pieces" in data) else None)
+
+    def do_ui_sd_to_xml(self):
+        def build():
+            f = self.ui_file.text()
+            if not f.lower().endswith((".sd", ".rsd")):
+                raise ValueError("Choose a binary .sd (Medieval II) or .rsd (Rome) sprite sheet first.")
+            return (lambda: actions.ui_sd_to_xml(f), lambda: actions.ui_sd_to_xml(f, do_save=True))
+        return self.act(build)
 
     def do_ui_preview(self):
         def build():

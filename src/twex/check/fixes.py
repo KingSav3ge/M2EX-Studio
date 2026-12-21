@@ -160,6 +160,17 @@ def delete_stale_strings_bins(mod: Mod, game: GameProfile, campaign: Optional[st
     return out, f"{len(out)} stale .strings.bin file(s) deleted" if out else "no stale .strings.bin files"
 
 
+def descr_to_crlf(mod: Mod, game: GameProfile, campaign: Optional[str]) -> Tuple[Files, str]:
+    """Give the mod's own descr_*.txt and export_descr_*.txt CRLF line ends (the engine's parser needs them)."""
+    from .enginetools import lone_lf, own_descr_files, to_crlf
+    out: Files = {}
+    for q in own_descr_files(mod):
+        data = q.read_bytes()
+        if lone_lf(data)[0]:
+            out[mod.rel(q)] = to_crlf(data)
+    return out, f"{len(out)} descr_ file(s) given CRLF line ends" if out else "every descr_ file has CRLF line ends"
+
+
 def _overlay(mod: Mod, files: Files, scratch: Path) -> Mod:
     """The mod as it would be with files written: a scratch folder holding those files, with the
     mod itself (and its base data) behind it. With no files yet, the mod itself."""
@@ -226,6 +237,7 @@ FIXES: Dict[str, Tuple[str, Callable[[Mod, GameProfile, Optional[str]], Tuple[Fi
     "map.delete_rwm": ("Delete a map.rwm older than the map files, so the game builds it again", delete_stale_rwm),
     "anim.fix_options": ("Put descr_skeleton.txt anim options in the order the engine reads them", fix_anim_options),
     "text.delete_stale_bins": ("Delete .strings.bin files older than their .txt", delete_stale_strings_bins),
+    "files.to_crlf": ("Give descr_ and export_descr_ files CRLF line ends", descr_to_crlf),
 }
 
 

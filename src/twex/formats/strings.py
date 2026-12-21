@@ -11,9 +11,13 @@ manager, read for facts at commit 51f3291; no engine code is copied):
   Seen as two 16-bit numbers this is 2 and 2048, the header M2EX Studio's
   reader (``twex.studio.formats.stringsbin``) reads.
 * version 0x08000001 ("enumerated", style 1): values only, by position. The
-  engine reads it for five tables whose tags are fixed in the exe (shared,
-  tooltips, battle, strat, battle_ed): the n-th value goes to the n-th tag of
-  the game's own original list. A style-1 file has to keep the vanilla order.
+  engine reads it for the tables whose tags are fixed in the exe (shared,
+  tooltips, battle, strat and battle_ed in both games; shortcut in Medieval
+  II; diplomacy and expanded in Rome): the n-th value goes to the n-th tag of
+  the game's own original list, and from that original name to the tag the
+  engine uses now. The engine team never renames an original tag, so an old
+  mod's style-1 file keeps working, but it has to keep the vanilla order and
+  count, and tags the engine added since are never in it.
 * the engine reads a .strings.bin only where the same scope has no .txt of that
   name: it is another way to ship text, not a layer over the .txt. Values in a
   .bin are used as they are, so the escapes a .txt may hold (``\\n``, ``\\r``,
@@ -35,8 +39,8 @@ HASHED = 2
 ENUMERATED = 1
 # the tables the engine reads as positional (style 1), by game
 ENUMERATED_TABLES = {
-    "m2ex": ("shared.txt", "tooltips.txt", "battle.txt", "strat.txt", "battle_ed.txt"),
-    "rex": ("shared.txt", "tooltips.txt", "battle.txt", "strat.txt", "battle_ed.txt"),
+    "m2ex": ("shared.txt", "tooltips.txt", "battle.txt", "strat.txt", "battle_ed.txt", "shortcut.txt"),
+    "rex": ("shared.txt", "tooltips.txt", "battle.txt", "strat.txt", "battle_ed.txt", "diplomacy.txt", "expanded.txt"),
 }
 COMMENTS = ("\u00ac", "#")
 

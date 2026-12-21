@@ -243,7 +243,7 @@ class Mods(unittest.TestCase):
     def _make_rr(self):
         d = self.root / "data"
         (d / "descr_sm_factions.txt").write_text(RR_FACTIONS.replace("\n", "\r\n"), encoding="cp1252")
-        (d / "descr_campaigns.txt").write_text(RR_CAMPAIGNS, encoding="cp1252")
+        (d / "descr_campaigns.txt").write_text(RR_CAMPAIGNS, encoding="cp1252", newline="\r\n")
         (d / "data_controlled_features.json").write_text('{ "opaque_black_fow": false, }', encoding="cp1252")
         ff.edit(d / "export_descr_unit.txt", "class            heavy\r\n",
                 "class            heavy\r\nvoice_type       Heavy_1\r\nvoice_indexes    0 1 2\r\n")

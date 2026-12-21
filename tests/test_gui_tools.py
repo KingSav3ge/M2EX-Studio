@@ -47,7 +47,7 @@ CLI_TO_WINDOW = {
     "sim run": "do_sim", "sim batch": "do_sim", "sim diff": "do_sim_diff", "sim config": "fill_sim_defaults",
     "sim baseline": "do_sim_baseline", "sim baseline-compare": "do_sim_baseline_compare",
     "mcp": "do_mcp_tools", "game-watch": "do_play", "gui": "__init__", "map": "show_map", "archive build": "do_archive_build",
-    "archive strings": "do_strings", "test-load": "do_load_test", "ui sprites": "do_ui_read",
+    "archive strings": "do_strings", "test-load": "do_load_test", "ui sprites": "do_ui_read", "ui sd-to-xml": "do_ui_sd_to_xml",
     "ui set-sprites": "do_ui_preview", "ui layout": "do_ui_read", "ui set-layout": "do_ui_preview",
     "engine build": "do_engine_build",
     "ai overview": "do_ai_overview", "ai label": "do_ai_overview", "ai explain": "do_ai_explain",

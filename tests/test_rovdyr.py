@@ -61,8 +61,8 @@ class Base(unittest.TestCase):
 
 class Units(Base):
     def test_mounts_and_projectiles(self):
-        self.put("data/descr_mount.txt", "type\t\t\t\tbarded horse\nclass horse\n\ntype camel\n")
-        self.put("data/descr_projectile.txt", "projectile arrow\n{\n}\nprojectile javelin\n")
+        self.put("data/descr_mount.txt", "type\t\t\t\tbarded horse\r\nclass horse\r\n\r\ntype camel\r\n")
+        self.put("data/descr_projectile.txt", "projectile arrow\r\n{\r\n}\r\nprojectile javelin\r\n")
         self.assertClean()
         # the engine reads a unit's mount line after its soldier line (twex check: ex.unit_line_order)
         ff.edit(self.m2 / "data/export_descr_unit.txt", "soldier          Peasants, 60, 0, 0.8",
