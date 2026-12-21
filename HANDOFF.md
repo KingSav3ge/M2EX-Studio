@@ -3,6 +3,22 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — the crash file, tested on Windows with the real game
+
+Asked by John. On his PC (M2EX from Steam, main at 4c30eb3) `twex game-watch` and `twex play --start` both
+put the file on the desktop. M2EX.exe started directly from TWEX's Python and nothing else started (no Steam
+relaunch, launcher or child exe), so waiting on the exe is enough. The test was a fatal at start-up
+("Animation database failed to load!"), not an access-violation crash; that and the Studio Run window are
+still untested on Windows. Three fixes came from it (`tests/test_crashlog.py`):
+
+- Triage in the file read the newest crash report in `reports/` even when it was days old. `triage` and
+  `gamelog.report` take `since` now, and the crash file passes the start time.
+- The game rewrites `system.log.txt` on every start. `gamelog.launch` (and the Studio Run window) copies the
+  last one to `<TWEX_HOME or %APPDATA%/TWEX>/logs/<game>/system.log.<time>.txt` first, keeping the newest
+  10; the crash file names the copy.
+- Started and Ended are the game's real start and exit, not start minus 2 s and the time the file was
+  written; the file name uses the exit time.
+
 ## 2026-12-21 — Claude — save plans show changed lines; check against a known-good copy; mod-diff
 
 Asked by John: items 1, 2 and 6 of the suggested TWEX improvements, built on the Codex branch.

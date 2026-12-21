@@ -104,13 +104,15 @@ class RunDialog(QDialog):
 
     # -- running -----------------------------------------------------------------
     def start(self) -> None:
+        self._previous_log = self._keep_previous_log()
         try:
             self.proc = G.launch(self.setup)
         except (RuntimeError, OSError) as exc:
             QMessageBox.warning(self, "Run", str(exc))
             self.proc = None
             return
-        self.started = time.time() - 2
+        self.began = time.time()
+        self.started = self.began - 2
         self._seen = (0, 0.0)
         self.timer.start(3000)
         self._show_setup("<b>Running...</b> the list follows the log as the game writes it.")
@@ -129,6 +131,7 @@ class RunDialog(QDialog):
         if self.proc is None:
             return
         code = self.proc.returncode
+        self.ended = time.time()                # within one poll (3 s) of the game's exit
         self.proc = None
         self.timer.stop()
         rep = G.newest_report(self.setup, self.started)
@@ -140,12 +143,22 @@ class RunDialog(QDialog):
         if rep is not None:
             self._crash(rep)
 
+    def _keep_previous_log(self) -> Optional[Path]:
+        """twex: the game rewrites system.log.txt on every start, so copy the last one aside first."""
+        try:
+            from ... import gamelog as twex_gamelog
+            return twex_gamelog.keep_previous_log(twex_gamelog.setup(self.doc.mod.root, self.setup.game, "m2ex"))
+        except Exception:
+            return None
+
     def _crash_file(self, code) -> Optional[str]:
         """twex: if the start failed, every log about it in one Markdown file on the desktop."""
         try:
             from ... import crashlog, gamelog as twex_gamelog
             s = twex_gamelog.setup(self.doc.mod.root, self.setup.game, "m2ex")
-            path = crashlog.after_run(self.doc.mod.root, s, self.started, code)
+            path = crashlog.after_run(self.doc.mod.root, s, self.started, code,
+                                      started=getattr(self, "began", None), ended=getattr(self, "ended", None),
+                                      previous_log=getattr(self, "_previous_log", None))
             return str(path) if path else None
         except Exception:                       # never let the report stop the window
             return None
