@@ -1,3 +1,5 @@
-From KingSav3ge/M2EX-Script-Templates at commit 5a7caddbda38c868040b30c9615c7e81e6be7950 (2026-12-20), copied unchanged.
+From KingSav3ge/M2EX-Script-Templates at commit 9aeed43e03b33cb212935af1f67d559b643b593e (2026-12-21: main at
+bd6267e, the M2EX and REX script sets, plus PR #3, the panel kit's renderer name), copied unchanged; tools/ is
+left out (TWEX has its own copies of the checkers in twex/script/nutcheck.py).
 MIT licence: see LICENSE. TWEX reads these files; it does not change them.
 https://github.com/KingSav3ge/M2EX-Script-Templates
