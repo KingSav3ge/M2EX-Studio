@@ -142,13 +142,14 @@ def _crossings(doc: MapDoc) -> str:
 
 
 def _objects(doc: MapDoc) -> List:
+    """Resources, forts and watchtowers in the sea or off the map."""
     st = doc.strat
     if st is None:
         return []
     out = []
     for o in st.objects:
         x, y = doc.image_xy(o.x, o.y)
-        if doc.on_map(x, y) and doc.water[y, x]:
+        if not doc.on_map(x, y) or doc.water[y, x]:
             out.append(o)
     return out
 
@@ -156,14 +157,13 @@ def _objects(doc: MapDoc) -> List:
 def _move_objects(doc: MapDoc) -> str:
     bad = _objects(doc)
     if not bad:
-        return "No resources, forts or watchtowers in the sea."
+        return "No resources, forts or watchtowers in the sea or off the map."
     moved, stuck = 0, 0
     with doc.step(f"move {len(bad)} object(s) out of the sea"):
         with doc.edit_text("strat"):
             # move from the bottom of the file up so earlier line numbers hold
             for o in sorted(bad, key=lambda o: -o.line):
-                x, y = doc.image_xy(o.x, o.y)
-                near = rules.nearest_land(doc, x, y)
+                near = _more().on_map_land(doc, *doc.image_xy(o.x, o.y))
                 if near is None:
                     stuck += 1
                     continue
@@ -188,8 +188,8 @@ FIXES: Dict[str, Fix] = {f.code: f for f in (
         "Draws the land around each crossing toward its height, easing back into the hills, "
         "until a battle there sits level with the bridge.",
         _uneven_count, _crossings),
-    Fix("object_position", "Resources, forts and watchtowers in the sea",
-        "Moves each to the nearest land tile.",
+    Fix("object_position", "Resources, forts and watchtowers in the sea or off the map",
+        "Moves each to the nearest land tile on the map.",
         lambda d: len(_objects(d)), _move_objects),
     Fix("settlement_place", "Provinces with no settlement, several, or one on bad ground",
         "Keeps a settlement that stands on good ground and removes the others; otherwise puts one on the "
@@ -209,7 +209,37 @@ FIXES: Dict[str, Fix] = {f.code: f for f in (
         "Each speck (a colour on at most 16 tiles) joins the province most of its neighbours belong to, "
         "or the sea. Larger undeclared areas are left: they want a record in descr_regions.txt.",
         lambda d: _r().speck_count(d), lambda d: _r().repair_specks(d)),
+    Fix("climate_nearest", "Climate colours the mod doesn't declare",
+        "Sets each to the nearest climate colour descr_climates.txt declares.",
+        lambda d: _more().climate_count(d), lambda d: _more().repair_climates(d)),
+    Fix("marker_orphan", "Settlement or port pixels no province gets",
+        "Paints each the colour most of its eight neighbours have (a province's or the sea's).",
+        lambda d: _more().orphan_count(d), lambda d: _more().repair_orphans(d)),
+    Fix("port_coast", "Ports with no sea beside them",
+        "Moves each to the nearest tile of its province that has sea beside it; a province with no "
+        "coast loses the port.",
+        lambda d: _more().inland_port_count(d), lambda d: _more().repair_inland_ports(d)),
+    Fix("region_values", "Province record values the game can't use",
+        "Scales religion percentages to total 100 (negative ones count as 0), lists a resource "
+        "listed twice once, and sets a farming level below 0 to 0.",
+        lambda d: _more().record_count(d), lambda d: _more().repair_records(d)),
+    Fix("character_on_map", "Characters who start off the map",
+        "Moves each to the nearest land tile on the map.",
+        lambda d: _more().off_map_count(d), lambda d: _more().repair_off_map(d)),
+    Fix("port_building_drop", "Port buildings where there is no port",
+        "Takes the port building out of the settlement's block in descr_strat.txt. If the province "
+        "should have a port, paint one on its coast instead.",
+        lambda d: _more().port_building_count(d), lambda d: _more().repair_port_buildings(d)),
+    Fix("names_add", "Provinces and settlements missing from the names or lookup file",
+        "Adds a names-file line for each (its key with spaces for underscores, to rename later) and "
+        "adds missing keys to the campaign's lookup file.",
+        lambda d: _more().names_count(d), lambda d: _more().repair_names(d)),
 )}
+
+
+def _more():
+    from ..edit import repair_more
+    return repair_more
 
 
 def _r():
@@ -217,8 +247,39 @@ def _r():
     return repair
 
 
+#: the order "all" runs them in: colours first (a repainted speck can make or clear a marker
+#: problem), then markers, then heights and features, then descr_strat.txt and the text files
+ALL_ORDER = ("speck_join", "ground_nearest", "feature_none", "climate_nearest", "marker_orphan",
+             "port_coast", "port_extra", "settlement_place", "heights_black", "ford_none",
+             "crossing_smooth", "object_position", "character_on_map", "port_building_drop",
+             "region_values", "names_add")
+ALL = "all"
+
+
+def apply_all(doc: MapDoc, passes: int = 3) -> str:
+    """Every fix that has something to do, in ALL_ORDER, as one undo step. A fix can leave work for
+    an earlier one (a moved port, a new settlement), so it goes round again, up to passes times."""
+    order = [c for c in ALL_ORDER if c in FIXES] + [c for c in FIXES if c not in ALL_ORDER]
+    done: List[str] = []
+    with doc.step("fix everything Check map can"):
+        for _ in range(passes):
+            todo = [c for c in order if FIXES[c].count(doc)]
+            if not todo:
+                break
+            for c in todo:
+                if FIXES[c].count(doc):
+                    done.append(f"{FIXES[c].label}: {FIXES[c].apply(doc)}")
+    if not done:
+        return "None of the automatic fixes has anything to do."
+    left = [f"{FIXES[c].label} ({FIXES[c].count(doc):,})" for c in order if FIXES[c].count(doc)]
+    out = "Fixed, as one undo step:\n" + "\n".join("- " + d for d in done)
+    return out + ("\nStill there (each needs a look by hand): " + "; ".join(left) if left else "")
+
+
 def apply(doc: MapDoc, code: str) -> str:
+    if code == ALL:
+        return apply_all(doc)
     fix = FIXES.get(code)
     if fix is None:
-        raise StudioError(f"There is no fix called {code}.")
+        raise StudioError(f"There is no fix called {code}. Give one of {', '.join(FIXES)}, or all.")
     return fix.apply(doc)

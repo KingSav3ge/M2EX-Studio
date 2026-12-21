@@ -238,8 +238,8 @@ class Session:
                 "fixes": {c: {"label": f.label, "count": f.count(self.need())} for c, f in fixes.FIXES.items()}}
 
     def fix(self, code: str) -> dict:
-        if code not in fixes.FIXES:
-            raise StudioError(f"No fix called {code}. Fixes: {', '.join(fixes.FIXES)}.")
+        if code not in fixes.FIXES and code != fixes.ALL:
+            raise StudioError(f"No fix called {code}. Fixes: {', '.join(fixes.FIXES)}, or all.")
         return {"result": fixes.apply(self.need(), code)}
 
     # -- undo, saving ---------------------------------------------------------------

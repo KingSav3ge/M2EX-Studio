@@ -379,6 +379,17 @@ async function check() {
   if (Object.keys(rep.rules_failed).length)
     out.push(el("p", { className: "fatal" }, `These checks didn't finish: ${Object.entries(rep.rules_failed).map(([k, v]) => `${k} (${v})`).join("; ")}`));
   const fixes = Object.entries(rep.fixes).filter(([, f]) => f.count);
+  if (fixes.length > 1) {
+    const all = el("button", {}, "Fix everything");
+    all.dataset.fix = "all";
+    all.onclick = () => job("Fixing everything…", async () => {
+      const { result } = await ask("fix", { code: "all" });
+      await refresh();
+      await check();
+      return result;
+    });
+    out.push(el("p", {}, all));
+  }
   if (fixes.length) out.push(el("h2", {}, "Can be fixed here"), el("ul", {}, ...fixes.map(([code, f]) => {
     const b = el("button", {}, "Fix");
     b.dataset.fix = code;

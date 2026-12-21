@@ -61,7 +61,7 @@ REX records have no religions line. A `wasteland` settlement name makes a cityle
 ## Checks
 
 - TWEX `--only map`: `map.colour_twice`, `map.colour_unknown`, `map.region_not_on_map`, `map.settlement_missing`, `map.settlement_twice`, `map.port_twice`, `map.settlement_at_sea`, `map.port_at_sea`, `map.port_dry`, `map.heights_size`, `map.unreadable`. TWEX gives a marker the commonest of its 8 neighbours, not the game's rule.
-- The map editor's Check map (`studio_check`, F5 in the window; from M2EX Studio) adds layer, ground, feature, climate and river rules, `marker.*`, `height.ambiguous` and the `strat.*` positions. It has fixes for many (`studio_fix`).
+- The map editor's Check map (`studio_check`, F5 in the window; from M2EX Studio) adds layer, ground, feature, climate and river rules, `marker.*`, `height.ambiguous` and the `strat.*` positions. It has fixes for many (`studio_fix` with a code, or `all` for every fix that has something to do, as one undo step): colours, orphan and inland markers, settlements, ports, heights, crossings, objects and characters off the map or at sea, port buildings with no port, province record values (religions not totalling 100, resources twice, farming below 0) and missing names.
 
 ## descr_strat.txt
 

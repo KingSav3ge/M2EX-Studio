@@ -132,6 +132,7 @@ class MainWindow(QMainWindow):
         self.problems = ProblemsPanel()
         self.problems.check_wanted.connect(self.check_map)
         self.problems.fix_wanted.connect(self.fix_problems)
+        self.problems.fix_all_wanted.connect(self.fix_everything)
         self.problems.jump.connect(lambda x, y: self.canvas.centre_on(x + 0.5, y + 0.5, max(self.canvas.zoom, 8)))
         self.history = HistoryPanel()
         self.history.undo_wanted.connect(self.undo_save)
@@ -368,6 +369,7 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&Map")
         self.act_check = m.addAction("&Check map", self.check_map, QKeySequence("F5"))
         self.act_fix = m.addAction("&Fix problems...", self.fix_menu)
+        self.act_fix_all = m.addAction("Fix &everything Check map can", self.fix_everything)
         m.addSeparator()
         self.act_new_prov = m.addAction("&New province...", self.new_province)
         self.act_del_prov = m.addAction("&Delete the selected province...", self.delete_province)
@@ -448,7 +450,7 @@ class MainWindow(QMainWindow):
 
     def _update_actions(self) -> None:
         have = self.doc is not None
-        for a in (self.act_save, self.act_reload, self.act_new_prov, self.act_check, self.act_fix,
+        for a in (self.act_save, self.act_reload, self.act_new_prov, self.act_check, self.act_fix, self.act_fix_all,
                   self.act_del_prov, self.act_resize, self.act_bundle, self.act_new_map, self.act_scatter,
                   self.act_import_units, self.act_import_faction, self.act_card_folders, self.act_missing, self.act_run,
                   *getattr(self, "edit_actions", []),
@@ -1260,6 +1262,30 @@ class MainWindow(QMainWindow):
         got, ok = QInputDialog.getItem(self, "Fix problems", "Fix which?", labels, 0, False)
         if ok:
             self.fix_problems(offer[labels.index(got)][0])
+
+    def fix_everything(self, ask: bool = True) -> None:
+        if not self.doc:
+            return
+        offer = [(f, f.count(self.doc)) for f in fixes.FIXES.values()]
+        offer = [(f, n) for f, n in offer if n]
+        if not offer:
+            QMessageBox.information(self, "Fix everything", "None of the automatic fixes has anything to do.")
+            return
+        if ask:
+            listed = "\n".join(f"- {f.label} ({n:,})" for f, n in offer)
+            b = QMessageBox.question(self, "Fix everything", f"These fixes have something to do:\n{listed}\n\n"
+                                     "They run as one undo step, saved with Review and save.",
+                                     QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Ok)
+            if b != QMessageBox.Ok:
+                return
+        try:
+            msg = fixes.apply(self.doc, fixes.ALL)
+        except StudioError as exc:
+            QMessageBox.warning(self, "Fix everything", str(exc))
+            return
+        self.statusBar().showMessage(msg.splitlines()[0], 10000)
+        self._update_actions()
+        self.check_map()
 
     def fix_problems(self, code: str) -> None:
         if not self.doc:

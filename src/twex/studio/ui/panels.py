@@ -97,6 +97,7 @@ class ProblemsPanel(QWidget):
     jump = Signal(int, int)
     check_wanted = Signal()
     fix_wanted = Signal(str)
+    fix_all_wanted = Signal()
 
     SEV_COLOUR = {"fatal": QColor(230, 90, 80), "warn": QColor(230, 170, 60),
                   "note": QColor(140, 160, 190)}
@@ -122,10 +123,14 @@ class ProblemsPanel(QWidget):
         self.fix_btn = QPushButton("Fix these...")
         self.fix_btn.setEnabled(False)
         self.fix_btn.clicked.connect(self._fix)
+        self.fix_all_btn = QPushButton("Fix everything...")
+        self.fix_all_btn.setToolTip("Every automatic fix that has something to do, as one undo step.")
+        self.fix_all_btn.clicked.connect(self.fix_all_wanted.emit)
         self.clear_btn = QPushButton("Clear stroke warnings")
         self.clear_btn.clicked.connect(self._clear_strokes)
         row.addWidget(self.check_btn)
         row.addWidget(self.fix_btn)
+        row.addWidget(self.fix_all_btn)
         row.addStretch(1)
         row.addWidget(self.clear_btn)
         lay.addLayout(row)
