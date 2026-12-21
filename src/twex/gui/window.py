@@ -753,7 +753,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         lay.addLayout(group_row)
         lay.addLayout(_row(self._button("Check the mod", self.do_check), "Show at most", self.check_limit,
                            self._button("Triage (checks + the game's log)", self.do_triage)))
-        lay.addLayout(_row("Baseline", self.baseline, stretch=False))
+        lay.addLayout(_row("Baseline", self.baseline,
+                           self._button("What changed since the baseline", self.do_mod_diff), stretch=False))
         lay.addWidget(self.findings, 1)
         lay.addWidget(QLabel("Automatic fixes (a check ticks the ones that apply):"))
         lay.addWidget(self.fix_list)
@@ -820,6 +821,15 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             log = self.triage_log.text() or None
             baseline = self.baseline.text() or None
             return lambda: actions.triage(log=log, baseline=baseline, **a)
+        return self.act(build)
+
+    def do_mod_diff(self):
+        def build():
+            a = self.args()
+            old = self.baseline.text()
+            if not old:
+                raise ValueError("Name the known-good copy as Baseline first.")
+            return lambda: actions.mod_diff(old, a["mod"], a.get("base_data"))
         return self.act(build)
 
     def _fix_codes(self, codes: List[str]):

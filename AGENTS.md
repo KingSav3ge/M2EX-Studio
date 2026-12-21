@@ -27,6 +27,7 @@ Use the MCP tools (`twex mcp`) or the CLI. Both return JSON and call the same fu
 ```
 twex check MOD --base-data GAME [--only strat factions units models buildings refs map script files ai] [--baseline GOOD_COPY]
 twex triage MOD --base-data GAME [--log system.log.txt] [--baseline GOOD_COPY]
+twex mod-diff GOOD_COPY MOD [--base-data GAME]   # what changed: files, units, regions, settlements, factions
 twex fix MOD all [--save]                     twex fix MOD --list
 twex history FOLDER                           twex undo FOLDER ENTRY
 twex campaign MOD                             twex detect MOD

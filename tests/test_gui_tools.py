@@ -35,7 +35,7 @@ CLI_TO_WINDOW = {
     "anim skelpack-read": "do_anim_skelpack_read", "anim blender-export": "do_anim_blender_export",
     "anim blender-import": "do_anim_blender_import", "anim blender-addon": "do_anim_blender_addon",
     "about": "about", "games": "_engine_tab", "detect": "do_detect", "campaign": "do_summary",
-    "check": "do_check", "fix": "do_fix_ticked", "triage": "do_triage", "play": "do_play", "log": "do_log",
+    "check": "do_check", "fix": "do_fix_ticked", "triage": "do_triage", "mod-diff": "do_mod_diff", "play": "do_play", "log": "do_log",
     "archive list": "do_archive_list", "archive extract": "do_extract", "agents list": "_ai_tab",
     "agents install": "do_agents_install", "agents plugin": "do_agents_plugin", "port-report": "do_port_report", "history": "refresh_history",
     "undo": "do_undo", "copy": "do_copy", "new mod": "do_new_mod", "strat ops": "op_examples",

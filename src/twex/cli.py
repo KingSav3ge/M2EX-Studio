@@ -57,7 +57,7 @@ def _sim_args(a) -> dict:
 
 
 from .readable import (_text_about, _text_batch, _text_campaign, _text_check, _text_diff, _text_generic,  # noqa: F401
-                       _text_history, _text_items, _text_log, _text_plan, _text_run, _text_triage)
+                       _text_history, _text_items, _text_log, _text_mod_diff, _text_plan, _text_run, _text_triage)
 
 
 # -- the parser -------------------------------------------------------------------
@@ -109,6 +109,13 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--log", help="the game's system.log.txt, if the mod isn't in a game folder")
     q.add_argument("--baseline", metavar="OTHER_MOD",
                    help="the last version known to start: what to do first counts only findings it doesn't have")
+    q = sub.add_parser("mod-diff", help="what changed between two snapshots of a mod: files, units, regions, "
+                                        "settlements, factions, characters")
+    q.add_argument("old", help="the earlier copy, such as the last version that started")
+    q.add_argument("new", help="the copy to compare with it")
+    q.add_argument("--base-data", help="the game's data folder (or the game folder), read behind both")
+    q.add_argument("--campaign")
+    q.add_argument("--limit", type=int, default=200, help="entries listed per kind (counts are always whole)")
     q = sub.add_parser("play", help="how the game starts a mod; with --start, start it")
     q.add_argument("mod")
     q.add_argument("--base-data", help="the game folder, if the mod isn't inside it")
@@ -783,6 +790,8 @@ def _run(a):
     if a.cmd == "triage":
         out = actions.triage(a.mod, a.base_data, a.campaign, a.game, a.log, a.baseline)
         return out, _text_triage, 0 if (out["check"].get("baseline") or out["check"])["ok"] else 1
+    if a.cmd == "mod-diff":
+        return actions.mod_diff(a.old, a.new, a.base_data, a.campaign, a.limit), _text_mod_diff, 0
     if a.cmd == "play":
         return actions.play(a.mod, a.base_data, a.game, a.start, watch=not a.no_crash_file), None, 0
     if a.cmd == "game-watch":

@@ -50,6 +50,30 @@ class Window(unittest.TestCase):
         self.assertIn("strat.unit_unknown", codes)
         self.assertIn("1 fatal", self.win.out.toPlainText())
 
+    def test_baseline_marks_old_findings_and_shows_what_changed(self):
+        import shutil
+        good = Path(self._tmp.name) / "good"
+        shutil.copytree(self.mod, good)
+        ff.edit(good / STRAT, "unit\t\tCog", "unit\t\tGalleon")          # the known-good copy has this fatal too
+        ff.edit(self.mod / STRAT, "unit\t\tCog", "unit\t\tGalleon")
+        ff.edit(self.mod / STRAT, "denari\t8000", "denari\t9000")
+        self.win.baseline.setText(str(good))
+        rep = self.win.do_check()
+        self.assertEqual(rep["baseline"]["new"]["fatal"], 0)
+        whats = [self.win.findings.item(r, 4).text() for r in range(self.win.findings.rowCount())]
+        self.assertTrue(any("(baseline has it too)" in w for w in whats))
+        diff = self.win.do_mod_diff()
+        self.assertEqual(diff["kind"], "mod_diff")
+        self.assertIn("denari: 8000 -> 9000", self.win.out.toPlainText())
+
+    def test_a_plan_shows_its_changed_lines(self):
+        self.win.ops.setPlainText(json.dumps({"op": "faction_field", "faction": "england", "key": "denari", "value": 5}))
+        self.win.do_edit()
+        text = self.win.out.toPlainText()
+        self.assertIn("@ line", text)
+        self.assertIn("- denari", text)
+        self.assertIn("+ denari", text)
+
     def test_an_edit_is_previewed_then_saved_then_undone(self):
         strat = self.mod / STRAT
         before = strat.read_bytes()

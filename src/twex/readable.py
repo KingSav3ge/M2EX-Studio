@@ -232,6 +232,38 @@ def _text_extract(d: dict) -> str:
     return "\n".join(lines)
 
 
+def _short_value(v) -> str:
+    if isinstance(v, list):
+        v = ", ".join(str(x) for x in v) or "none"
+    v = "none" if v in (None, "") else str(v)
+    return v if len(v) <= 80 else v[:77] + "..."
+
+
+def _text_mod_diff(d: dict) -> str:
+    lines = [f"{d['old']}  ->  {d['new']}" + (f"  (campaign {d['campaign']})" if d.get("campaign") else ""), ""]
+    lines += d["summary"]
+    f = d.get("files") or {}
+    for key, mark in (("added", "+"), ("removed", "-"), ("changed", "~")):
+        if f.get(key):
+            lines += ["", f"Files {key}:"] + [f"  {mark} {x}" for x in f[key]]
+            more = f["counts"][key] - len(f[key])
+            lines += [f"  ... {more} more"] if more > 0 else []
+    for kind in ("units", "regions", "settlements", "factions", "characters"):
+        part = d.get(kind)
+        if not part or not any(part["counts"][k] for k in ("added", "removed", "changed")):
+            continue
+        lines += ["", kind.capitalize() + ":"]
+        lines += [f"  + {x}" for x in part["added"]] + [f"  - {x}" for x in part["removed"]]
+        for c in part["changed"]:
+            lines.append(f"  ~ {c['name']}: " + "; ".join(
+                f"{k}: {_short_value(v['was'])} -> {_short_value(v['now'])}" for k, v in c["fields"].items()))
+        shown = len(part["added"]) + len(part["removed"]) + len(part["changed"])
+        total = part["counts"]["added"] + part["counts"]["removed"] + part["counts"]["changed"]
+        lines += [f"  ... {total - shown} more (raise --limit)"] if total > shown else []
+    lines += ["", "Could not compare: " + "; ".join(d["problems"])] if d.get("problems") else []
+    return "\n".join(lines)
+
+
 def render(data) -> str:
     """Readable text for any twex result, picked from the data's shape."""
     if isinstance(data, str):
@@ -246,6 +278,8 @@ def render(data) -> str:
             return _text_batch(data)
         if kind == "campaign_simulation_diff":
             return _text_diff(data)
+        if kind == "mod_diff":
+            return _text_mod_diff(data)
         if "do_first" in data and "check" in data:
             return _text_triage(data)
         if "findings" in data and "counts" in data and "fixes" in data:

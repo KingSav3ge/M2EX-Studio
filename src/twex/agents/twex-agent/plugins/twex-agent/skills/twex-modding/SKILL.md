@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.1)
 
-TWEX 1.1 serves 176 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.1 serves 177 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -36,6 +36,7 @@ TWEX 1.1 serves 176 `twex_*` tools and, when numpy and Pillow are installed, the
 | Check a mod | `twex_check` (`check`) | mod, base_data, only: strat factions units buildings models refs map script files ai ex anim sound texture lang battles cfg; baseline marks findings a known-good copy has too |
 | Apply automatic fixes | `twex_fix` (`fix`) | mod, codes (or ["all"]), save |
 | One report: checks + log + crash + suspects | `twex_triage` (`triage`) | mod, base_data, log, baseline (a known-good copy) |
+| What changed since it last worked | `twex_mod_diff` (`mod-diff`) | old, new, base_data: files, units, regions, settlements, factions, characters, each change with was and now |
 | Read system.log.txt | `twex_log` (`log`) | log, worst |
 | Campaign start summary | `twex_campaign` (`campaign`) | mod |
 | Edit descr_strat | `twex_strat_ops` (`strat ops`), then `twex_strat_edit` (`strat edit`) | ops (JSON list), adopt, save |
@@ -159,7 +160,8 @@ actually runs (a large mod repo can hold old `data/`, authoring sources and date
 installed mod: read its README, CURRENT-BUILD or manifest). Then compare with the last version
 known to reach a campaign: `twex_triage` (or `twex_check`) with baseline set to that version marks
 each finding `in_baseline` and counts only the new ones in what to do first; treat only those as
-candidates. A finding that the known-good version also has is not the new blocker. Regions written
+candidates, and `twex_mod_diff` on the two shows what else moved. A finding that the known-good
+version also has is not the new blocker. Regions written
 as wastelands (`wasteland` where the settlement goes) are cityless on purpose and aren't reported. Rank the
 candidates, each with a test that tells it apart, and ask for one failing launch's log.
 

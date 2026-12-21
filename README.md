@@ -210,7 +210,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | **The engine's files**: the 238 files the engine opens, which game reads each, what a mod has of them, who refers to a file; checks for files the engine never reads and paths that don't exist | `files ...` (4 commands); `check --only files` | Tested on made-up mods; catalogue scanned from 51f3291 |
 | **The engine's own tools**: campaign and battle editors, UI unpack and pack, modeldb decompile, the events pack rebuild, map.rwm, vegetation, script docs and more, planned with the exact command line and run on your yes; the REX-to-M2EX model and texture converters found in a checkout | `tools list`, `tools run`, `tools converters` | Plans tested; nothing run, since they need the game on Windows |
 | **Mod chains**: a mod that builds on another (`features.mod=mods/a/b`) is read through each parent before the game | every command that reads a mod | Tested on made-up chains |
-| MCP server: 176 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
+| MCP server: 177 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
 | **Start the game** with a mod: the engine's exe, with the mod's `.cfg` or `-mod:`. If that start fails or crashes (an error exit code, a crash report or dump, or a fatal line in the log), one file on the desktop, `TWEX crash - MOD - <time>.md`, holds triage's reading, the crash report, the dump's summary, the mod's `.cfg` and the whole log; the Map page's Run and a failed `test-load` leave one too (`TWEX_CRASH_DIR` names another folder) | `play`, `game-watch` | Tested with a stand-in game on Linux; not run against a real game or on Windows |
 | **The map editor** (M2EX Studio's, ported whole): paint every layer, provinces, settlements and ports, signed heights, new maps, generators and real-world data, the campaign's factions, characters and objects, units, buildings, traits, ancillaries, factions, HUD and interface pictures, Check map with fixes, Run with the log, History, the DLVA Forge plugin | `map ...`; the window's Map page; the `studio_*` MCP tools | M2EX Studio's own 308 tests pass inside TWEX; the editor was used for real on DLVA in M2EX Studio |
 | **The map editor in a browser**: a mod's map and every view, tiles and provinces inspected, Check map and its fixes, undo, and a ZIP of the changed files with the originals; never writes to the mod | `web/build.py --serve`, `TWEX Map (browser).bat` | The bridge and build are tested under ordinary Python; M2EX Studio's version was run in Chromium on DLVA; the TWEX version in headless Chromium on a small test mod (open, views, Check map, a fix, the ZIP), not yet on a full mod or other browsers |
@@ -435,7 +435,7 @@ Thirty-two agents in all: the Foreman, five supervisors, the AI lead and twenty-
 install: `twex agents plugin FOLDER --save`, then `claude plugin marketplace add FOLDER` and
 `claude plugin install twex-agent@tidemarch-local`; or `twex agents install PROJECT --save` for a
 single project. The plugin's README has the Windows steps. The agent's self-test passes against TWEX
-1.1.0 and `tests/test_agent_sync.py` keeps its tool map in step with TWEX's 176 tools. It has not yet
+1.1.0 and `tests/test_agent_sync.py` keeps its tool map in step with TWEX's 177 tools. It has not yet
 been run in a real Claude Code session.
 
 ## Your files are safe

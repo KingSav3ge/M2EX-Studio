@@ -3,6 +3,26 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — save plans show changed lines; check against a known-good copy; mod-diff
+
+Asked by John: items 1, 2 and 6 of the suggested TWEX improvements, built on the Codex branch.
+
+- Every save plan's preview lists the exact lines each file gains and loses (`- old` / `+ new` under
+  `@ line N`; binaries get sizes and how many bytes differ). `plan_dict` gives each change `lines`;
+  the map editor's `studio_plan_save`, its save review dialog and the browser edition's review list
+  show them too. Module `twex.studio.edit.linediff` (standard library only). tests/test_plan_lines.py.
+- `check`/`triage --baseline GOOD_COPY` (MCP `baseline`, window Baseline field): each finding says
+  `in_baseline`; the report counts the new ones and the baseline's that are gone; triage's do-first
+  list and the exit code count only new ones. descr_regions.txt's short wasteland record (name,
+  `wasteland`, colour) is now read by `twex.formats.regions`; wastelands aren't reported as missing a
+  settlement, and wastelands sharing a colour are a warning. Whether the engine accepts shared
+  wasteland colours is not confirmed. tests/test_baseline.py.
+- `twex mod-diff OLD NEW` (MCP `twex_mod_diff`, window "What changed since the baseline"): files under
+  data, units, regions, settlements, factions and characters added, removed or changed, each field
+  with was and now (`twex.snapdiff`). EDB buildings and scripts are compared only as files.
+  tests/test_mod_diff.py.
+- Not tried on DLVA or any real mod yet.
+
 ## 2026-12-20 — Claude — TWEX reads Rome Remastered data
 
 Asked by John, after a TWEX 1.1 run on the unpacked RR install gave 305 fatals that came from TWEX

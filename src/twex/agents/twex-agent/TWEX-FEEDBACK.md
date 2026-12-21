@@ -50,7 +50,8 @@ The agent works around each one today (see `skills/twex-modding/references/twex-
 ## From a read-only check of Deus Lo Vult: Ascendance (2026-12-20)
 - Severity: `do_first` says the campaign won't load with "fatal" findings that the last
   version known to start also had (cityless regions, a region colour shared by several
-  "Wasteland" entries). A rule for intentionally cityless regions, and a `--baseline OTHER_MOD`
+  "Wasteland" entries). **Covered (1.1):** `check`/`triage --baseline`, wasteland records read as
+  cityless on purpose, and `mod-diff`. A rule for intentionally cityless regions, and a `--baseline OTHER_MOD`
   option that marks findings the known-good version also has, would make triage trustworthy on
   large mods.
 - `files_read` lists 5 files though findings came from 10+; `files_not_found` names only
@@ -60,7 +61,7 @@ The agent works around each one today (see `skills/twex-modding/references/twex-
   against descr_terrain after a crop or resize; descr_strat coordinates inside the map; a
   faction's completeness across descr_names, character types, accents and banners; ai_labels
   defined in the AI database (covered 0.7: `ai.cai_label_missing`, with the rest of rule group `ai`); accent name case between EDU and descr_sounds_accents.
-- A diff of two mod snapshots ("what changed since the last good start").
+- A diff of two mod snapshots ("what changed since the last good start"). **Covered (1.1):** `twex mod-diff`.
 
 ## From two community scripts (Aster's plague.nut, bugaj's General Titles)
 - The shipped `api.d.nut` lacks members tested scripts use on the 2026-12-07 builds:

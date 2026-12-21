@@ -163,6 +163,14 @@ TOOLS.update({
                     _schema({**_MOD, "log": _S, "baseline": _S}),
                     lambda a: actions.triage(a["mod"], a.get("base_data"), a.get("campaign"), a.get("game"), a.get("log"),
                                              a.get("baseline"))),
+    "twex_mod_diff": ("What changed between two snapshots of a mod (such as the last version that started and "
+                      "today's): files under data added, removed or changed, and by name the units, regions, "
+                      "settlements, factions and characters added, removed or changed, each changed field with "
+                      "was and now. Both are read through base_data. Reads only.",
+                      _schema({"old": _S, "new": _S, "base_data": _S, "campaign": _S,
+                               "limit": {"type": "integer", "default": 200}}, ("old", "new")),
+                      lambda a: actions.mod_diff(a["old"], a["new"], a.get("base_data"), a.get("campaign"),
+                                                 int(a.get("limit", 200)))),
     "twex_log": ("Read a system.log.txt: problems grouped, repeats counted, each tied to the file and line the "
                  "game names, with what the common ones mean; and the newest crash report beside it. Give log, "
                  "or mod to find the log from its game folder. Reads only.",

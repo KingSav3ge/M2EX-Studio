@@ -154,6 +154,13 @@ def compare_baseline(rep: dict, base: dict, folder: str) -> dict:
     return rep
 
 
+def mod_diff(old, new, base_data=None, campaign=None, limit: int = 200) -> dict:
+    """What changed between two snapshots of a mod (such as the last version that started and
+    today's): files, units, regions, settlements, factions and characters. Reads only."""
+    from . import snapdiff
+    return snapdiff.diff(open_mod(old, base_data), open_mod(new, base_data), campaign, limit)
+
+
 def fix(mod, codes: List[str], base_data=None, campaign=None, game=None, do_save: bool = False) -> dict:
     m = open_mod(mod, base_data)
     g = game_of(m, game, campaign)
