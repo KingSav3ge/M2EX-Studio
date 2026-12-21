@@ -3,12 +3,14 @@ The page itself needs a browser; web/README.md says how to try it.
 
 Ported from M2EX Studio's claude/web-edition branch (6768d56): the engine is
 now twex.studio."""
+import gc
 import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+import weakref
 import zipfile
 from pathlib import Path
 
@@ -151,6 +153,23 @@ class WebTest(unittest.TestCase):
         self.call(web, "fix", code="heights_black")
         with self.assertRaisesRegex(StudioError, "wasn't read"):
             web.download()
+
+    def test_a_map_let_go_is_freed_at_once(self):
+        """A browser never gives memory back, and Python's cycle collector
+        ignores a few large arrays, so each map the page lets go must be freed
+        then: a large mod opened four times ran the page out."""
+        gc.disable()
+        self.addCleanup(gc.enable)
+        gc.collect()
+        web = load(self.mod, self.tmp / "web")
+        for step in (lambda: web.open(), lambda: self.call(web, "discard"), lambda: web.close()):
+            doc = weakref.ref(web.session.doc)
+            step()
+            self.assertIsNone(doc(), step)
+        web.open()
+        self.assertIs(web.render.doc, web.session.doc)
+        self.call(web, "discard")
+        self.assertIs(web.render.doc, web.session.doc)
 
     def test_build_runs_without_qt_or_the_repo(self):
         out = build.build(self.tmp / "dist")

@@ -18,6 +18,21 @@ Claude plugin was fixed. It is in `codex-agent/`, without the 96 MB Windows runt
   `build_bundle.py RUNTIME OUT.zip` builds the Windows bundle; it was tried with a stand-in runtime
   only, not with a real Windows Python or in Codex.
 
+## 2026-12-21 — Claude — browser edition on a full-size mod
+
+Asked by John: test the browser edition on a large map and in Firefox and WebKit, then fix what broke.
+
+- Tested in headless Chromium on a generated DLVA-sized mod (4080 x 2040 map, 1,800 provinces, 45,000 files):
+  open about 6 s, every view, zoom, selection, province list, Check map (7 s), fix, review, ZIP and undo all
+  work, with no page errors. The browser's Python holds about 1.7 GB for a map this size.
+- Fixed: reopening a mod kept every earlier copy (about 600 MB each) because a session and its map refer to
+  each other and Python's cycle collector doesn't run for a few large arrays; the 4th open failed with a
+  garbled JSON error. `bridge.free()` now runs after open, discard and the new `Web.close()`
+  (`tests/studio/test_web.py`); reopening six times now stays at 1.7 GB. `discard` also gives the renderer
+  the new map. Running out of memory now says so instead of showing a JSON error (not forced in a browser).
+- Not done: Firefox and WebKit (Playwright's browser downloads were blocked in the cloud session), the
+  browser's own folder picker, iPad/iPhone memory limits. Test kit: the project's `browser-test` folder.
+
 ## 2026-12-20 — Claude — fixes from the first outside test; TWEX:EMBT; the browser edition
 
 Asked by Ian, after Fumantze's test of 1.1.0 with the agent: the repository became TWEX (it was M2EX
