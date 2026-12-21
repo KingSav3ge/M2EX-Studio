@@ -63,6 +63,7 @@ CLI_TO_WINDOW = {
     "ex senate": "do_ex_senate", "ex senate-edit": "do_ex_senate_edit", "ex counters": "do_ex_counters",
     "ex pools": "do_ex_pools", "ex api-sync": "do_ex_api_sync", "ex api": "do_ex_api",
     "ex api-events": "do_ex_api_events", "ex script-check": "do_ex_script_check",
+    "ex eop": "do_ex_eop", "ex eop-convert": "do_ex_eop_convert",
     "archive strings-build": "do_strings_build", "script templates": "do_templates",
     "script template": "do_template", "script template-add": "do_template_add", "script lint": "do_script_lint",
     "testpack new": "do_testpack_new", "testpack check": "do_testpack_check", "testpack list": "do_testpack_list",

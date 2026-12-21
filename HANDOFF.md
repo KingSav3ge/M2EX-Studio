@@ -3,6 +3,15 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-21 — Claude — EOP (M2TWEOP) mods: report, converter, units in check
+
+Asked by John ("Make EOP our bitch", then "Do it all"). `twex/ex/eop.py`: `ex eop` (detection, plugin
+Lua checked against the engine's `eop.lua`, launcher settings, EOP units), `ex eop-convert` (EOP Lua to a
+draft Squirrel module per engine; output compiles under Quirrel for EOP's own sample plugin), and
+`check` counting EOP run-time units as known. MCP twex_ex_eop / twex_ex_eop_convert, GUI box on the
+Engine additions page. Tests in `tests/test_eop.py` use made-up API files (the real ones are private).
+Not run on a real EOP mod (TATW, DaC) or in game. The findings report and the clean-room spec for the
+engine features are Claude Docs linked from the project thread; UI items went to the UI framework work.
 ## 2026-12-21 — Claude — script templates: separate M2EX and REX sets
 
 Asked by John: M2EX and REX get their own scripts, shipped side by side, and the compat file only picks the

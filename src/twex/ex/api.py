@@ -9,6 +9,7 @@ Written for this project.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -434,6 +435,55 @@ def ex_api_events(game: str = "m2ex", lang: str = "squirrel", match: str = "", e
             "how": "Squirrel: ::events.on(\"Name\", function(e) {...}); Lua: function onName(eventData) ... end"}
 
 
+def ex_eop(mod, base_data=None, game=None, engine_source=None, limit: int = 200) -> dict:
+    """An EOP (M2TWEOP) mod on M2EX or REX: what EOP files it carries, every call of its Lua plugin against the
+    engine's EOP layer (missing, ignored, events newer than the engine), EOP launcher settings that are on, and
+    the units it adds from files."""
+    from . import eop
+    m, g = _ctx(mod, base_data, None, game)
+    return eop.report(m.root, g.id, engine_source, limit)
+
+
+def ex_eop_convert(src, game: str = "m2ex", out=None, mod=None, engine_source=None, do_save: bool = False) -> dict:
+    """A draft Squirrel module for one engine from an EOP Lua script (a .lua file, or a mod: its plugin scripts).
+    With out the result goes to that file; with mod it is planned into the mod as script/modules/eop_<name>.nut,
+    saved when do_save. Review every "TWEX:" note before using it."""
+    from . import eop
+    from ..actions import open_mod
+    if game not in ("m2ex", "rex"):
+        raise ValueError("game is m2ex or rex: convert once per engine, the two keep separate scripts")
+    srcp = Path(src)
+    sources = eop.lua_files(srcp) if srcp.is_dir() else [srcp]
+    if not sources:
+        raise ValueError(f"{src}: no EOP Lua scripts (eopData/eopScripts) found")
+    results, files = [], {}
+    for sp in sources:
+        stem = re.sub(r"\W+", "_", sp.stem.lower()).strip("_") or "script"
+        r = eop.to_squirrel(sp.read_text(encoding="utf-8", errors="replace"), game, engine_source, None,
+                            f"eop_{stem}")
+        rel = f"script/modules/eop_{stem}.nut"
+        files[rel] = r["output"].encode("utf-8")
+        results.append({"source": str(sp), "target": rel, "summary": r["summary"], "mapped": r["mapped"],
+                        "approximate": r["approximate"], "unmapped": r["unmapped"],
+                        "unknown_members": r["unknown_members"], "notes": r["notes"],
+                        **({} if (mod or out) else {"output": r["output"]})})
+    info = {"game": game, "files": results,
+            "note": "A draft: every TWEX: comment marks a call to check or rewrite. Not tested in game."}
+    if mod:
+        m = open_mod(mod)
+        p = save.plan_files(m.root, files, f"convert EOP Lua to {game} Squirrel",
+                            {rel: "converted EOP script" for rel in files})
+        return _commit(p, do_save, info)
+    if out:
+        if len(files) != 1:
+            raise ValueError("out takes one script; give mod to write several")
+        target = Path(out).resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(next(iter(files.values())))
+        info["written"] = str(target)
+    return info
+
+
 def ex_script_check(mod, base_data=None, game=None, engine_source=None, limit: int = 100) -> dict:
     """Every .nut and .lua script of the mod against the current API: events.on() names the engine doesn't
     know (it throws on load), members of the engine's tables that don't exist, Lua handlers no event calls."""
@@ -453,6 +503,11 @@ def ex_script_check(mod, base_data=None, game=None, engine_source=None, limit: i
                 else scriptapi.check_lua(text, g.id, engine_source)
             for x in res:
                 found.append({**x, "file": m.rel(p)})
+    from . import eop
+    for p in eop.lua_files(m.root):           # an EOP mod's Lua plugin
+        files += 1
+        for x in eop.check_lua(p.read_text(encoding="utf-8", errors="replace"), g.id, engine_source):
+            found.append({**x, "file": m.rel(p)})
     have = scriptapi.api_file(g.id, None, engine_source, fallback=False)[0] is not None
     return {"game": g.id, "files": files, "findings": found[:limit] if limit else found, "count": len(found),
             "api": "current" if have else "none",

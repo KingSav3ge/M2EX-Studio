@@ -769,6 +769,15 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--engine-source")
     q = ex_mod(ex.add_parser("script-check", help="the mod's .nut and .lua scripts against the current API"))
     q.add_argument("--limit", type=int, default=100)
+    q = ex_mod(ex.add_parser("eop", help="an EOP (M2TWEOP) mod on M2EX or REX: its Lua against the engine's EOP "
+                                         "layer, launcher settings, EOP units"))
+    q.add_argument("--limit", type=int, default=200)
+    q = save_arg2(ex.add_parser("eop-convert", help="a draft Squirrel module from an EOP Lua script, for one engine"))
+    q.add_argument("src", help="a .lua file, or an EOP mod folder (its eopData/eopScripts)")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex")
+    q.add_argument("--out", help="write the .nut here (one script)")
+    q.add_argument("--mod", help="plan it into this mod as script/modules/eop_<name>.nut")
+    q.add_argument("--engine-source")
     from . import cli_more                    # 1.1.0: sound, texture, lang, battles, saves, release, cfg, ...
     cli_more.add_parsers(sub, mod_args, save_arg2)
     return p
@@ -1067,6 +1076,10 @@ def _run_ex(a):
         return actions.ex_api_events(a.game, a.lang, a.match, es)
     if c == "script-check":
         return actions.ex_script_check(a.mod, limit=a.limit, **ms)
+    if c == "eop":
+        return actions.ex_eop(a.mod, limit=a.limit, **ms)
+    if c == "eop-convert":
+        return actions.ex_eop_convert(a.src, a.game, a.out, a.mod, es, a.save)
     raise ValueError(f"unknown ex command {c}")
 
 

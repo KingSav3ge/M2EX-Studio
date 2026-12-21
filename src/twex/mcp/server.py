@@ -699,9 +699,23 @@ TOOLS.update({
                              _schema({**_EXMOD, "limit": {"type": "integer"}}),
                              lambda a: actions.ex_script_check(a["mod"], limit=int(a.get("limit", 100)),
                                                                **_ex(a))),
+    "twex_ex_eop": ("An EOP (M2TWEOP) mod on M2EX or REX: which EOP files it carries, every call of its Lua plugin "
+                    "against the engine's EOP layer (calls that stop the script, calls that do nothing, events "
+                    "newer than the engine), EOP launcher settings that are on, and the units it adds from files. "
+                    "Reads only.",
+                    _schema({**_EXMOD, "limit": {"type": "integer"}}),
+                    lambda a: actions.ex_eop(a["mod"], limit=int(a.get("limit", 200)), **_ex(a))),
+    "twex_ex_eop_convert": ("A draft Squirrel module for one engine (m2ex or rex, converted separately) from an "
+                            "EOP Lua script or an EOP mod's plugin scripts. Into a mod as "
+                            "script/modules/eop_<name>.nut when save is true; review every TWEX: note.",
+                            _schema({"src": _S, "game": _GAME, "out": _S, "mod": _S, "engine_source": _S,
+                                     "save": {"type": "boolean"}}, ("src",)),
+                            lambda a: actions.ex_eop_convert(a["src"], a.get("game", "m2ex"), a.get("out"),
+                                                             a.get("mod"), a.get("engine_source"),
+                                                             bool(a.get("save")))),
 })
 WRITES |= {"twex_ex_switch_set", "twex_ex_switch_new", "twex_ex_units_edit", "twex_ex_senate_edit",
-           "twex_ex_catalogue", "twex_ex_api_sync"}
+           "twex_ex_catalogue", "twex_ex_api_sync", "twex_ex_eop_convert"}
 
 # -- 0.9.0: script templates, test packs, the feature scan, engine additions and branches ----------------
 _DRAFT = {"type": "object", "description": "The draft as a JSON object (see twex engine mod-catalog and the "

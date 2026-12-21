@@ -130,6 +130,28 @@ each game) into your TWEX folder; TWEX never ships them. `api` and `api-events` 
 throws), members of the engine's namespaces that don't exist, and Lua handlers for unknown events.
 Without a sync, TWEX uses its older shipped API file for M2EX and has none for REX.
 
+## EOP (M2TWEOP) mods
+
+```
+twex ex eop MOD --game m2ex
+twex ex eop-convert MOD --game rex --mod MOD --save
+twex ex eop-convert eopData/eopScripts/luaPluginScript.lua --game m2ex --out my_module.nut
+```
+
+M2EX and REX run EOP Lua plugins through their own EOP-compatible layer, so most EOP scripts work
+unchanged. `ex eop` says how far: which EOP files the mod carries (launcher, DLL, `eopData`), every
+call in its plugin scripts checked against the engine's `eop.lua` (`eop.call_missing` stops the
+script; `eop.call_ignored` and `eop.member_ignored` do nothing on this engine; `eop.event_missing`
+never fires, with a note when EOP added the event after the engine's snapshot), EOP launcher settings
+that are on, and the units the mod adds from files at run time. `check` counts those EOP units as
+known, so recruit and mercenary lines that name them are no longer errors.
+
+`ex eop-convert` writes a draft Squirrel module for one engine from EOP Lua: handlers become
+`::events.on(...)`, EOP calls with a Squirrel counterpart are renamed (about 120), calls into EOP-only
+tables and ImGui are removed, and every place that needs a person is marked `// TWEX:`. Convert once
+per engine: M2EX and REX keep separate scripts. It needs a synced `api.d.nut` (`ex api-sync`).
+Nothing here is EOP code (EOP is GPLv3): only its public names and file layout.
+
 ## What this does not prove
 
 Every finding is about what the engine will read, from its source. None of it has been run in the
