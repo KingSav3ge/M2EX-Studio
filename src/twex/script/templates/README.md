@@ -22,7 +22,8 @@ loads every module of that game's set. It holds no game logic of its own.
 
 ## How to use a script
 
-1. Copy `script/modules/00_compat.nut`, and the set folder for your game (`script/m2ex/` or `script/rex/`), into the
+1. Copy `script/modules/00_compat.nut`, the set folder for your game (`script/m2ex/` or `script/rex/`), `script/dlva/` and
+   `script/ui/` (if you use the panel kit) into the
    game's `script` folder: `<Medieval II Total War>\script\` or `<Rome Total War>\script\`. That's the game folder,
    not your mod folder. You can copy both sets; only the running game's set loads. Keep only `00_compat.nut` in
    `script/modules`.
@@ -33,13 +34,40 @@ loads every module of that game's set. It holds no game logic of its own.
    - `::dlvaInc` is `01_event_engine.nut`
    - `::dlvaOptionOn` is `02_options.nut`
    - `::dlvaCustoms` is `03_customs_engine.nut`
-   - `::dlvaUI` is `00_panel_kit.nut` plus `script/ui/panel_kit_renderer.nut`, and the small change in `docs/ui_main_patch.md`
+   - `::dlvaUI` is `00_panel_kit.nut` plus `script/dlva/panel_kit.nut` and `script/ui/panel_kit_renderer.nut`, and the small change in
+     `docs/ui_main_patch.md`. The kit's code in `script/dlva/` is shared by both games; each set's `00_panel_kit.nut` only holds
+     that game's art, scroll names, icons and caps. See "The panel kit" below.
 4. Scripts run under every mod you have installed. Set `MOD` at the top of `00_compat.nut` to your mod's folder name to
    load the set only under your mod (`docs/load_modules_for_one_mod.md` has the older way, a check in `main.nut`).
 5. Rename the `dlva_` prefix, the `::persistent` names and the console commands to your own, so two mods never share
    saved data.
 6. Start a campaign and check `system.log.txt`. `[COMPAT]` lines say which set loaded; a module that didn't compile shows
    as `[COMPAT] MOD FAILED [rex.<name>]` (or `m2ex.<name>`).
+
+## The panel kit
+
+Both engines ship two UI frameworks: the old `::UI` toolkit and daRg. The base game's HUD runs on daRg and nothing shipped
+uses `::UI` any more, so the kit draws only through daRg, on the overlay layer that `script/ui/tools.nut` gives script
+tools. That makes it one framework for both games:
+
+- `script/dlva/panel_kit.nut` is the kit's code. It is the same for M2EX and REX; change how the kit works here.
+- `script/m2ex/00_panel_kit.nut` and `script/rex/00_panel_kit.nut` each fill `::dlvaUIArt` with that game's art folder,
+  colours, window size, the scrolls that hide the launcher bar, the icons for `kit.iconFor()` (faiths on M2EX, cultures on
+  REX), the bar's shelf and `caps`, then require the kit. Change one game's look here.
+- `script/ui/panel_kit_renderer.nut` turns what the screens draw into daRg elements every frame.
+
+A screen registers once, from either set:
+
+```
+::dlvaUI.kit.register({ id = "ledger", name = "Ledger", title = "Realm Ledger", icon = "tab_ledger", order = 9,
+    draw = function(area) { local k = ::dlvaUI.kit; k.label("Towns", area.x, area.y, area.w, 28, 16) } })
+```
+
+`draw` uses the kit's immediate calls (`label`, `para`, `button`, `tabRow`, `bar`, `checkbox`, `stepper`, `scrolled`,
+`feed`, `card`, `image`, `nine`). A screen can give `view = function(ctx) -> component` instead, a daRg component that the
+renderer builds once per scene and puts in the window body (`ctx = { w, h, px }`). `require("daRg")` inside `view`, not at
+the top of the module. Ask `kit.has("finance")` (or `missions`, `faiths`, `cultures`, `settlementLabels`,
+`nativeRadarToggle`) where the two games' UIs differ.
 
 Before you install an edited script, run the checkers on it:
 
@@ -90,7 +118,7 @@ Nothing in the REX set has been played in game yet.
 | --- | --- |
 | `modules/00_compat.nut` | The loader: finds out which engine is running and loads the M2EX or the REX set. No game logic. |
 | `rex/00_core.nut` | REX set only: what Rome's engine doesn't keep (unrest turns, regard, turns per year, stipends, protectorate turns). |
-| `00_panel_kit.nut` | Immediate-mode panel kit (::dlvaUI) rebuilt on the daRg overlay after M2EX dropped ::UI. Launcher strip of medallion buttons, one window at a time, tabs, bars, wrapped text, tooltips, wheel scroll. Screens call kit.register({id,title,tip,icon,order,draw=function(area){...}}). |
+| `00_panel_kit.nut` | This game's art, scroll names, icons and caps for the shared panel kit (`script/dlva/panel_kit.nut`), which it then loads. Launcher strip of medallion buttons, one window at a time, tabs, bars, checkboxes, steppers, wrapped text, tooltips, wheel scroll. Screens call kit.register({id,title,tip,icon,order,draw=function(area){...}}) or give view = function(ctx) for a daRg component. |
 | `01_event_engine.nut` | Shared services for event modules: engine-clock quarters, once-per-save receipts, an accept/decline card queue (one player card at a time, AI answers at once), a chronicle, news routing and promises with due dates. |
 | `03_customs_engine.nut` | Rules engine for customs of a faith or culture: other modules hand it a book of data (when, needs, cost, effects, outcomes) and it runs every faction each turn, raises cards and draws a panel page with the player's buttons. Every key is documented at its top. |
 
@@ -193,7 +221,8 @@ Nothing in the REX set has been played in game yet.
 
 | File | What it does |
 | --- | --- |
-| `script/ui/panel_kit_renderer.nut` | daRg renderer for the `::dlvaUI` panel kit: draws the recorded rectangles, images, text and hot spots each frame, with tooltips and wheel scrolling. |
+| `script/dlva/panel_kit.nut` | The panel kit's code, the same for M2EX and REX. Loaded by each set's `00_panel_kit.nut`, which fills `::dlvaUIArt` first. |
+| `script/ui/panel_kit_renderer.nut` | daRg renderer for the `::dlvaUI` panel kit: draws the recorded rectangles, images, text and hot spots each frame, and the declarative `view` screens, with tooltips and wheel scrolling. |
 | `docs/load_modules_for_one_mod.md` | Why modules also run under other mods, and the check in `script/main.nut` that stops it. |
 | `docs/ui_main_patch.md` | The three changes I make to the stock `ui/main.nut` (keepScene, labels on the campaign map, Labels Redone hook). |
 | `02_options.nut` | Switches for optional scripts, saved with the campaign, on one panel page. Other scripts ask ::dlvaOptionOn("id"). |
