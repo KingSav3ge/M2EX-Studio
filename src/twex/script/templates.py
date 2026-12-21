@@ -13,7 +13,9 @@ There are two sets, each written for its own engine: ``script/m2ex`` (M2EX, Medi
 game is running and requires every module of that game's set. So ``add`` writes the modules into
 ``FOLDER/script/<set>`` and the loader into ``FOLDER/script/modules``, where FOLDER is the game
 folder. The loader's MOD setting keeps them to one mod. A template that uses the panel kit also
-needs script/dlva/panel_kit.nut (the kit's shared code) and script/ui/panel_kit_renderer.nut; on M2EX it may also need the change in docs/ui_main_patch.md,
+needs script/dlva/panel_kit.nut (the kit's shared code), script/ui/panel_kit_renderer.nut and the rest of
+the DLVA UI framework the kit loads (script/dlva/*.nut, script/ui/dlva.nut, script/ui/dlva/*.nut); on M2EX it
+may also need the change in docs/ui_main_patch.md,
 which ``add`` names but does not make (it changes the game's own ui/main.nut).
 """
 from __future__ import annotations
@@ -29,6 +31,18 @@ MODULES = SETS["m2ex"]
 LOADER = "script/modules/00_compat.nut"
 RENDERER = "script/ui/panel_kit_renderer.nut"
 KIT_CORE = "script/dlva/panel_kit.nut"        # the panel kit's code, shared by both sets
+
+
+
+def framework_files() -> List[str]:
+    """The DLVA UI framework the panel kit loads, besides the kit core and the renderer: the gameplay side
+    (script/dlva: registry, map layers, data models, battle reports) and the daRg side (script/ui/dlva)."""
+    out = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "script" / "dlva").glob("*.nut"))
+    out += [p.relative_to(ROOT).as_posix() for p in [ROOT / "script" / "ui" / "dlva.nut"] if p.is_file()]
+    out += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "script" / "ui" / "dlva").glob("*.nut"))
+    return [f for f in out if f != KIT_CORE]
+
+
 GAME_NAMES = {"m2ex": "M2EX (Medieval II)", "rex": "REX (Rome)"}
 _DEF = re.compile(r"^[ \t]*(?:::|getroottable\(\)\.)([A-Za-z_]\w*)\s*<-", re.M)
 _REF = re.compile(r"::([A-Za-z_]\w*)")
@@ -88,10 +102,14 @@ def catalogue(game: str = "m2ex") -> Dict[str, dict]:
             providers.setdefault(d, name)
     # 00_panel_kit only sets the art and loads the shared kit (script/dlva/panel_kit.nut), which defines
     # ::dlvaUI: count what the core defines as 00_panel_kit's
-    core = ROOT / KIT_CORE
-    if "00_panel_kit" in texts and core.is_file():
-        for d in _DEF.findall(core.read_text(encoding="utf-8")):
-            providers.setdefault(d, "00_panel_kit")
+    # ::dlvaUI, and the framework files the core loads define ::dlvaUIReg, ::dlvaMap, ::dlvaModel and
+    # ::dlvaBattle: count all of them as 00_panel_kit's
+    if "00_panel_kit" in texts:
+        for rel in [KIT_CORE] + framework_files():
+            f = ROOT / rel
+            if f.is_file():
+                for d in _DEF.findall(f.read_text(encoding="utf-8")):
+                    providers.setdefault(d, "00_panel_kit")
     out = {}
     for name, text in texts.items():
         h = _header(text)
@@ -182,6 +200,8 @@ def files_for(names: List[str], with_optional: bool = False, game: str = "m2ex")
     if "00_panel_kit" in mods:
         files[RENDERER] = (ROOT / RENDERER).read_bytes()
         files[KIT_CORE] = (ROOT / KIT_CORE).read_bytes()
+        for rel in framework_files():
+            files[rel] = (ROOT / rel).read_bytes()
     return files
 
 

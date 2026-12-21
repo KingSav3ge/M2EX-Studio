@@ -222,9 +222,13 @@ class Templates(Tmp):
         game.mkdir()
         out = actions.script_template_add(game, ["court_favour"])
         rels = sorted(c["file"] for c in out["plan"]["changes"])
-        self.assertEqual(rels, ["script/dlva/panel_kit.nut", "script/m2ex/00_panel_kit.nut",
+        self.assertEqual(rels, ["script/dlva/battle_stats.nut", "script/dlva/map_layers.nut", "script/dlva/models.nut",
+                                "script/dlva/panel_kit.nut", "script/dlva/ui_registry.nut", "script/m2ex/00_panel_kit.nut",
                                 "script/m2ex/01_event_engine.nut", "script/m2ex/court_favour.nut",
-                                "script/modules/00_compat.nut", "script/ui/panel_kit_renderer.nut"])
+                                "script/modules/00_compat.nut", "script/ui/dlva.nut", "script/ui/dlva/draw.nut",
+                                "script/ui/dlva/game.nut", "script/ui/dlva/scrolls.nut", "script/ui/dlva/services.nut",
+                                "script/ui/dlva/settings.nut", "script/ui/dlva/theme.nut", "script/ui/dlva/widgets.nut",
+                                "script/ui/panel_kit_renderer.nut"])
         self.assertTrue(any("ui_main_patch" in n for n in out["notes"]))
         saved = actions.script_template_add(game, ["ai_navy"], do_save=True)
         self.assertTrue((game / "script" / "m2ex" / "ai_navy.nut").is_file())
@@ -278,7 +282,8 @@ class SquirrelCheckers(Tmp):
     def test_the_shipped_templates_compile_their_brackets(self):
         res = actions.script_lint(Path(__file__).resolve().parents[1] / "src/twex/script/templates/script",
                                   ["lint"])
-        self.assertEqual(res["files"], 132)        # m2ex 67, rex 62, the loader, the kit core and the renderer
+        # m2ex 67, rex 62, the loader, the kit core, the renderer and the 12 other UI framework files
+        self.assertEqual(res["files"], 144)
         self.assertFalse([r["file"] for r in res["results"] if any(f["check"] == "lint.brackets" for f in r["findings"])])
 
     def test_lint_on_a_file_from_the_command_line(self):
