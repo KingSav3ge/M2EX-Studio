@@ -2,6 +2,14 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## Since 1.2.9 (not yet a version)
+
+- The last good start: when a start from TWEX reaches the campaign map, the mod is kept in
+  `<mod>/.twex/last-good`. `triage` uses it as its baseline when none is given, `twex mod-diff MOD`
+  compares with it, and `twex last-good` shows or takes it.
+- Seven more Check map fixes in the map editor, and Fix everything (in the map window, the browser
+  edition and `studio_fix all`).
+
 ## TWEX 1.2.9: Rome Remastered data, baselines, mod-diff and fixes
 
 2026-12-21. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
