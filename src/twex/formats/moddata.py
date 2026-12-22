@@ -425,16 +425,30 @@ SCRIPT_STRUCTURE = {"script", "end_script", "monitor_event", "end_monitor", "mon
                     "end_for"}
 
 
+#: commands whose following lines are their own data, up to the closing word
+SCRIPT_DATA_BLOCKS = {"add_events": "end_add_events", "spawn_army": "end",
+                      "set_faction_banner": "end_set_faction_banner"}
+
+
 def parse_script_commands(text: str) -> List[Tuple[str, int]]:
     """The commands a campaign script runs: the first word of every statement line that isn't block
-    structure (monitor_event, if, end_if ...) or a condition joiner (and, or)."""
+    structure (monitor_event, if, end_if ...), a condition joiner (and, or) or the data of an
+    add_events, spawn_army or set_faction_banner block."""
     out = []
+    until = None
     for n, s in clean_lines(text):
         m = re.match(r"([A-Za-z_]\w*)", s)
         if not m:
             continue
         w = m.group(1)
         low = w.lower()
+        if until:
+            if low == until:
+                until = None
+            elif low in ("end_monitor", "end_script"):      # the block was never closed
+                until = None
+            continue
+        until = SCRIPT_DATA_BLOCKS.get(low)
         if low in SCRIPT_STRUCTURE or low.startswith("end_"):
             continue
         out.append((w, n))

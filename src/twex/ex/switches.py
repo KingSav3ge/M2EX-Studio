@@ -31,6 +31,10 @@ PATCH_KEYS = {
     "keep_descr_strat_surnames": ("descr_caps_ex.txt", "surnames.patch", "bool"),
     "ai_disband_when_broke": ("descr_caps_ex.txt", "debt.patch", "bool"),
 }
+# Read only by engine builds newer than the shipped catalogue. A scan of a checkout that has them wins.
+NEWER_KEYS = {
+    "ui_panels": ("descr_caps_ex.txt", {"type": "bool", "bool_rule": "only_true_enables", "on_words": ["on", "true"]}),
+}
 
 # What a few switches mean for the rest of the mod, for checks and for the window.
 GROUPS = {
@@ -128,6 +132,9 @@ def specs(fname: str, game: str, engine_source: Optional[str] = None) -> Dict[st
     for k, (f, patch, typ) in PATCH_KEYS.items():
         if f == fname and k not in out:
             out[k] = {"games": ["m2ex", "rex"], "type": typ, "bool_rule": "only_true_enables", "patch": patch}
+    for k, (f, d) in NEWER_KEYS.items():
+        if f == fname and k not in out:
+            out[k] = {"games": ["m2ex", "rex"], "newer": True, **d}
     return out
 
 
@@ -135,6 +142,7 @@ def where(key: str, engine_source: Optional[str] = None) -> List[str]:
     cat = scan.load(engine_source)
     files = [f for f, ks in cat["switches"].items() if key in ks]
     files += [f for k, (f, _p, _t) in PATCH_KEYS.items() if k == key and f not in files]
+    files += [f for k, (f, _d) in NEWER_KEYS.items() if k == key and f not in files]
     return files
 
 
@@ -174,6 +182,8 @@ def effective(value: str, spec: dict) -> Tuple[bool, Optional[str], str]:
         rule = spec.get("bool_rule", "only_true_enables")
         if first in ("true", "false"):
             return True, first, ""
+        if "on_words" in spec and first in ("on", "off"):       # the engine tests for "on" as well as "true"
+            return True, "true" if first in spec["on_words"] else "false", ""
         on = rule == "only_false_disables"
         return False, "true" if on else "false", (
             f"only 'true' turns it on, so {first!r} means false" if not on
@@ -224,6 +234,8 @@ def effective(value: str, spec: dict) -> Tuple[bool, Optional[str], str]:
 
 def describe(spec: dict) -> str:
     t = spec.get("type")
+    if t == "bool" and "on_words" in spec:
+        return "on or off (true and false work too)"
     if t == "bool":
         return "true or false" + (" (only 'false' turns it off)" if spec.get("bool_rule") == "only_false_disables"
                                   else " (only 'true' turns it on)")
@@ -251,6 +263,10 @@ def describe(spec: dict) -> str:
 # ---------------------------------------------------------------------------
 # checking
 
+def d_repeats(spec: Optional[dict]) -> bool:
+    return bool(spec and spec.get("repeats"))
+
+
 def check_text(fname: str, text: str, game: str, engine_source: Optional[str] = None) -> List[dict]:
     """Findings for one switch file: code, severity, message, line."""
     sp = specs(fname, game, engine_source)
@@ -263,7 +279,7 @@ def check_text(fname: str, text: str, game: str, engine_source: Optional[str] = 
         found.append({"code": "ex." + code, "severity": sev, "message": msg, "line": line})
     for e in read(text):
         k = e.key
-        if k in seen:
+        if k in seen and not d_repeats(sp.get(k)):
             add("switch_repeated", "warning", f"{k} is set again (first on line {seen[k]}); the engine takes the "
                 "later line.", e.line)
         seen[k] = e.line
@@ -287,6 +303,9 @@ def check_text(fname: str, text: str, game: str, engine_source: Optional[str] = 
         if d.get("patch"):
             add("switch_needs_patch", "note", f"{k} is read only by an engine built with Ian's {d['patch']} "
                 "(17 Dec 2026); the engine at the catalogue's commit skips it.", e.line)
+        if d.get("newer"):
+            add("switch_newer", "note", f"{k} is read only by engine builds newer than the one TWEX's catalogue was "
+                "made from; an older build skips the line.", e.line)
         if d.get("type") == "retired":
             add("switch_retired", "note", f"{k} is no longer used by the engine; the line can go.", e.line)
             continue
@@ -333,7 +352,7 @@ def set_values(doc: TextDoc, fname: str, game: str, changes: Dict[str, Optional[
             raise ValueError(f"{key} is not read by this game")
         if value is not None and d is not None and not force:
             value = str(value).strip()
-            if d.get("type") == "bool" and value.lower() in ("yes", "on", "1", "no", "off", "0"):
+            if d.get("type") == "bool" and "on_words" not in d and value.lower() in ("yes", "on", "1", "no", "off", "0"):
                 value = "true" if value.lower() in ("yes", "on", "1") else "false"
             ok, _eff, why = effective(value, d)
             if not ok:
@@ -389,7 +408,7 @@ def new_file_text(fname: str, game: str, engine_source: Optional[str] = None) ->
              "; Remove the ';' to set a value. See 'twex ex switches' for what each key takes.", ""]
     by_group: Dict[str, List[str]] = {}
     for k, d in sorted(sp.items()):
-        if game not in d.get("games", []) or d.get("type") in ("retired", None) or d.get("patch"):
+        if game not in d.get("games", []) or d.get("type") in ("retired", None) or d.get("patch") or d.get("newer"):
             continue
         by_group.setdefault(_GROUP_OF.get(k, "Other"), []).append(k)
     for g in list(GROUPS) + ["Other"]:

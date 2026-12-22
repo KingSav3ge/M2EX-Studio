@@ -1040,8 +1040,8 @@ def _mercenaries(c: Context) -> None:
             elif name and units[name.lower()] != name:
                 _unit_case(c, "mercs.unit_case", "The mercenary pool offers", name, units[name.lower()], p, n)
         elif w[0] == "regions" and regions is not None:
-            for name in w[1:]:
-                if name.lower() not in regions:
+            for name in (x.strip(",") for x in w[1:]):          # Rome's own file has "Pripet, Hyperboria"
+                if name and name.lower() not in regions:
                     c.add("mercs.region_unknown", "fatal", f"Mercenary pool region {name} isn't in descr_regions.txt.", p, n)
 
 
@@ -1290,14 +1290,15 @@ def _map_regions(c: Context) -> None:
     if scan is None:
         c.add("map.unreadable", "error", "map_regions.tga could not be read as a 24 or 32 bit TGA.", p)
         return
-    special = (mapscan.SEA, mapscan.CITY, mapscan.PORT)
+    special = (mapscan.CITY, mapscan.PORT)
     absent = [r for r in regions if tuple(r.rgb) not in scan.tiles]
     for r in absent[:60]:
         c.add("map.region_not_on_map", "error", f"{r.name} (colour {r.rgb[0]} {r.rgb[1]} {r.rgb[2]}) has no tile "
               f"on map_regions.tga.", rp, r.line)
     if len(absent) > 60:
         c.add("map.region_not_on_map", "error", f"... and {len(absent) - 60} more regions with no tile on the map.", rp)
-    strays = sorted(((n, rgb) for rgb, n in scan.tiles.items() if rgb not in by_colour and rgb not in special),
+    strays = sorted(((n, rgb) for rgb, n in scan.tiles.items()
+                     if rgb not in by_colour and rgb not in special and not mapscan.is_sea(rgb)),
                     reverse=True)
     for n, rgb in strays[:40]:
         c.add("map.colour_unknown", "fatal", f"{n} tile(s) of colour {rgb[0]} {rgb[1]} {rgb[2]} belong to no region "

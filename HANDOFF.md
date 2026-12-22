@@ -3,6 +3,23 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files
+
+Ian asked for the false alarms in that day's checks to be fixed. Found on two test mods that add almost nothing to the
+plain games, so nearly every finding was about stock files; each was checked against the engine's parsers.
+
+- `mapscan.is_sea`: red 41 and green 140 (sea) or 141 (lake), any blue. The studio's painting still uses 41 140 233.
+- `strat.ROME_SLOTS` maps the slots to Rome's words. Rome has no `default` slot.
+- `moddata.SCRIPT_DATA_BLOCKS`: `add_events`, `spawn_army` and `set_faction_banner` hold data lines, not commands.
+- `nutcheck.guarded` finds try bodies and foreach probe lists. `.find` on a string is still reported inside a plain
+  try, since it throws every time.
+- `scriptapi.source_names` reads the names registered in a checkout's `src/game/scripting/sq`. `ex api sync` keeps
+  them beside its copy of the API files.
+- `switches.NEWER_KEYS` holds `ui_panels`, giving the note `ex.switch_newer`. The shipped catalogue is unchanged, so the
+  other settings of unreleased engine builds are only known with an engine checkout (`ex catalogue --engine-source`).
+- Not changed: engines check a port's four straight neighbours for water, TWEX all eight, so TWEX can miss a dry port
+  that only touches water at a corner. tests/test_false_alarms.py. The TWEX Agent stays at 1.7.1.
+
 ## 2026-12-22 — Claude — TWEX 1.3.1
 
 Ian asked for the version number to go up with the run log (PR 31, merged with PR 30's templates). The number is in

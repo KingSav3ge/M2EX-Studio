@@ -18,7 +18,12 @@ RGB = Tuple[int, int, int]
 SEA: RGB = (41, 140, 233)
 CITY: RGB = (0, 0, 0)
 PORT: RGB = (255, 255, 255)
-_SPECIAL = (bytes(SEA), bytes(CITY), bytes(PORT))
+_SPECIAL = (bytes(CITY), bytes(PORT))
+
+
+def is_sea(c) -> bool:
+    """Both engines take red 41 with green 140 (sea) or 141 (a lake) as water, whatever the blue."""
+    return c[0] == 41 and c[1] in (140, 141)
 
 
 @dataclass
@@ -39,14 +44,13 @@ def _owner(img: Image, x: int, y: int) -> Optional[RGB]:
             nx, ny = x + dx, y + dy
             if (dx or dy) and 0 <= nx < img.width and 0 <= ny < img.height:
                 c = img.pixel(nx, ny)
-                if c not in _SPECIAL:
+                if c not in _SPECIAL and not is_sea(c):
                     around[c] += 1
     return tuple(around.most_common(1)[0][0]) if around else None
 
 
 def _by_sea(img: Image, x: int, y: int) -> bool:
-    sea = bytes(SEA)
-    return any(img.pixel(x + dx, y + dy) == sea for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+    return any(is_sea(img.pixel(x + dx, y + dy)) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
                if (dx or dy) and 0 <= x + dx < img.width and 0 <= y + dy < img.height)
 
 

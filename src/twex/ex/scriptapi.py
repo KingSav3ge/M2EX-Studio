@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from ..script import api as sq_api
+from ..script import nutcheck
 from . import scan
 
 GAME_DIRS = {"m2ex": "m2", "rex": "rtw"}
@@ -62,14 +63,62 @@ def sync(engine_source: str, do_save: bool = False) -> dict:
             dest = cache_dir() / sub
             dest.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(p, dest / name)
-        (cache_dir() / "source.json").write_text(json.dumps({"commit": commit, "from": str(root)}, indent=1),
+        (cache_dir() / "source.json").write_text(json.dumps({"commit": commit, "from": str(root),
+                                                           "source_names": source_names(root)}, indent=1),
                                                  encoding="utf-8")
         out["saved"] = True
-        _load_lua.cache_clear()
+        for f in (_load_lua, _text, _newer, sq_api.load):
+            f.cache_clear()
     else:
         out["note"] = "A dry run: nothing was copied. Run it again with save."
         out["dry_run"] = True
     return out
+
+
+_NAME = re.compile(r'constexpr\s+const\s+char\s*\*\s*k\w+\s*=\s*"([A-Za-z_]\w*)"')
+
+
+def source_names(engine_source) -> Dict[str, List[str]]:
+    """Per game, the member names the script bindings' source registers (src/game/scripting/sq). An API file is
+    only written when somebody runs the engine's generator, so a checkout's can lag behind its own source."""
+    folder = Path(engine_source) / "src" / "game" / "scripting" / "sq"
+    out: Dict[str, set] = {g: set() for g in GAME_DIRS}
+    for p in sorted(folder.glob("*.cpp")) if folder.is_dir() else ():
+        stack: List[str] = []
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if s.startswith("#if"):
+                stack.append("rex" if re.match(r"#if(def\s+|\s+defined\s*\(\s*)RTW\b", s) else
+                             "m2ex" if re.match(r"#if(ndef\s+|\s+!\s*defined\s*\(\s*)RTW\b", s) else "")
+            elif s.startswith("#else") and stack:
+                stack[-1] = {"rex": "m2ex", "m2ex": "rex"}.get(stack[-1], "")
+            elif s.startswith("#endif") and stack:
+                stack.pop()
+            else:
+                for name in _NAME.findall(s):
+                    for g in out:
+                        if all(x in ("", g) for x in stack):
+                            out[g].add(name)
+    return {g: sorted(v) for g, v in out.items()}
+
+
+@lru_cache(maxsize=8)
+def _newer(game: str, api: str, engine_source: Optional[str]) -> frozenset:
+    if engine_source:
+        names = source_names(engine_source).get(game, [])
+    elif Path(api).parent.parent == cache_dir():
+        names = cached().get("source_names", {}).get(game, [])
+    else:
+        names = []
+    if not names:
+        return frozenset()
+    known = {m for c in sq_api.load(api).values() for m in c.members}
+    return frozenset(names) - known
+
+
+def newer_names(game: str, api, engine_source: Optional[str] = None) -> frozenset:
+    """Names the engine's source registers and no class of the API file has: added since the file was written."""
+    return _newer(game, str(api), engine_source or os.environ.get("TWEX_ENGINE_SOURCE"))
 
 
 def cached() -> dict:
@@ -224,7 +273,7 @@ def summary(game: str, engine_source: Optional[str] = None) -> dict:
     if "squirrel" not in out and "lua" not in out:
         out["note"] = ("No current API files: run 'twex ex api-sync --engine-source DIR --save' with an engine "
                        "checkout, or pass --engine-source.")
-    out["cache"] = cached()
+    out["cache"] = {k: v for k, v in cached().items() if k != "source_names"}
     return out
 
 
@@ -316,10 +365,14 @@ def check_squirrel(text: str, game: str, api_path=None, engine_source: Optional[
         for name in re.split(r"[\s,=]+", m.group(1) or m.group(2) or ""):
             if re.fullmatch(r"[a-z]\w*", name):
                 shadowed.add(name)
+    tries, probes = nutcheck.guarded(code)
+    newer = newer_names(game, p, engine_source)
+    start = 0
     added = set()                       # members a script adds to an engine table itself
     for m in re.finditer(r"(?:::)?([a-z]\w*(?:\.[a-z]\w*)?)\.(\w+)\s*(?:<-|=(?!=))", code):
         added.add((m.group(1), m.group(2)))
-    for n, line in enumerate(code.splitlines(), 1):
+    for n, line in enumerate(code.split("\n"), 1):
+        at, start = start, start + len(line) + 1
         for m in _ON.finditer(withstr[n - 1] if n - 1 < len(withstr) else line):
             if "events" not in line[m.start():m.start() + 9]:
                 continue                     # inside a string
@@ -340,6 +393,8 @@ def check_squirrel(text: str, game: str, api_path=None, engine_source: Optional[
                     continue
                 continue
             if member not in tables[owner] and (owner, member) not in added:
+                if member in newer or nutcheck.inside(at + m.start(), tries + probes):
+                    continue            # in the engine's source but not yet in its API file, or a caught fallback
                 near = difflib.get_close_matches(member, sorted(tables[owner]), n=1, cutoff=0.75)
                 out.append({"line": n, "code": "script.member_unknown", "severity": "warning",
                             "message": f"{'::' if explicit else ''}{owner}.{member}: the engine's {owner} table has "

@@ -78,6 +78,13 @@ STRAT_SLOTS: List[Tuple[str, str, bool]] = [
     ("attack_right_high_1", "attack", False),
     ("ready_to_stand_a", "attack (end)", False),
 ]
+# Rome's descr_skeleton.txt has its own words for these slots, and no default pose.
+ROME_SLOTS = {"stand_a_idle": "stand", "stand_a_to_walk": "stand_to_walk", "walk_to_stand_a": "walk_to_stand",
+              "stand_a_to_walk_backward": "stand_to_walk_backwards", "walk_backward": "walk_backwards",
+              "walk_backward_to_stand_a": "walk_backwards_to_stand", "stand_a_turn_90_cw_1": "stand_turn_cw_1",
+              "stand_a_turn_90_ccw_1": "stand_turn_ccw_1", "stand_a_turn_90_cw_2": "stand_turn_cw_2",
+              "stand_a_turn_90_ccw_2": "stand_turn_ccw_2", "stand_a_to_ready": "stand_to_ready",
+              "ready_to_stand_a": "ready_to_stand"}
 NEEDED = [w for w, _d, need in STRAT_SLOTS if need]
 WALK_SET = ("stand_a_to_walk", "walk", "walk_to_stand_a")
 
@@ -266,8 +273,8 @@ def cas_files(m: StratModel, find) -> List[dict]:
     return out
 
 
-def slot_table(t: Optional[sk.SkelType], all_types: Dict[str, sk.SkelType]) -> List[dict]:
-    """Which campaign map slots a skeleton type has, its own or from its parents."""
+def slot_table(t: Optional[sk.SkelType], all_types: Dict[str, sk.SkelType], rome: bool = False) -> List[dict]:
+    """Which campaign map slots a skeleton type has, its own or from its parents. rome: in Rome's words."""
     seen = set()
     own: Dict[str, Tuple[str, str]] = {}
     cur, depth = t, 0
@@ -279,6 +286,10 @@ def slot_table(t: Optional[sk.SkelType], all_types: Dict[str, sk.SkelType]) -> L
         depth += 1
     rows = []
     for w, what, need in STRAT_SLOTS:
+        if rome:
+            if w == "default":
+                continue
+            w = ROME_SLOTS.get(w, w)
         got = own.get(w)
         rows.append({"slot": w, "for": what, "needed": need, "cas": got[0] if got else None,
                      "from_type": got[1] if got else None})

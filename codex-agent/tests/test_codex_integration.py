@@ -38,7 +38,7 @@ class CodexIntegrationTests(unittest.TestCase):
         tools = {t["name"] for t in replies[2]["result"]["tools"]}
         self.assertGreaterEqual(sum(n.startswith("twex_") for n in tools), 176)
         self.assertGreaterEqual(sum(n.startswith("studio_") for n in tools), 35)
-        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.1")
+        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.2")
         skill = (ROOT / "codex/skills/twex-modding/SKILL.md").read_text(encoding="utf-8")
         named = set(re.findall(r"\btwex_[a-z_]+[a-z]\b", skill)) - {"twex_launch"}
         self.assertFalse(named - tools, f"Missing tools {named - tools}")

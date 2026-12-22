@@ -111,6 +111,8 @@ def _value_of(body: List[str], consts: Dict[str, float]) -> dict:
         d["type"] = "bool"
         # g = word_is("true") -> only "true" turns it on; g = !word_is("false") -> only "false" turns it off
         d["bool_rule"] = "only_false_disables" if re.search(r'!\s*parser\.word_is\("false"\)', code) else "only_true_enables"
+        if "on" in words and d["bool_rule"] == "only_true_enables":
+            d["on_words"] = sorted(set(words) - {"false", "off"})
         return d
     if "enabled" in words and set(words) <= {"enabled", "disabled"}:
         d["type"] = "choice"
@@ -177,8 +179,42 @@ def _helpers(text: str) -> Dict[str, str]:
     return out
 
 
+def _own_functions(text: str) -> str:
+    """The text without the functions that open another descr file with the same parser class."""
+    main = re.search(r'setup_path_make\("(descr_(?:caps_)?ex\.txt)"\)', text)
+    if not main:
+        return text
+    lines = text.splitlines()
+    for m in reversed(list(re.finditer(r'DESCR_PARSER\s+\w+\([^;]*setup_path_make\("([^"]+)"\)', text))):
+        if m.group(1) == main.group(1):
+            continue
+        at = text.count("\n", 0, m.start())
+        lead = len(lines[at]) - len(lines[at].lstrip())
+        top = next((i for i in range(at, -1, -1) if lines[i].strip() and
+                    len(lines[i]) - len(lines[i].lstrip()) < lead and "(" in lines[i]), None)
+        if top is None:
+            continue
+        ind = len(lines[top]) - len(lines[top].lstrip())
+        end = next((i for i in range(at, len(lines)) if lines[i].rstrip() == " " * ind + "}"), None)
+        if end is not None:
+            for i in range(top, end + 1):
+                lines[i] = ""
+    return "\n".join(lines)
+
+
+def _repeating(text: str) -> set:
+    """Keys whose reader adds each line to a list, so they may stand in the file more than once."""
+    out = set()
+    for body in re.split(r"^(?=static\s+bool\s+\w+\()", text, flags=re.M)[1:]:
+        body = re.split(r"^\}", body, flags=re.M)[0]
+        if "emplace_back" in body or "push_back" in body:
+            out.update(k for k in re.findall(r'word_is\("([^"]+)"\)', body))
+    return out
+
+
 def scan_parser(text: str, consts: Dict[str, float]) -> Dict[str, dict]:
     """Every key a word_is chain reads, with its value and the games that read it."""
+    text = _own_functions(text)
     helpers = _helpers(text)
     lines = text.splitlines()
     keys: Dict[str, dict] = {}
@@ -237,6 +273,8 @@ def scan_parser(text: str, consts: Dict[str, float]) -> Dict[str, dict]:
             close()
             continue
         found = re.findall(r'word_is\("([^"]+)"\)', s)
+        if found and "is_line_return()" in s:      # an optional word further along the same line
+            continue
         m = _BRANCH.match(raw)
         lead = len(raw) - len(raw.lstrip())
         new_branch = bool(m and found) and (mode == "key" or lead <= indent)
@@ -279,6 +317,10 @@ def scan_parser(text: str, consts: Dict[str, float]) -> Dict[str, dict]:
                 if twin and keys.get(twin, {}).get("type"):
                     d.update({x: y for x, y in keys[twin].items() if x != "games"})
                     break
+    for k in _repeating(text) & set(keys):
+        keys[k]["repeats"] = True
+    for k in ("true", "false"):
+        keys.pop(k, None)
     return keys
 
 
