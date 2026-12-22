@@ -149,7 +149,7 @@ local function alive(f) {
 local function isPlayer(f) { try { return f.isPlayerControlled == 1 || f.isPlayerControlled == true } catch (e) { return false } }
 local function faithOf(f) {
     if (f == null) return null
-    { local n = ::dlvaGame.creedOf(f); if (n != null) return n }   // the faith on Medieval II, the culture on Rome
+    { local n = ::dlvaGame.creedOf(f); if (n != null) return n }   // the faith on Medieval II; the belief, else the culture, on Rome
     return null
 }
 local function playerFaction() {

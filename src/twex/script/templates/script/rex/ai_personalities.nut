@@ -39,7 +39,8 @@
 //
 // REX SET
 //   Rome has no campaign-AI labels, so a switch of type changes only the production personas.
-//   Faith families, rel:<faith> eras and Hates/Fears-faith quirks key on culture names (descr_cultures.txt).
+//   Faith families, rel:<faith> eras and Hates/Fears-faith quirks key on the realm's faith: its
+//   strongest belief where the mod has beliefs (descr_beliefs.txt), else its culture name.
 //   Rulers have no chivalry, dread, piety or authority on Rome: influence stands in for authority.
 //   Gains and losses are the change in towns held (Rome keeps no captured/lost counters).
 // ============================================================================
@@ -844,12 +845,10 @@ local function player() {
     foreach (nm, f in fidx.byName) if (is_player(f)) return f
     return null
 }
-// Rome has no faiths: the culture (descr_cultures.txt name) takes their place everywhere below
+// A realm's faith: its strongest belief (descr_beliefs.txt) where the mod has beliefs, else its culture name
 local function religion_name(f) {
-    local r = get(f, "cultureId")
-    if (r == null) return null
-    try { local n = ::game.cultureName(r); if (n != null && n != "") return n } catch (e) {}   // "" means unknown
-    return r.tostring()
+    try { local n = ::dlvaRex.faithOf(f); if (n != null && n != "") return n } catch (e) {}   // "" means unknown
+    return null
 }
 // faith families. A sect or kindred church counts as its parent faith wherever the script compares
 // two realms' faiths, matches rel:<faith> eras, keys Hates/Fears-faith quirks or picks the jihad and
@@ -1539,7 +1538,7 @@ local function steer_ltgd(l) {
     local nm = fname(f)
     if (nm == null || !(nm in rg.st) || is_player(f) || !("out" in rg.st[nm])) return
     local s = rg.st[nm], o = s.out, info = DATA.factions[nm]
-    local myRel = get(f, "cultureId"), myFam = family_of(f), myId = fid(f)
+    local myRel = religion_name(f), myFam = family_of(f), myId = fid(f)
     local lastFoe = get(f, "lastOpponentId")
     local q = s.q == null ? { hate = {}, fear = {}, feud = {}, contempt = {}, kin = {}, hate_faith = {}, fear_faith = {} } : s.q
     local amb = DATA.ambitions[s.amb]
@@ -1565,7 +1564,7 @@ local function steer_ltgd(l) {
                 p = p * o.inv
                 // full holy-war weight against another faith family, half against a sister sect
                 local rn = religion_name(other), rf = faith_family(rn)
-                if (o.holy > 0 && myRel != null && get(other, "cultureId") != myRel) p += (rf == myFam ? 0.5 : 1.0) * o.holy
+                if (o.holy > 0 && myRel != null && religion_name(other) != myRel) p += (rf == myFam ? 0.5 : 1.0) * o.holy
                 if (rf != null && rf in q.hate_faith) p += 60.0 * q.hate_faith[rf]
                 if (o.venge > 0 && lastFoe != null && lastFoe == oid) p += o.venge
                 if (on in q.hate) p += 80.0 * q.hate[on]

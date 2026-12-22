@@ -45,7 +45,8 @@
 // Log: "[PEOPLE]".  State: ::persistent.dlvaInc.ns.people
 //
 // REX SET
-//   No faith boost. Faith keys in the data are culture names.
+//   Faith is the realm's strongest belief where the mod has beliefs (descr_beliefs.txt), else its
+//   culture; faith keys in the data are those names. The mystic's faith boost needs beliefs.
 // ============================================================================
 
 local P = "[PEOPLE] "
@@ -94,7 +95,7 @@ local function rec(key) { try { return ::vnv.ancillary("dlva_gp_" + key) } catch
 local function ownerOf(rn) { try { return I().settlementOf(I().region(rn)).owner } catch (e) { return null } }
 local function ridOf(rn) { try { return I().settlementOf(I().region(rn)).regionId } catch (e) { return -1 } }
 local function isSlave(f) { try { return f.name == "slave" } catch (e) { return true } }
-local function faith(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faith(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function serves(p, f) { return p.faith == "any" || FAITHS[p.faith].indexof(faith(f)) != null }
 local function money(f) { try { return f.money } catch (e) { return 0 } }
 local function pay(f, n) { try { f.money = f.money + n } catch (e) { log("money: " + e) } }
@@ -168,6 +169,8 @@ local LEGACY = {
         return "The veterans drill the garrison of the capital as they were drilled."
     },
     mystic = function(p, f) {
+        // needs beliefs (descr_beliefs.txt): the realm's faith gains 5 points in the capital
+        try { local s = capitalOf(f), r = ::dlvaRex.beliefIndex(::dlvaRex.faithOf(f)), v = r < 0 ? null : s.religion(r); if (v != null) s.setReligion(r, v + 0.05 > 1.0 ? 1.0 : v + 0.05) } catch (e) { log("faith: " + e) }
         return "Pilgrims come to the grave, and the faithful of the capital are more numerous."
     }
 }

@@ -38,7 +38,7 @@
 //
 // REX SET
 //   Refitting uses what the town can recruit now (Rome has no recruitment pools); foreign means
-//   another culture.
+//   another faith (belief, else culture).
 // ============================================================================
 
 local P = "[WAY] "
@@ -111,7 +111,7 @@ local function bordersOtherFaith(r) {
             local q = r.neighbour(i)
             if (q == null || q.isBlocked || q.crossingCount < 1) continue
             local p = ownerOf(q.region)
-            if (p != null && p.name != "slave" && p.id != o.id && p.cultureId != o.cultureId) return true
+            if (p != null && p.name != "slave" && p.id != o.id && !::dlvaRex.sameFaith(p, o)) return true
         }
     } catch (e) {}
     return false

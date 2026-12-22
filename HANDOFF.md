@@ -3,6 +3,17 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — Script templates re-synced to 858c231 (REX beliefs)
+
+TWEX's copy of the M2EX Script Templates now matches templates main at 858c231, which adds PR #7: real beliefs
+in the REX set. The helpers live in script/dlva/game_core.nut on the ::dlvaRex table (belief names from
+game.religionName when the engine backs it, else the mod's data/descr_beliefs.txt read with require("io");
+faithOf = the strongest belief across a faction's towns weighted by population, or one set in script; culture
+when the mod has no beliefs). 13 REX modules use faithOf/sameFaith, and story_events, union_offers, great_people
+and court_and_crown's worship cards get their faith effects back. 17 files changed; the counts are unchanged
+(74 M2EX modules, 62 REX, 178 .nut files) and REX 00_core is still a stub over game_core. Untested in game. The
+engine side (game.religion* backed by Rome's belief DB) is a local commit in John's dev clone, built but not run.
+
 ## 2026-12-22 — Claude — TWEX 1.3.0
 
 Ian asked for the open branches to be merged and a new version cut. PRs 24 (the S2S script converter), 27 (the

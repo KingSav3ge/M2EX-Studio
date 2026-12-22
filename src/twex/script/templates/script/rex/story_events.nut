@@ -38,7 +38,8 @@
 //   ::dlvaInc (01_event_engine; cards are moved to the front of its queue)
 //
 // REX SET
-//   No crusade calls and no faith shifts (Rome has neither). CITIES and GROUPS key on culture names.
+//   No crusade calls. Faith shifts need beliefs (descr_beliefs.txt). CITIES and GROUPS key on the
+//   owner's belief, else its culture.
 //   The example rows are still the Medieval II ones: replace them with your Rome campaign's.
 // ============================================================================
 
@@ -115,7 +116,7 @@ local function ownerOf(rn) { local s = town(rn); if (s == null) return null; try
 local function holds(f, rn) { local o = ownerOf(rn); try { return f != null && o != null && o.id == f.id } catch (e) { return false } }
 local function label(rn) { local s = town(rn); return s == null ? rn : I().townName(s) }
 local function rid(rn) { local s = town(rn); try { return s == null ? -1 : s.regionId } catch (e) { return -1 } }
-local function faith(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faith(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function group(f) { local n = faith(f); return n in GROUPS ? GROUPS[n] : "other" }
 local function isSlave(f) { try { return f != null && f.name == "slave" } catch (e) { return false } }
 local function money(f) { try { return f.money } catch (e) { return 0 } }
@@ -146,7 +147,7 @@ local function stance(a, b, kind) {
     return false
 }
 local function unrest(rn, n) { local s = town(rn); if (s != null) { try { ::dlvaRex.addUnrest(s, n) } catch (e) {} } }
-local function shiftFaith(f, from, to, pct) {}       // Rome has no faiths to shift
+local function shiftFaith(f, from, to, pct) { try { ::dlvaRex.shiftFaith(f, from, to, pct) } catch (e) {} }     // needs beliefs (descr_beliefs.txt)
 local function capitalOf(f) {
     try { if (f.capital != null) return f.capital } catch (e) {}
     try { return f.settlement(0) } catch (e) {}

@@ -30,7 +30,8 @@
 //   ::dlvaInc (01_event_engine)
 //
 // REX SET
-//   No change of faith (Rome has no faiths).
+//   A change of faith needs beliefs (descr_beliefs.txt): the new faith is kept in script and town
+//   shares move toward it.
 // ============================================================================
 
 // ======================================================================== MODDER DATA
@@ -65,7 +66,7 @@ local function campaign() { try { return ::Campaign.current() } catch (e) { retu
 local function Q(p) { return p[0] * 4 + p[1] }
 local WAITING = 999999
 local function byName(n) { foreach (f in I().factions()) { try { if (f.name == n) return f } catch (e) {} } return null }
-local function faith(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faith(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function atWar(a, b) { try { return campaign().diplomacyWith(a.id, b.id).state == 600 } catch (e) { return false } }
 local function rowOf(id) { foreach (o in OFFERS) if (o.id == id) return o; return null }
 local function need(o, k) { return ("needs" in o) && (k in o.needs) ? o.needs[k] : null }
@@ -94,7 +95,15 @@ local function counter(name, v) {
     return false
 }
 local function pay(f, n) { if (f != null && n != null && n != 0) { try { f.money = f.money + n } catch (e) { log("money: " + e) } } }
-local function convert(f, to, from, pct) { return false }      // Rome has no faiths to convert to
+// Rome keeps no faction faith: the new faith is kept in script, and pct percent of `from` in each town moves to it.
+// Needs beliefs (descr_beliefs.txt); without them nothing converts.
+local function convert(f, to, from, pct) {
+    local done = false
+    try { done = ::dlvaRex.setFaith(f, to) } catch (e) {}
+    if (done && pct != null && pct > 0) try { ::dlvaRex.shiftFaith(f, from, to, pct) } catch (e) {}
+    log(f.name + " faith " + (done ? "changed" : "NOT changed") + " to " + to)
+    return done
+}
 local function parties(d) { return [d.rec, d.pro] }
 
 local function refused(o, d, byReceiver) {

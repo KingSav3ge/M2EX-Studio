@@ -27,7 +27,7 @@
 // Console: sq ::dlva_union_status()   sq ::dlva_union_force("id", "member")   Log: "[UNION]".
 //
 // REX SET
-//   Partners must share a culture (Rome has no faiths).
+//   Partners must share a faith: a belief where the mod has beliefs, else a culture.
 // ============================================================================
 local CFG = { bond = 20, lead = 2, flat = 3000, perTown = 2000, askEvery = 12, aiPct = 2, yesPct = 55, unrest = 2 }
 local UNIONS = [
@@ -55,7 +55,7 @@ local function bound(a, b) {
 }
 local function cost(m) { return CFG.flat + CFG.perTown * m.settlementCount }
 local function fits(a, b) {           // a may lead b
-    try { return a.cultureId == b.cultureId && a.settlementCount >= b.settlementCount * CFG.lead && bound(a, b) } catch (e) { return false }
+    try { return ::dlvaRex.sameFaith(a, b) && a.settlementCount >= b.settlementCount * CFG.lead && bound(a, b) } catch (e) { return false }
 }
 
 // ---------------------------------------------------------------- the union itself

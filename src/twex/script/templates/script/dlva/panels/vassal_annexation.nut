@@ -64,7 +64,7 @@ local function vassalsOf(lord) {
 local function cost(v) { return CFG.flat + CFG.perTown * v.settlementCount }
 local function chance(v, lord) {
     local n = CFG.chance + (standing(v, lord) * CFG.perStanding).tointeger() + CFG.perYear * (years(heldQ(v, lord)) - CFG.years)
-    try { n += ::dlvaGame.creedOf(v) == ::dlvaGame.creedOf(lord) ? CFG.sameFaith : -CFG.otherFaith } catch (e) {}     // in Rome, shared culture
+    try { n += ::dlvaGame.creedOf(v) == ::dlvaGame.creedOf(lord) ? CFG.sameFaith : -CFG.otherFaith } catch (e) {}     // in Rome, shared belief, else shared culture
     return n < 5 ? 5 : (n > CFG.most ? CFG.most : n)
 }
 local function waitLeft(v, lord) {

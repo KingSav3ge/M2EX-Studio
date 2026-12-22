@@ -188,12 +188,17 @@ Medieval II name. `script/rex/00_core.nut` keeps in script what Rome's engine do
 - **Turns per year**, measured from the campaign year.
 - **The stipend** of small realms, added to the treasury each turn (Rome has no king's purse).
 - **Turns as a protectorate**, counted from the time it is installed.
+- **A faction's faith**: the belief strongest across its towns, or one a script set (see below).
 
 Other differences:
 
-- **Culture instead of faith.** Rome has no religions, so modules that group realms by faith group them by culture
-  (the `descr_cultures.txt` name) instead. The example rows are still the Medieval II ones: replace them with names
-  from your Rome campaign.
+- **Faiths are beliefs.** Rome's faiths are Barbarian Invasion's beliefs, on when the mod ships
+  `data/descr_beliefs.txt`. A realm's faith is the belief strongest across its towns (`script/dlva/game_core.nut` can also keep one
+  set by script, as Rome has no faith per faction). Faith shifts, conversions, the mystic and the worship cards move
+  real town shares. In a mod without beliefs, faith falls back to the realm's culture (the `descr_cultures.txt`
+  name) and those parts do nothing. Belief names come from the engine once it answers `religionName` on Rome, and
+  until then from the mod's loose `descr_beliefs.txt`, read with the io library. The example rows are still the
+  Medieval II ones: replace them with names from your Rome campaign.
 - **Decisions.** Rome has no accept/decline event cards. A choice shows as a notice, and the player answers it on the
   Decisions page of the panel, or with `sq ::dlva_card(true)` / `sq ::dlva_card(false)` in the console.
 - **No castles, crusades, papacy, recruitment pools or AI labels.** Those parts are left out.
