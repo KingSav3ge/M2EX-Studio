@@ -16,11 +16,14 @@
 //   L.model(7, "data/models_strat/tent.cas")        register a model under number 7
 //   L.onTile(x, y, 7)                               draw it on top of what stands on the tile
 //   L.clearTile(x, y)
+//   L.picture("camp", "data/ui/my_flag.tga", x, y, { w = 2, h = 2, z = 1, colour = [255, 255, 255, 255] })
+//                                                   a picture standing on the map, facing the camera; w and h in tiles
+//   L.unpicture("camp")
 //   L.banner("my_symbol", "data/ui/banners.tga", 0, 0, 0.25, 0.25)
 // ============================================================================
 
 if (!("dlvaMap" in getroottable())) {
-    local M = { _images = {}, _texts = {}, _font = null, _said = {} }
+    local M = { _pictures = {}, _images = {}, _texts = {}, _font = null, _said = {} }
     local function log(m) { try { println("[DLVAMAP] " + m) } catch (e) {} }
     local function once(key, m) { if (!(key in M._said)) { M._said[key] <- true; log(m) } }
 
@@ -73,6 +76,39 @@ if (!("dlvaMap" in getroottable())) {
         M._texts.$rawdelete(key)
     }
     M.clearTexts <- function() { foreach (k in M._texts.keys()) M.untext(k) }
+
+    // The engine draws these for one frame at a time, so script/ui/dlva/services.nut calls _drawPictures
+    // every frame the campaign map is up.
+    M._mapUi <- function() {
+        try {
+            local m = require("game.ui").map
+            return ("drawImage" in m) ? m : null
+        } catch (e) { return null }
+    }
+    M.picture <- function(key, path, x, y, o = {}) {
+        try {
+            local own = M._mapUi() // game.ui.map on a new engine, else the old ::UI toolkit
+            local img = own != null ? null : ::UI.loadTexture(path)
+            if (img != null && img.img == 0) { once("pic|" + path, "could not load " + path); return false }
+            M._pictures[key] <- { path = path, img = img, x = x, y = y, z = ("z" in o) ? o.z : 0.5, w = ("w" in o) ? o.w : 1.0,
+                h = ("h" in o) ? o.h : 1.0, c = ("colour" in o) ? o.colour : [255, 255, 255, 255] }
+            if ("dlvaUIReg" in getroottable()) ::dlvaUIReg.wake()
+            return true
+        } catch (e) { once("picture", "pictures on the map unavailable: " + e); return false }
+    }
+    M.unpicture <- function(key) { if (key in M._pictures) M._pictures.$rawdelete(key) }
+    M.clearPictures <- function() { M._pictures = {} }
+    M._drawPictures <- function() {
+        if (M._pictures.len() == 0) return
+        try {
+            local own = M._mapUi()
+            foreach (p in M._pictures) {
+                local a = p.c.len() > 3 ? p.c[3] : 255
+                if (own != null) own.drawImage(p.path, p.w, p.h, p.x, p.y, p.z, p.c[0], p.c[1], p.c[2], a)
+                else ::UI.world.drawImage(p.img, p.w, p.h, p.x, p.y, p.z, p.c[0], p.c[1], p.c[2], a)
+            }
+        } catch (e) { once("drawPictures", "drawImage failed: " + e) }
+    }
 
     M.model <- function(id, casPath, isSettlement = false) {
         try { return ::game.models.add(casPath, id, isSettlement) } catch (e) { once("model", "game.models unavailable: " + e); return false }

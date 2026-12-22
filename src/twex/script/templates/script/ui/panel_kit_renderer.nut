@@ -15,7 +15,7 @@
 
 let { sw, sh, Picture } = require("daRg")
 let { Fonts, Behaviors, Watched, hud } = require("ui.lib")
-let { min } = require("math")
+let { min, floor } = require("math")
 
 function premul(r, g, b, a) {
   a = a < 0 ? 0 : a > 255 ? 255 : a
@@ -46,6 +46,28 @@ return function(ctl) {
   local reported = false
   local tipOwner = null
   local scrollAreas = []
+  local probeFrames = 0
+  local probeDone = false
+  // Has the kit's art folder any pictures in this game? Asked of the window frame picture every frame:
+  // 1500 frames without a size means no. An engine build whose getLoadedPicSize cannot be read leaves the art alone.
+  function probeArt() {
+    let path = ctl?._artProbe
+    if (probeDone || path == null || path == "")
+      return
+    probeFrames++
+    try {
+      let s = pic(path).getLoadedPicSize()
+      if (s != null && s.x > 0)
+        probeDone = true
+      else if (probeFrames > 1500) {
+        probeDone = true
+        ctl._noArt = true
+      }
+    }
+    catch (_e) {
+      probeDone = true
+    }
+  }
   let views = {} // declarative screens, by id, for this scene
 
   function onMap() {
@@ -89,6 +111,7 @@ return function(ctl) {
       ctl._live = onMap()
       local now = []
       if (ctl._live) {
+        probeArt()
         try {
           now = ctl._run()
         }
@@ -118,13 +141,18 @@ return function(ctl) {
     }
   }
 
+  // Whole-pixel edges, so pieces that share an edge meet without a seam line.
+  let px = @(v) floor(v * k + 0.5)
+  let posOf = @(c) [px(c[1]), px(c[2])]
+  let sizeOf = @(c) [px(c[1] + c[3]) - px(c[1]), px(c[2] + c[4]) - px(c[2])]
+
   function element(c) {
     let t = c[0]
     if (t == "r") {
       return {
         rendObj = ROBJ_SOLID
-        pos = [c[1] * k, c[2] * k]
-        size = [c[3] * k, c[4] * k]
+        pos = posOf(c)
+        size = sizeOf(c)
         color = premul(c[5], c[6], c[7], c[8])
         stopMouse = false // Drawing only; the explicit hot-spot owns input.
       }
@@ -132,18 +160,34 @@ return function(ctl) {
     if (t == "i") {
       return {
         rendObj = ROBJ_IMAGE
-        pos = [c[1] * k, c[2] * k]
-        size = [c[3] * k, c[4] * k]
+        pos = posOf(c)
+        size = sizeOf(c)
         image = pic(c[5])
         color = c[6]
         stopMouse = false // Drawing only; the explicit hot-spot owns input.
       }
     }
+    if (t == "c") {
+      // Part of a picture: the picture is laid out at c[7..10] (from this box's corner) and cut to the box.
+      return {
+        pos = posOf(c)
+        size = sizeOf(c)
+        clipChildren = true
+        stopMouse = false
+        children = {
+          rendObj = ROBJ_IMAGE
+          pos = [px(c[7]), px(c[8])]
+          size = [px(c[9]), px(c[10])]
+          image = pic(c[5])
+          color = c[6]
+        }
+      }
+    }
     if (t == "b") {
       return {
         rendObj = ROBJ_BOX
-        pos = [c[1] * k, c[2] * k]
-        size = [c[3] * k, c[4] * k]
+        pos = posOf(c)
+        size = sizeOf(c)
         fillColor = col(c[5])
         borderColor = col(c[6])
         borderWidth = c[7] * k
@@ -187,7 +231,7 @@ return function(ctl) {
         children = {
           rendObj = ROBJ_TEXTAREA
           behavior = Behaviors.TextArea
-          preformatted = FMT_KEEP_SPACES | FMT_IGNORE_TAGS
+          preformatted = FMT_IGNORE_TAGS   // line breaks stay; FMT_KEEP_SPACES would start wrapped lines with a space
           text = c[8]
           size = [c[3] * k, SIZE_TO_CONTENT]
           font = fontOf(c[5])

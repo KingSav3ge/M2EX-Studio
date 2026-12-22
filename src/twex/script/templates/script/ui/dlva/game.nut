@@ -11,6 +11,8 @@
 // caps says what this game has (from ::dlvaUIArt.caps): game.has("finance").
 // ############################################################################
 
+let { sw, sh } = require("daRg")
+
 let gameUi = (function() {
   try {
     return require("game.ui")
@@ -47,7 +49,34 @@ function ask(obj, name, fallback, ...) {
   }
 }
 
-let art = @() root("dlvaUIArt")
+// A game hook: game.ui's own table first (ui.map / ui.screen / ui.panels, where the engine has them),
+// else the old ::UI toolkit's function of the same job, else the fallback.
+function hook(group, name, squiName, fallback, ...) {
+  let tbl = (function() {
+    try {
+      return nativeUi()?[group]
+    }
+    catch (_e) {
+      return null
+    }
+  })()
+  if (tbl?[name] != null)
+    return ask.acall([null, tbl, name, fallback].extend(vargv))
+  return ask.acall([null, squi(), squiName, fallback].extend(vargv))
+}
+
+// The game's art for this kit: a mod's ::dlvaUIArt, else the engine's own (ui/art.nut's `kit` table).
+function art() {
+  let a = root("dlvaUIArt")
+  if (a != null)
+    return a
+  try {
+    return require("ui.art")?.kit
+  }
+  catch (_e) {
+    return null
+  }
+}
 let engine = @() art()?.engine ?? (ask(root("scripting"), "port", "") == "romans" ? "rex" : "m2ex")
 let has = @(cap) (art()?.caps?[cap] ?? false) == true
 
@@ -56,24 +85,24 @@ let has = @(cap) (art()?.caps?[cap] ?? false) == true
 let screen = @() ask(hud, "screen", "none")
 let campaignMap = @() ask(hud, "campaignMap", screen() == "campaign")
 // One Enum.UiContext bit (test with &): campaignLive, battleLive, noGame ...
-let context = @() ask(squi(), "context", campaignMap() ? 16 : 0)
+let context = @() hook("screen", "context", "context", campaignMap() ? 16 : 0)
 let contextIs = function(group) {
   let bit = root("Enum")?.UiContext?[group]
   return bit != null && (context() & bit) != 0
 }
-let movieMode = @() ask(squi(), "movieMode", false)
-let letterbox = @() ask(squi(), "letterbox", 0)
-let screenSize = @() ask(squi(), "screenSize", [0, 0])
+let movieMode = @() hook("screen", "movieMode", "movieMode", false)
+let letterbox = @() hook("screen", "letterbox", "letterbox", 0)
+let screenSize = @() [sw(100), sh(100)]
 let dpiScale = @() ask(squi(), "dpiScale", 1.0)
 let keepScene = @(keep = true) ask(hud, "keepScene", false, keep)
 
 // ---------------------------------------------------------------- the map
 // Tile -> [x, y, onScreen] in screen px.
-let tileToScreen = @(x, y) ask(squi(), "tileToScreen", [0, 0, false], x, y)
+let tileToScreen = @(x, y) hook("map", "tileToScreen", "tileToScreen", [0, 0, false], x, y)
 let settlementLabelScale = @() ask(squi(), "settlementLabelScale", 1.0)
 // Point the map's cursor at a tile, or click what stands on it (button 0 left, 1 right).
-let hoverTile = @(x, y) ask(squi(), "hoverTile", null, x, y)
-let clickTile = @(x, y, rightButton = false, doubleClick = false) ask(squi(), "clickStratItem", null, x, y, rightButton ? 1 : 0, doubleClick)
+let hoverTile = @(x, y) hook("map", "hoverTile", "hoverTile", null, x, y)
+let clickTile = @(x, y, rightButton = false, doubleClick = false) hook("map", "clickTile", "clickStratItem", null, x, y, rightButton ? 1 : 0, doubleClick)
 // What the cursor is over on the campaign map: { settlement, fort, character, army } (each may be null).
 function hovered() {
   let cm = ask(nativeUi(), "cardManager", null)
@@ -90,17 +119,28 @@ function selected() {
     fort = pick("selectedFort"), enemyFort = pick("selectedEnemyFort"),
     character = pick("selectedCharacter"), enemyCharacter = pick("selectedEnemyCharacter") }
 }
-let cursorOverGameUi = @() ask(squi(), "cursorOverGameUi", false)
+// Frames per second over the last 120 frames (ui.time.fps), or null where the engine has no frame clock.
+let fps = function() {
+  try {
+    return ask(nativeUi()?.time, "fps", null)
+  }
+  catch (_e) {
+    return null
+  }
+}
+// The map tile under the cursor: [x, y], or null.
+let hoveredTile = @() hook("map", "hoveredTile", "hoveredTile", null)
+let cursorOverGameUi = @() hook("screen", "cursorOverGameUi", "cursorOverGameUi", false)
 
 // ---------------------------------------------------------------- the game's own panels
 // Rects [x, y, w, h] of the game's open scrolls and menus, to keep out of their way.
-let dialogRects = @() ask(squi(), "dialogRects", [])
+let dialogRects = @() hook("screen", "dialogRects", "dialogRects", [])
 // Which panel slot the game holds: -1 none, 0 left, 1 right, 2 both.
-let panelSide = @() ask(squi(), "gamePanelSide", -1)
-let panelCount = @() ask(squi(), "gamePanelCount", 0)
+let panelSide = @() hook("panels", "side", "gamePanelSide", -1)
+let panelCount = @() hook("panels", "count", "gamePanelCount", 0)
 // Close the game's scrolls as opening one of its own would (store = remember to bring back).
-let closePanels = @(store = true) ask(squi(), "gamePanelsClose", null, store)
-let restorePanels = @() ask(squi(), "gamePanelsRestore", null)
+let closePanels = @(store = true) hook("panels", "close", "gamePanelsClose", null, store)
+let restorePanels = @() hook("panels", "restore", "gamePanelsRestore", null)
 // A named element of the game's UI (ui.dump() lists them), or null when it is not open.
 let element = @(name) ask(nativeUi(), "element", null, name)
 let isOpen = function(name) {
@@ -155,9 +195,9 @@ let mapModeHover = @() ask(hud, "mapModeHover", "")
 let settlementLabels = @() has("settlementLabels") ? ask(hud, "settlementLabelSnapshot", []) : []
 
 return {
-  hud, gameUi, ask, root, engine, has,
+  hud, gameUi, ask, hook, art, root, engine, has,
   screen, campaignMap, context, contextIs, movieMode, letterbox, screenSize, dpiScale, keepScene,
-  tileToScreen, settlementLabelScale, hoverTile, clickTile, hovered, selected, cursorOverGameUi,
+  tileToScreen, settlementLabelScale, hoverTile, clickTile, hovered, selected, hoveredTile, cursorOverGameUi, fps,
   dialogRects, panelSide, panelCount, closePanels, restorePanels, element, isOpen, openScroll,
   showSettlement, showCharacter, showFaction, showRecruitment, showConstruction, showFinance, showMissions,
   toggleList, canEndTurn, endTurn, settlementScroll, characterScrollCharacter,

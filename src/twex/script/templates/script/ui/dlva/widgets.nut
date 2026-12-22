@@ -24,13 +24,30 @@ let { Watched } = require("frp")
 let { Behaviors } = require("ui.lib")
 let theme = require("ui.dlva.theme")
 let draw = require("ui.dlva.draw")
+let keys = require("ui.dlva.input")
 
 let px = theme.px
 
 // ---------------------------------------------------------------- helpers
-let isWatched = @(v) typeof v == "instance" && ("get" in v) && ("subscribe" in v)
+// A Watched or Computed. instanceof first: on a native frp instance a member test ("get" in v) is not
+// reliable, and a Watched that slips through as a plain value breaks daRg (e.g. "Unexpected 'pos' field type").
+let isWatched = function(v) {
+  if (typeof v != "instance")
+    return false
+  try { if (v instanceof Watched) return true } catch (_) {}
+  try { return ("get" in v) && ("set" in v || "subscribe" in v) } catch (_) {}
+  return false
+}
 let val = @(v) isWatched(v) ? v.get() : v
 let watching = @(...) vargv.filter(isWatched)
+// A pos option ([x, y] or a Watched [x, y]) as the array daRg wants; anything else is [0, 0].
+function posOf(v) {
+  local p = v
+  if (typeof p == "instance") {
+    try { p = p.get() } catch (_) { p = null }
+  }
+  return typeof p == "array" ? p : [0, 0]
+}
 // Call f with the arguments if it is set (an optional handler).
 function call(f, ...) {
   if (f != null)
@@ -114,7 +131,7 @@ function paragraph(text, o = {}) {
   let build = @() {
     rendObj = ROBJ_TEXTAREA
     behavior = Behaviors.TextArea
-    preformatted = (o?.tags ?? false) ? FMT_KEEP_SPACES : (FMT_KEEP_SPACES | FMT_IGNORE_TAGS)
+    preformatted = (o?.tags ?? false) ? 0 : FMT_IGNORE_TAGS   // no FMT_KEEP_SPACES: it starts wrapped lines with a space
     text = val(text) ?? ""
     size = [o?.width != null ? px(o.width) : flex(), SIZE_TO_CONTENT]
     font = t.font?[o?.font ?? "body"] ?? t.font.body
@@ -404,7 +421,12 @@ function slider(value, o = {}) {
     min = lo, max = hi, unit = step, pageScroll = step * 10
     fValue = value.get()
     orientation = (o?.vertical ?? false) ? O_VERTICAL : O_HORIZONTAL
-    onElemState = @(s) sf.set(s)
+    onElemState = function(s) {
+      let was = sf.get()
+      sf.set(s)
+      if ((was & S_ACTIVE) && !(s & S_ACTIVE))
+        call(o?.onCommit, value.get())
+    }
     onChange = function(v) {
       let snapped = step > 0 ? lo + ((v - lo) / step + 0.5).tointeger() * step : v
       if (snapped != value.get()) {
@@ -412,7 +434,6 @@ function slider(value, o = {}) {
         call(o?.onChange, value.get())
       }
     }
-    onDetach = @() call(o?.onCommit, value.get())
     valign = ALIGN_CENTER
     children = [
       { rendObj = ROBJ_BOX, size = [flex(), px(6)], fillColor = t.colour.track, borderColor = t.colour.border, borderWidth = px(1), borderRadius = px(3) }
@@ -430,6 +451,7 @@ function slider(value, o = {}) {
 }
 
 // A number with - and + (SqUI stepper); the wheel over it steps too. o: min, max, step, width, format,
+//    fastStep (the step while Shift is held; default ten steps),
 //    hotkeys (e.g. [["Up", fn]])
 function stepper(value, o = {}) {
   let t = theme.of(o)
@@ -437,7 +459,8 @@ function stepper(value, o = {}) {
   let hi = o?.max ?? 9999
   let step = o?.step ?? 1
   function by(n) {
-    local v = value.get() + n
+    let fast = keys.shift() ? (o?.fastStep ?? step * 10) : step
+    local v = value.get() + n * fast
     v = v < lo ? lo : v > hi ? hi : v
     if (v != value.get()) {
       value.set(v)
@@ -445,7 +468,7 @@ function stepper(value, o = {}) {
     }
   }
   return row([
-    button("-", @() by(-step), { small = true, width = 26, disabled = Watched(false) })
+    button("-", @() by(-1), { small = true, width = 26, disabled = Watched(false) })
     @() {
       watch = value
       rendObj = ROBJ_BOX
@@ -456,10 +479,10 @@ function stepper(value, o = {}) {
       halign = ALIGN_CENTER
       valign = ALIGN_CENTER
       behavior = Behaviors.WheelScroll
-      onWheelScroll = @(d) by(d > 0 ? step : -step)
+      onWheelScroll = @(d) by(d > 0 ? 1 : -1)
       children = label(fmt(value.get(), o?.format))
     }
-    button("+", @() by(step), { small = true, width = 26 })
+    button("+", @() by(1), { small = true, width = 26 })
   ], { gap = 2 }).__update(o?.hotkeys != null ? { hotkeys = o.hotkeys } : {})
 }
 
@@ -498,9 +521,12 @@ function progress(value, o = {}) {
 
 // ---------------------------------------------------------------- text entry
 // value: Watched string. o: width, maxChars, charMask, placeholder, password, readOnly, onChange,
-//    onReturn (Enter; text in hand), onEscape, history (array: Up / Down walk it), focus (true = take focus now)
+//    onReturn (Enter; text in hand), onEscape, history (array: Up / Down walk it), focus (true = take focus now),
+//    filter (function(text) -> the text to keep, called on every change),
+//    complete (function(text) -> the completed text or null; Tab calls it)
 function input(value, o = {}) {
   let t = theme.of(o)
+  let id = {}
   let hist = o?.history
   local histAt = -1
   function walk(d) {
@@ -510,10 +536,28 @@ function input(value, o = {}) {
     histAt = histAt < 0 ? 0 : histAt >= hist.len() ? hist.len() - 1 : histAt
     value.set(hist[hist.len() - 1 - histAt])
   }
+  function complete() {
+    let full = o.complete(value.get())
+    if (typeof full == "string" && full != value.get()) {
+      value.set(full)
+      call(o?.onChange, full)
+    }
+  }
+  // The text box keeps Up and Down from hotkeys, so they are read as raw keys (keyboard scan codes).
+  // ProcessKeyInput also hears keys while the box is not focused, hence the check.
+  function onKey(e) {
+    if (!keys.hasTextFocus(id))
+      return
+    if (hist != null && e.btnId == 0xC8) walk(1)
+    else if (hist != null && e.btnId == 0xD0) walk(-1)
+    else if (o?.complete != null && e.btnId == 0x0F) complete()
+  }
   let field = @() {
     watch = value
     rendObj = ROBJ_TEXT
-    behavior = (o?.readOnly ?? false) ? null : Behaviors.TextInput
+    behavior = (o?.readOnly ?? false) ? null
+      : hist == null && o?.complete == null ? Behaviors.TextInput
+      : [Behaviors.ProcessKeyInput, Behaviors.TextInput]
     size = flex()
     valign = ALIGN_CENTER
     font = t.font.body
@@ -522,14 +566,23 @@ function input(value, o = {}) {
     text = value.get()
     password = (o?.password ?? false) ? "*" : null
     maxChars = o?.maxChars ?? 256
-    onChange = function(s) { value.set(s); call(o?.onChange, s) }
+    onChange = function(s) {
+      let v = o?.filter == null ? s : o.filter(s)
+      value.set(v)
+      if (v != s)
+        value.trigger() // the box shows what was typed until it is drawn again
+      call(o?.onChange, v)
+    }
     onReturn = function() {
       if (hist != null && value.get() != "") { hist.append(value.get()); histAt = -1 }
       call(o?.onReturn, value.get())
       if (o?.keepFocus != true) set_kb_focus(null)
     }
     onEscape = function() { call(o?.onEscape); set_kb_focus(null) }
-    hotkeys = hist == null ? null : [["Up", @() walk(1)], ["Down", @() walk(-1)]]
+    onKeyPress = onKey
+    onFocus = @() keys.textFocus(id, true)
+    onBlur = @() keys.textFocus(id, false)
+    onDetach = @() keys.textFocus(id, false)
     onAttach = (o?.focus ?? false) ? @(elem) set_kb_focus(elem) : null
     children = o?.placeholder == null || value.get() != "" ? null
       : { rendObj = ROBJ_TEXT, text = o.placeholder, color = t.colour.dim, font = t.font.body, fontSize = px(t.fontSize.body), vplace = ALIGN_CENTER }
@@ -552,9 +605,10 @@ function input(value, o = {}) {
 function multiline(value, o = {}) {
   let t = theme.of(o)
   let daRg = require("daRg")
+  let id = {}
   let edit = daRg?.EditableText != null ? daRg.EditableText(value.get()) : null
   let body = (o?.readOnly ?? false) || edit == null
-    ? @() { watch = value, rendObj = ROBJ_TEXTAREA, behavior = Behaviors.TextArea, preformatted = FMT_KEEP_SPACES | FMT_IGNORE_TAGS,
+    ? @() { watch = value, rendObj = ROBJ_TEXTAREA, behavior = Behaviors.TextArea, preformatted = FMT_IGNORE_TAGS,
         text = value.get(), size = [flex(), SIZE_TO_CONTENT], font = t.font.body, fontSize = px(t.fontSize.body), color = t.colour.text }
     : {
         rendObj = ROBJ_TEXTAREA
@@ -567,6 +621,9 @@ function multiline(value, o = {}) {
         maxChars = o?.maxChars ?? 4096
         onChange = function(et) { value.set(et.text); call(o?.onChange, et.text) }
         onReturn = o?.onReturn == null ? null : @() o.onReturn(value.get())
+        onFocus = @() keys.textFocus(id, true)
+        onBlur = @() keys.textFocus(id, false)
+        onDetach = @() keys.textFocus(id, false)
       }
   return {
     rendObj = ROBJ_BOX
@@ -610,7 +667,7 @@ function popup(isOpen, content, o = {}) {
       (o?.closeOnClickOutside ?? true) ? { size = [sw(100), sh(100)], pos = [0, 0], behavior = Behaviors.Button, onClick = @(...) close(), zOrder = 90 } : null
       {
         rendObj = ROBJ_BOX
-        pos = val(o?.pos) ?? [0, 0]
+        pos = posOf(o?.pos)
         fillColor = t.colour.popup
         borderColor = t.colour.borderHot
         borderWidth = px(1)
@@ -628,6 +685,9 @@ function popup(isOpen, content, o = {}) {
 
 // Menu items: { label, onClick, checked (Watched bool), shortcut (text shown), disabled, icon (path),
 // items (a submenu) } or { separator = true }. close is called after a pick.
+// menuItems draws its own submenus; a function cannot name itself in its body, so it reaches
+// itself through this holder (filled just below the function).
+let menuSelf = {}
 function menuItems(items, close, o = {}) {
   let t = theme.of(o)
   let out = []
@@ -666,13 +726,15 @@ function menuItems(items, close, o = {}) {
         item?.items == null || !subOpen.get() ? null : {
           rendObj = ROBJ_BOX, pos = [px(o?.width ?? 200) - px(8), 0], fillColor = t.colour.popup, borderColor = t.colour.borderHot,
           borderWidth = px(1), padding = px(4), flow = FLOW_VERTICAL, zOrder = 92, stopMouse = true
-          children = menuItems(item.items, close, o)
+          children = menuSelf.fn(item.items, close, o)
         }
       ]
     })
   }
   return out
 }
+
+menuSelf.fn <- menuItems
 
 // A drop-down menu opened by a button (SqUI menu / menuBody).
 function menu(caption, items, o = {}) {
@@ -743,7 +805,8 @@ function richTip(component, content, o = {}) {
 }
 
 // ---------------------------------------------------------------- lists
-// A drop-down list (SqUI select / combo). value: Watched index. o: width, rows (per column), optionWidth
+// A drop-down list (SqUI select / combo). value: Watched index, or with multi = true a Watched array of
+//    the ticked indices (the list stays open while ticking). o: multi, width, rows (per column), optionWidth
 function select(options, value, o = {}) {
   let t = theme.of(o)
   let isOpen = Watched(false)
@@ -751,6 +814,15 @@ function select(options, value, o = {}) {
   let width = o?.width != null ? px(o.width) : flex()
   let optW = px(o?.optionWidth ?? (o?.width ?? 160))
   let sf = Watched(0)
+  function shown() {
+    let opts = val(options)
+    if (!o?.multi)
+      return opts?[value.get()] ?? (o?.placeholder ?? "")
+    local text = ""
+    foreach (i in value.get())
+      text += (text == "" ? "" : ", ") + (opts?[i] ?? "")
+    return text == "" ? (o?.placeholder ?? "") : text
+  }
   function body() {
     let opts = val(options)
     let columns = []
@@ -758,7 +830,21 @@ function select(options, value, o = {}) {
       let list = []
       for (local i = start; i < opts.len() && i < start + rows; i++) {
         let idx = i
-        list.append(selectable(opts[i], @() value.get() == idx, function(...) { value.set(idx); isOpen.set(false); call(o?.onChange, idx) }, { width = optW / px(1) }))
+        list.append(selectable(opts[i], @() o?.multi ? value.get().indexof(idx) != null : value.get() == idx, function(...) {
+          if (o?.multi) {
+            let now = clone value.get()
+            let had = now.indexof(idx)
+            if (had == null) now.append(idx)
+            else now.remove(had)
+            now.sort()
+            value.set(now)
+            call(o?.onChange, now)
+            return
+          }
+          value.set(idx)
+          isOpen.set(false)
+          call(o?.onChange, idx)
+        }, { width = optW / px(1) }))
       }
       columns.append({ flow = FLOW_VERTICAL, children = list })
     }
@@ -781,7 +867,7 @@ function select(options, value, o = {}) {
         onElemState = @(s) sf.set(s)
         onClick = @(...) isOpen.set(!isOpen.get())
         children = [
-          label(val(options)?[value.get()] ?? (o?.placeholder ?? "")).__update({ size = [flex(), SIZE_TO_CONTENT] })
+          label(shown()).__update({ size = [flex(), SIZE_TO_CONTENT] })
           label(isOpen.get() ? "^" : "v", { color = t.colour.dim })
         ]
       }
@@ -1078,6 +1164,54 @@ function window(o) {
   }
 }
 
+// A window that takes one of the game's scroll slots while it is open: what is there closes, and a scroll
+// the player opens later closes this one (SqUI gamePanelWindow). isOpen: Watched bool. content: a component.
+// o: side ("left", "right" or "centre"), onEvicted (the game took the slot)
+function gamePanel(isOpen, content, o = {}) {
+  local slot = null
+  local waited = false // no slots in this engine: the scrolls closed by hand are gone now
+  let panels = gameUi?.panels
+  let owns = panels?.take != null
+  function evicted() {
+    if (owns)
+      return slot != null && !panels.held(slot)
+    let count = panels?.count() ?? 0
+    if (count == 0)
+      waited = true
+    return waited && count > 0
+  }
+  let holder = {
+    size = flex()
+    behavior = Behaviors.RtPropUpdate
+    onAttach = function(_elem) {
+      waited = false
+      if (owns)
+        slot = panels.take(o?.side ?? "left")
+      else
+        panels?.close(true)
+    }
+    update = function() {
+      if (isOpen.get() && evicted()) {
+        slot = null
+        waited = false
+        isOpen.set(false)
+        call(o?.onEvicted)
+      }
+      return {}
+    }
+    onDetach = function() {
+      if (slot != null)
+        panels.release(slot)
+      else if (!owns && waited)
+        panels?.restore()
+      slot = null
+      waited = false
+    }
+    children = content
+  }
+  return @() { watch = isOpen, size = flex(), children = isOpen.get() ? holder : null }
+}
+
 // A dimmed backdrop and a centred box that takes all input while isOpen (SqUI modal).
 // o: title, width, closeOnBackdrop (default true), closeOnEsc (default true), onClose
 function modal(isOpen, content, o = {}) {
@@ -1153,6 +1287,6 @@ return {
   input, multiline,
   popup, menuItems, menu, menuBar, contextMenu, withTip, richTip,
   select, listBox, table, tree, textOutput,
-  scroll, collapse, tabs, window, modal, confirm,
+  scroll, collapse, tabs, window, gamePanel, modal, confirm,
   draggable, dropTarget, shortcuts
 }

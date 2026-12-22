@@ -2,10 +2,11 @@
 // succession_guard.nut (REX set)
 // By KingSav3ge (T!DEMARCH Studios). MIT licence.
 //
-// Keeps a faction alive while it still has a grown lord. At each faction's turn start it names an heir if
-// there is none, and crowns the best living lord if there is no living leader. Grown relatives of the leader
-// always come before outsiders. An heir chosen by the player or the engine is never replaced, but an outsider
-// this script named gives way once a relative is grown.
+// Keeps a faction alive while it still has a grown lord in its family. At each faction's turn start it names
+// an heir if there is none, and crowns the best living lord if there is no living leader. The engine refuses a
+// leader or heir who is not a family member, so only family members are considered. Close relatives of the
+// leader come before distant ones. An heir chosen by the player or the engine is never replaced, but a distant
+// one this script named gives way once a close relative is grown.
 // Last resort: when a leader of 50 or more has no grown lord under 60 to follow him, a kinsman of 20 is
 // raised beside the capital, with the leader's surname and a first name the realm already uses.
 //
@@ -15,8 +16,8 @@
 //   There is no mod gate, so it runs under every mod you start with this engine. Add one if you do not want that.
 //
 // succession - a realm does not fall while it still has a grown lord.
-// The engine only falls back on family members, so a realm can die while a grown lord is
-// still alive outside the family tree.
+// The engine only falls back on the late leader's close family, so a realm can die while a
+// grown lord is still alive elsewhere in the family.
 //   - no living leader: the best living lord is crowned (Faction.setLeader).
 //   - no living heir: the best living lord is named heir (setAsHeir).
 //   - nobody to follow an ageing leader: when he is 50 or older and has no grown lord
@@ -59,6 +60,8 @@ local function same(a, b) { try { return a != null && b != null && a.index == b.
 local function isNamed(c) {
     try { return c.isGeneral() && c.typeName.tolower().indexof("named") != null } catch (e) { return false }
 }
+// The engine refuses a leader or heir who is not a family member (and logs an error).
+local function family(r) { try { return r.isFamilyMember ? true : false } catch (e) { return false } }
 // Son 4, grandson 3, brother 2, nephew or son-in-law 1, anyone else 0.
 local function kin(r, L) {
     if (L == null) return 0
@@ -81,7 +84,7 @@ local function best(f, L, skip) {
         try { c = f.character(i) } catch (e) {}
         if (c == null || !isNamed(c)) continue
         try { r = c.record } catch (e) {}
-        if (!lives(r) || same(r, skip)) continue
+        if (!lives(r) || !family(r) || same(r, skip)) continue
         local age = 99
         try { age = r.age } catch (e) {}
         if (age < 16) continue
@@ -120,7 +123,7 @@ local function hasSuccessor(f, L) {
         try { c = f.character(i) } catch (e) {}
         if (c == null || !isNamed(c)) continue
         try { r = c.record } catch (e) {}
-        if (!lives(r) || same(r, L)) continue
+        if (!lives(r) || !family(r) || same(r, L)) continue
         try { if (r.age >= 16 && r.age < KINSMAN.tooOld) return true } catch (e) {}
     }
     return false
@@ -189,8 +192,8 @@ local function check(f) {
     try { L = f.leader } catch (e) {}
     try { H = f.heir } catch (e) {}
     if (!holds(L)) {
-        local pick = lives(H) ? H : best(f, L, null)
-        if (pick == null) { log(n + ": no leader and no grown lord left"); return }
+        local pick = lives(H) && family(H) ? H : best(f, L, null)
+        if (pick == null) { log(n + ": no leader and no grown family member left"); return }
         local ok = false
         try { ok = f.setLeader(pick, true) } catch (e) { log(n + ": setLeader failed: " + e) }
         log(n + ": no living leader, crowned " + nameOf(pick) + " -> " + ok)

@@ -41,7 +41,15 @@ local function campaign() { try { return ::Campaign.current() } catch (e) { retu
 local function dip(a, b) { try { return campaign().diplomacyWith(a, b) } catch (e) { return null } }
 local function atWar(a, b) { local d = dip(a, b); try { return d != null && d.state == 600 } catch (e) { return false } }
 local function leaderRecord(f) { try { local c = f.leader; return c == null ? null : c.record } catch (e) {} try { return f.leader } catch (e) {} return null }
+// recName() is the internal name: it stays the same, so it is the key kept in saves. shownName() is for messages.
 local function recName(r) { try { return r.fullName } catch (e) { return "?" } }
+local function shownName(r) {
+    try {
+        local a = r.displayFirstName, b = r.displayLastName
+        if (a != null && a != "") return a + (b == null || b == "" ? "" : " " + b)
+    } catch (e) {}
+    return recName(r).replace("_", " ")
+}
 
 // ---------------------------------------------------------------- handlers
 local function handlers() {
@@ -133,15 +141,15 @@ local function step(q) {
                 }
                 local gname = best == null ? "the council" : recName(best)
                 S.regency[fk] <- { ruler = recName(lr), guardian = gname, q = q }
-                I().news("A regency", I().fname(f) + " is ruled for the young " + recName(lr) + " by " + gname + " until he comes of age.", [f.id])
+                I().news("A regency", I().fname(f) + " is ruled for the young " + shownName(lr) + " by " + gname.replace("_", " ") + " until he comes of age.", [f.id])
             } else if (rg != null) {
                 local over = age >= REGENT_AGE || recName(lr) != rg.ruler
                 if (!over && rg.guardian != "the council") {
                     local alive = false
                     for (local i = 0; i < f.characterCount; i++) { try { if (recName(f.character(i).record) == rg.guardian) alive = true } catch (e) {} }
-                    if (!alive) { I().news("The regent is gone", rg.guardian + " no longer guards the young ruler of " + I().fname(f) + "; the council governs.", [f.id]); rg.guardian = "the council" }
+                    if (!alive) { I().news("The regent is gone", rg.guardian.replace("_", " ") + " no longer guards the young ruler of " + I().fname(f) + "; the council governs.", [f.id]); rg.guardian = "the council" }
                 }
-                if (over) { I().news("The regency ends", recName(lr) + " now rules " + I().fname(f) + " in his own name.", [f.id]); S.regency.$rawdelete(fk) }
+                if (over) { I().news("The regency ends", shownName(lr) + " now rules " + I().fname(f) + " in his own name.", [f.id]); S.regency.$rawdelete(fk) }
             }
         }
         // 8: commanders (player only, one per quarter, each general once per two years)
@@ -159,7 +167,7 @@ local function step(q) {
                 local lbl = ""
                 try { lbl = r.label; if (lbl == null || lbl == "") { lbl = "dlva_cmd_" + q + "_" + i; r.label = lbl } } catch (e) { lbl = "" }
                 I().ask("crown_reward", f.id, "A commander asks for his reward",
-                    nm + " has led your armies well and says the reward he was promised is overdue.\n\nAccept: pay " + REWARD_COST + " florins (loyalty +2).\nDecline: refuse (loyalty -1).",
+                    shownName(r) + " has led your armies well and says the reward he was promised is overdue.\n\nAccept: pay " + REWARD_COST + " florins (loyalty +2).\nDecline: refuse (loyalty -1).",
                     { fid = f.id, label = lbl, name = nm })
                 break
             }

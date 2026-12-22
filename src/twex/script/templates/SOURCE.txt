@@ -1,5 +1,6 @@
-From KingSav3ge/M2EX-Script-Templates at commit 6f741ab (2026-12-21: main with the M2EX and REX script sets,
-the shared panel kit core (PR #4), the DLVA UI framework (PR #5) and its panels (PR #6)), copied unchanged; tools/ is left out (TWEX has its own copies of the
+From KingSav3ge/M2EX-Script-Templates at commit febf4ce (2026-12-22: main with the M2EX and REX script sets,
+the shared panel kit core, the DLVA UI framework and its panels, the engine UI hooks (PR #8) with its
+in-game fixes, and PRs #10-#12), copied unchanged; tools/ is left out (TWEX has its own copies of the
 checkers in twex/script/nutcheck.py).
 MIT licence: see LICENSE. TWEX reads these files; it does not change them.
 https://github.com/KingSav3ge/M2EX-Script-Templates

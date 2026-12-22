@@ -37,11 +37,15 @@ function page(spec) {
       rows.append(w.paragraph(it.label, { color = theme.get().colour.muted }))
       continue
     }
-    let start = (it.id in store) ? store[it.id] : it?.default
+    local start = (it.id in store) ? store[it.id] : it?.default
+    // A choice is stored as the option itself; the select widget works in indexes.
+    if (kind == "choice")
+      start = it.options.indexof(start) ?? 0
     let value = Watched(start ?? (kind == "bool" ? false : kind == "text" ? "" : 0))
     value.subscribe(function(v) {
-      store[it.id] <- v
-      w.call(spec?.onChange, it.id, v)
+      let stored = kind == "choice" ? it.options?[v] : v
+      store[it.id] <- stored
+      w.call(spec?.onChange, it.id, stored)
     })
     let control = kind == "bool" ? w.checkbox(it.label, value, { tip = it?.tip })
       : kind == "int" || kind == "float" ? w.row([w.label(it.label, { width = spec?.labelWidth ?? 200 }),

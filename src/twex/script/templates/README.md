@@ -28,9 +28,10 @@ loads every module of that game's set. It holds no game logic of its own.
    not your mod folder. You can copy both sets; only the running game's set loads. Keep only `00_compat.nut` in
    `script/modules`.
 2. Fill in the data table near the top of the file with your own factions, regions and units. The rows already there are
-   examples that show the shape.
+   examples that show the shape. Where the set file is a few lines that require `dlva.panels.<name>`, the script is shared by
+   both games: its data table is in `script/dlva/panels/<name>.nut`.
 3. Copy anything it needs into the same set folder. The top of each file lists it under NEEDS:
-   - `::dlvaRex` is `00_core.nut` (REX set only; most REX modules need it)
+   - `::dlvaGame` is `script/dlva/game_core.nut`: the calls that differ between the two games. `::dlvaRex` is its Rome name (`rex/00_core.nut` loads it)
    - `::dlvaInc` is `01_event_engine.nut`
    - `::dlvaOptionOn` is `02_options.nut`
    - `::dlvaCustoms` is `03_customs_engine.nut`
@@ -51,7 +52,8 @@ uses `::UI` any more, so the kit draws only through daRg, on the overlay layer t
 tools. That makes it one framework for both games:
 
 - `script/dlva/panel_kit.nut` is the kit's code. It is the same for M2EX and REX; change how the kit works here.
-- `script/m2ex/00_panel_kit.nut` and `script/rex/00_panel_kit.nut` each fill `::dlvaUIArt` with that game's art folder,
+- `script/dlva/panels/art.nut` holds each game's defaults, and `script/m2ex/00_panel_kit.nut` and `script/rex/00_panel_kit.nut`
+  fill `::dlvaUIArt` from it, with that game's art folder,
   colours, window size, the scrolls that hide the launcher bar, the icons for `kit.iconFor()` (faiths on M2EX, cultures on
   REX), the bar's shelf and `caps`, then require the kit. Change one game's look here.
 - `script/ui/panel_kit_renderer.nut` turns what the screens draw into daRg elements every frame.
@@ -68,6 +70,29 @@ A screen registers once, from either set:
 renderer builds once per scene and puts in the window body (`ctx = { w, h, px }`). `require("daRg")` inside `view`, not at
 the top of the module. Ask `kit.has("finance")` (or `missions`, `faiths`, `cultures`, `settlementLabels`,
 `nativeRadarToggle`) where the two games' UIs differ.
+
+## The panel bundle: one switch for the whole set
+
+`script/dlva/panels/` holds the panel scripts once for both games. The set folders load the same files, so picking single
+scripts works as before. `script/dlva/panels.nut` loads them together, behind one switch that is off by default:
+
+- **On an engine that has the setting:** `ui_panels on` in your mod's `data/descr_caps_ex.txt`. The bundle is in the engine's
+  base scripts, so there is nothing to copy. Off, or with the line missing, nothing loads.
+- **On an engine without it:** copy `script/dlva/` and `script/ui/`, set `enabled = true` in `script/dlva/panels_config.nut` and
+  put `require("dlva.panels")` in a module of your own.
+
+On loads the panel kit and its launcher bar, the event engine, options, customs engine, ledger, realm systems, heir and
+council, court favour, ambitions, vassals, goods and changing crowns. They add game rules as well as screens (upkeep, favour, income
+from goods). `skip` in `panels_config.nut` leaves single panels out. `extra` adds the ones that need your own tables first:
+culture mechanics, regional cultures, prestige victories, technology spread, the opening book, ruler campaigns and, on Medieval
+II, unit upgrades and the two faith scripts.
+
+No art is needed: with `dir = null` the kit draws plain frames and lettered icons. For your own art, ship your copy of
+`script/dlva/panels/art.nut` with `dir` set. `sq ::dlva_panels_status()` lists what loaded. Do not turn the bundle on in a mod
+that already ships its own versions of these panels.
+
+Where the games differ, a script asks `::dlvaGame` (`port`, `regard`, `unrestOf`, `creedOf`, `weightOf`...). Medieval II shows choices
+as its accept / decline cards; Rome has none, so they wait on a Decisions page.
 
 ## The DLVA UI framework
 
@@ -91,6 +116,20 @@ let { theme, draw, widgets, game, settings } = require("ui.dlva")
   context, native panels and scrolls, end turn, the native tooltip, sprites, sounds, map modes, settlement labels,
   tile and screen positions, what is under the cursor. `game.has("finance")` says what this engine has.
 - `ui/dlva/settings.nut`: a settings page built from a table of items (bool, int, float, choice, text).
+- `ui/dlva/input.nut`: which keys and mouse buttons are held or were just pressed, key names, the clipboard, the frame
+  time and a per-frame hook. Key checks answer false while the player types in a text box.
+- `ui/dlva/movie.nut`: video inside a window. It opens with its component and closes with it. It needs an engine with
+  `game.ui.movie`; without that it shows the fallback picture you give it.
+
+- `dlva/map_layers.nut` also stands your own pictures on the campaign map (`picture` / `unpicture`).
+
+Coming from the old `::UI` toolkit: every call has a counterpart here except distance-field text (`sdfBake`,
+`drawSdfTarget`), which daRg does not need because it draws fonts at any size, the console's own completion, and raw typed
+characters (`keyboard.typed`), which its text boxes handle themselves.
+Scroll views take a daRg `ScrollHandler` to scroll from code.
+
+To use your own font, ship a copy of `data/descr_font_db_ex.txt` in your mod with a `face` line for the .ttf and a `font`
+line for its name, then `theme.fontNamed("my_font")`. This replaces the old toolkit's `loadFont`.
 
 Gameplay modules reach the always-on services through `::dlvaUIReg` (`script/dlva/ui_registry.nut`, loaded by the kit):
 
@@ -177,6 +216,8 @@ Nothing in the REX set has been played in game yet.
 | `rex/00_core.nut` | REX set only: what Rome's engine doesn't keep (unrest turns, regard, turns per year, stipends, protectorate turns). |
 | `00_panel_kit.nut` | This game's art, scroll names, icons and caps for the shared panel kit (`script/dlva/panel_kit.nut`), which it then loads. Launcher strip of medallion buttons, one window at a time, tabs, bars, checkboxes, steppers, wrapped text, tooltips, wheel scroll. Screens call kit.register({id,title,tip,icon,order,draw=function(area){...}}) or give view = function(ctx) for a daRg component. |
 | `01_event_engine.nut` | Shared services for event modules: engine-clock quarters, once-per-save receipts, an accept/decline card queue (one player card at a time, AI answers at once), a chronicle, news routing and promises with due dates. |
+| `01_purse.nut` | Pays a realm through its king's purse so the money shows in the income forecast and is paid once; several scripts can share it. |
+| `01_screen_marks.nut` | Marks on unit cards and a box by the map cursor for any script, drawn by `script/ui/dlva/marks.nut` through the UI framework. |
 | `03_customs_engine.nut` | Rules engine for customs of a faith or culture: other modules hand it a book of data (when, needs, cost, effects, outcomes) and it runs every faction each turn, raises cards and draws a panel page with the player's buttons. Every key is documented at its top. |
 
 ### AI
@@ -200,6 +241,9 @@ Nothing in the REX set has been played in game yet.
 | `grain_and_famine.nut` | Grain stores, shortage and famine stages judged against each town's own learned seasonal normal, paid relief, delivery contracts drawn at signing (reload-safe), displacement along protected routes. |
 | `settlement_rule_types.nut` | Form of rule per settlement (native / settlers / royal governor) kept as a building chain the script places; capture asks the human ruler, AI chooses by rule. Idea from EB II. |
 | `small_realm_income.nut` | Income floor for tiny realms via Faction.kingsPurse (own purse + stipend), re-applied each quarter and on load. |
+| `foraging.nut` | Armies in the open in an enemy region at war bring in a share of its settlement income: more on devastated land, less for small armies and for regions foraged turn after turn. The land's owner pays, the tile is despoiled, and a box by the cursor shows what the selected army would get. Needs `01_purse.nut`. Starts in dry run. |
+| `field_replenishment.nut` | Worn units take in men each turn, 10% in an own settlement and 5% elsewhere in own land, scaled by faith and public order and paid for per man. A "+" on the unit card shows who gets men and why. Starts in dry run. |
+| `resource_estates.nut` | Forts on map resources that pay their holder while garrisoned and give back one unit's upkeep; mine sites once the mine is built. Needs `01_purse.nut`. Starts in dry run. |
 | `siege_aftermath_and_revolts.nut` | Settlement aftermath on the event engine: post-siege cards, market reopening, lasting damage, revolt stages, winter quarters. Every change is detected by comparing this quarter with the saved last quarter. |
 | `convoys_mercenaries_border_quarrels.nut` | Convoys for blockaded ports, mercenary arrears, frontier incidents between neighbours, port charters that survive succession only if honoured. |
 | `unit_upgrades.nut` | Veterans standing in a town that can recruit the better unit are re-equipped for gold and chevrons. Regiments can be named. AI realms use the same rules. |
@@ -210,6 +254,8 @@ Nothing in the REX set has been played in game yet.
 | `homeland_goals.nut` | Small or remote realms earn a seasonal return and a one-time goal for keeping their home town: working buildings, a garrison, a reserve in the treasury, trade with a partner. Examples: Venice, Egypt, Byzantium. |
 | `realm_systems.nut` | The campaign systems of DLV: Battlefield Balanced (Taiji and the DLV team): a per-turn bill, inflation, an economy score with sector crises and booms, shares and loans, government and military levels and defence spending that switch EDB counters, a troop limit, militia and rebels, an optional great plague, ally sight; with a Realm panel. Counter names, chains and units in a data block. |
 | `waymarks_and_refitting.nut` | Mountain passes, pilgrim roads and faith marches as hidden region resources for buildings; dated works by event counter; frontier posts show the land around; worn units refit at home way stations. |
+| `battle_loot.nut` | After a won battle, units may improve weapons or armour from captured gear; the chance follows the victory and the unit's experience. Starts in dry run. |
+| `realm_plague.nut` | Strikes one faction with the plague in all its settlements and characters, by console or from another script; can lift it from the settlements. |
 
 ### Faith
 

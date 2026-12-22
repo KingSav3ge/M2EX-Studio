@@ -27,9 +27,14 @@ function rgba(r, g, b, a = 255) {
 // [r, g, b] or [r, g, b, a] -> premultiplied colour
 let col = @(c) rgba(c[0], c[1], c[2], c.len() > 3 ? c[3] : 255)
 
+// A mod's ::dlvaUIArt, else the engine's own (ui/art.nut's `kit` table), else nothing (built-in colours).
 function gameArt() {
   try {
     return ::dlvaUIArt
+  }
+  catch (_e) {}
+  try {
+    return require("ui.art")?.kit
   }
   catch (_e) {
     return null
@@ -59,7 +64,7 @@ function defaults() {
       bad = pick("bad", [245, 153, 127])
       warn = pick("warn", [249, 195, 115])
       ink = pick("ink", [32, 23, 15])
-      window = rgba(28, 23, 18, 240)
+      window = rgba(28, 23, 18)
       titleBar = rgba(58, 46, 32)
       panel = rgba(32, 24, 18)
       field = rgba(14, 12, 10)
@@ -130,4 +135,10 @@ function reset() {
   current = defaults()
 }
 
-return { px, rgba, col, font, get, set, with, of, merge, reset, scale }
+// A font by its name in data/descr_font_db_ex.txt, or `fallback` when the file does not list it. To add
+// your own: ship a copy of that file in your mod with a `face` line for the .ttf and a `font` line for
+// the name, then theme.fontNamed("my_font"). hasFont(name) asks without falling back.
+let hasFont = @(name) name in Fonts
+let fontNamed = @(name, fallback = null) hasFont(name) ? Fonts[name] : (fallback ?? get().font.body)
+
+return { px, rgba, col, font, fontNamed, hasFont, get, set, with, of, merge, reset, scale }

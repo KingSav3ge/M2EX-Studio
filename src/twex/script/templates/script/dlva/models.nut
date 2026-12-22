@@ -29,6 +29,7 @@ if (!("dlvaModel" in getroottable())) {
     }
     local function engineName() {
         try { return ::dlvaUIArt.engine } catch (e) {}
+        try { return ::scripting.port() == "romans" ? "rex" : "m2ex" } catch (e) {}
         return ""
     }
 
@@ -43,7 +44,7 @@ if (!("dlvaModel" in getroottable())) {
     M.character <- function(c) {
         if (c == null) return null
         local r = g(c, "record")
-        local name = g(r, "fullName") ?? g(r, "displayName") ?? g(r, "shortName") ?? g(c, "typeName", "")
+        local name = g(r, "displayName") ?? g(r, "fullName") ?? g(r, "shortName") ?? g(c, "typeName", "")
         return { name = name, type = g(c, "typeName", ""), faction = M.faction(g(c, "faction")),
             age = g(r, "age"), x = g(c, "x"), y = g(c, "y") }
     }
@@ -90,6 +91,13 @@ if (!("dlvaModel" in getroottable())) {
         return out
     }
 
+    // "wooden_wall" -> "Wooden wall", for the few things the game has no shown name for.
+    local function plain(id) {
+        local t = id.replace("_", " ")
+        return t == "" ? t : t.slice(0, 1).toupper() + t.slice(1)
+    }
+    local TAX = ["Low", "Normal", "High", "Very high"]
+
     M.settlement <- function(s) {
         if (s == null || !g(s, "valid", true)) return null
         local st = callOn(s, "stats", null)
@@ -98,17 +106,23 @@ if (!("dlvaModel" in getroottable())) {
         for (local i = 0; i < n; i++) {
             local b = callOn(s, "building", null, i)
             if (b == null) continue
-            buildings.append({ chain = g(b, "chainName", ""), level = g(b, "level", 0), levelName = g(b, "levelName", ""), health = g(b, "health", 100) })
+            local lv = g(b, "level", 0), kind = g(b, "type"), title = null, line = null
+            try { title = ::buildings.levelText(::buildings.level(kind, lv), g(b, "factionId", -1), 0) } catch (e) {}
+            try { line = ::buildings.displayName(kind) } catch (e) {}
+            local levelId = g(b, "levelName", ""), chainId = g(b, "chainName", "")
+            buildings.append({ chain = chainId, level = lv, levelName = levelId, health = g(b, "health", 100),
+                title = title == null || title == "" ? plain(levelId) : title,
+                chainTitle = line == null || line == "" ? plain(chainId) : line })
         }
         local region = null
-        try { region = ::game.region(g(s, "regionId", -1)) } catch (e) {}
+        try { region = ::stratMap.region(g(s, "regionId", -1)) } catch (e) {}
         local owner = M.faction(g(s, "owner"))
         return {
             name = g(s, "displayName") ?? g(s, "name", ""), id = g(s, "name", ""), region = g(region, "displayName") ?? g(region, "name", ""),
             regionId = g(s, "regionId", -1), owner = owner, level = g(s, "level", 0), isCastle = g(s, "isCastle", false),
             isCapital = g(s, "isCapital", false), population = g(s, "population", 0),
             growth = g(st, "populationGrowth"), order = g(st, "publicOrder"), income = g(st, "netIncome"),
-            tax = g(s, "taxLevel"), turmoil = g(s, "turmoil", 0), plagued = g(s, "plagued", false),
+            tax = g(s, "taxLevel"), taxName = g(TAX, g(s, "taxLevel", -1)), turmoil = g(s, "turmoil", 0), plagued = g(s, "plagued", false),
             governor = M.character(g(s, "governor")), governorYears = g(s, "governorYearsInPost", 0),
             buildings = buildings, garrison = M.army(g(s, "army")),
             constructionQueue = g(s, "constructionQueueCount", 0), recruitmentQueue = g(s, "recruitmentQueueCount", 0),
@@ -121,8 +135,8 @@ if (!("dlvaModel" in getroottable())) {
     // A region, a settlement, or a region id.
     M.mercenaries <- function(x) {
         local region = x
-        if (typeof x == "integer") { try { region = ::game.region(x) } catch (e) { region = null } }
-        else if (g(x, "mercenaryPool") == null && g(x, "regionId") != null) { try { region = ::game.region(x.regionId) } catch (e) { region = null } }
+        if (typeof x == "integer") { try { region = ::stratMap.region(x) } catch (e) { region = null } }
+        else if (g(x, "mercenaryPool") == null && g(x, "regionId") != null) { try { region = ::stratMap.region(x.regionId) } catch (e) { region = null } }
         local pool = g(region, "mercenaryPool")
         local out = { pool = g(pool, "name", ""), region = g(region, "displayName") ?? g(region, "name", ""), units = [] }
         local n = g(pool, "unitCount", 0)

@@ -321,3 +321,7 @@ function dlva_break_status() {
     return out
 }
 function dlva_break_force(id) { scanMap(); if (!(id in BYID)) return "no such event"; return fire(BYID[id], "console") }
+
+// A plain function is local to this file: put these on the root table for the console and other scripts.
+::dlva_break_status <- dlva_break_status
+::dlva_break_force <- dlva_break_force

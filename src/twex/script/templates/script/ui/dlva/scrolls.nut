@@ -148,15 +148,15 @@ return function(R) {
         ], { extra = { size = [flex(), SIZE_TO_CONTENT] } })
         w.col([
           w.labelValue("Income", signed(m.income), { labelWidth = 90, color = (m.income ?? 0) < 0 ? bad : good })
-          w.labelValue("Tax", num(m.tax), { labelWidth = 90 })
+          w.labelValue("Tax", m?.taxName ?? num(m.tax), { labelWidth = 90 })
           w.labelValue("Governor", m.governor?.name ?? "none", { labelWidth = 90 })
         ], { extra = { size = [flex(), SIZE_TO_CONTENT] } })
       ], { extra = { size = [flex(), SIZE_TO_CONTENT], valign = ALIGN_TOP } })
       w.separator()
       w.tabs([
         { title = $"Buildings ({m.buildings.len()})", content = w.table({ height = 220, rows = m.buildings, columns = [
-          { title = "Building", key = "levelName", sort = true }
-          { title = "Chain", key = "chain", sort = true, width = 160 }
+          { title = "Building", key = "title", sort = true }
+          { title = "Kind", key = "chainTitle", sort = true, width = 160 }
           { title = "Health", width = 70, cell = @(b, _i) $"{b.health}%", align = 1 }
         ] }) }
         { title = $"Garrison ({m.garrison?.units.len() ?? 0})", content = unitsTable(m.garrison?.units) }
@@ -194,7 +194,7 @@ return function(R) {
     let colour = s.result == "victory" ? t.colour.good : s.result == "defeat" ? t.colour.bad : t.colour.text
     return w.col([
       w.label(", ".join(s.factions), { color = t.colour.title })
-      w.label(s.success == "" ? s.result : $"{s.result} ({s.success})", { color = colour })
+      w.label(s.success == "" || s.result == "undecided" ? cap(s.result) : $"{cap(s.result)} ({s.success})", { color = colour })
       w.labelValue("Started", num(s.started), { labelWidth = 80 })
       w.labelValue("Standing", num(s.ended), { labelWidth = 80 })
       w.labelValue("Killed", num(s.killed), { labelWidth = 80, color = t.colour.good })
@@ -213,7 +213,7 @@ return function(R) {
     }
     return [
       w.heading(cap($"{m.type} battle"))
-      w.muted(m.autoResolved ? $"auto-resolved, turn {m.turn}" : $"turn {m.turn}")
+      w.muted(", ".join([m.autoResolved ? "auto-resolved" : "fought", m.turn < 0 ? null : $"turn {m.turn}"].filter(@(v) v != null)))
       w.separator()
       w.row(m.sides.map(sideSummary), { extra = { size = [flex(), SIZE_TO_CONTENT], valign = ALIGN_TOP } })
       w.separator()

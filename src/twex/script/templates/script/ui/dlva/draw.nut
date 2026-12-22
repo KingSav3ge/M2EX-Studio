@@ -12,9 +12,10 @@
 // table merged over the result, so any daRg property can be added.
 // ############################################################################
 
-let { Picture } = require("daRg")
+let { Picture, calc_str_box } = require("daRg")
 let { Behaviors } = require("ui.lib")
 let theme = require("ui.dlva.theme")
+let { gameUi } = require("ui.dlva.game")
 
 let pictures = {}
 function pic(path) {
@@ -105,6 +106,38 @@ function nine(path, x, y, w, h, slice, o = {}) {
   })
 }
 
+// Is a screen point on a solid pixel of a picture drawn in this box (SqUI imageHitTest)? For buttons
+// that are not rectangles. True inside the box where the engine cannot say.
+function hitImage(path, x, y, w, h, px, py) {
+  if (px < x || py < y || px >= x + w || py >= y + h)
+    return false
+  try {
+    if (gameUi?.input.imageHit != null)
+      return gameUi.input.imageHit(path, x, y, w, h, px, py)
+    return ::UI.imageHitTest(::UI.loadTexture(path), x.tointeger(), y.tointeger(), w.tointeger(), h.tointeger(), px.tointeger(), py.tointeger())
+  }
+  catch (_e) {
+    return true
+  }
+}
+
+// How large a line of text will be drawn, as [w, h] in screen px (SqUI textSize). o: font, fontSize.
+function textSize(str, o = {}) {
+  let t = theme.of(o)
+  return calc_str_box(str, { font = o?.font ?? t.font.body, fontSize = o?.fontSize ?? theme.px(t.fontSize.body) })
+}
+
+// A picture's own size as [w, h] (SqUI imageSize), or null until it has loaded.
+function pictureSize(path) {
+  try {
+    let s = pic(path)?.getLoadedPicSize()
+    return s == null || s.x <= 0 ? null : [s.x, s.y]
+  }
+  catch (_e) {
+    return null
+  }
+}
+
 // Text in a box: align -1 left, 0 centre, 1 right. o: font, fontSize, color, shadow (bool), valign
 function text(str, x, y, w, h, o = {}) {
   let t = theme.of(o)
@@ -136,7 +169,7 @@ function paragraph(str, x, y, w, h, o = {}) {
     children = {
       rendObj = ROBJ_TEXTAREA
       behavior = Behaviors.TextArea
-      preformatted = (o?.tags ?? false) ? FMT_KEEP_SPACES : (FMT_KEEP_SPACES | FMT_IGNORE_TAGS)
+      preformatted = (o?.tags ?? false) ? 0 : FMT_IGNORE_TAGS   // no FMT_KEEP_SPACES: it starts wrapped lines with a space
       text = str
       size = [w, SIZE_TO_CONTENT]
       font = o?.font ?? t.font.body
@@ -170,7 +203,8 @@ function robj(name) {
 let ROBJ_SHADER_ = robj("ROBJ_SHADER")
 let ROBJ_TARGET_ = robj("ROBJ_RENDER_TARGET")
 function artCap(name) {
-  try { return ::dlvaUIArt?.caps?[name] } catch (_e) { return null }
+  try { return ::dlvaUIArt?.caps?[name] } catch (_e) {}
+  try { return require("ui.art")?.kit?.caps?[name] } catch (_e) { return null }
 }
 let hasShaders = ROBJ_SHADER_ != null && ROBJ_TARGET_ != null && artCap("shaders") != false
 
@@ -284,6 +318,6 @@ function contrast(c) {
 
 return {
   hasShaders, pic, at, rect, box, frame, cmd, canvas, line, circle, roundedRect, image, nine, text, paragraph,
-  progressBar, progressRing, shader, target, straight, showTarget, blurPasses, frosted, radial, vignette, glow, roundedGradient, roundedClip,
+  progressBar, progressRing, shader, target, straight, showTarget, textSize, pictureSize, hitImage, blurPasses, frosted, radial, vignette, glow, roundedGradient, roundedClip,
   clip, mask, transformed, rotate, scaled, faded, alpha, contrast
 }

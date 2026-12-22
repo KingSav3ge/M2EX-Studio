@@ -36,8 +36,9 @@ KIT_CORE = "script/dlva/panel_kit.nut"        # the panel kit's code, shared by 
 
 def framework_files() -> List[str]:
     """The DLVA UI framework the panel kit loads, besides the kit core and the renderer: the gameplay side
-    (script/dlva: registry, map layers, data models, battle reports) and the daRg side (script/ui/dlva)."""
-    out = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "script" / "dlva").glob("*.nut"))
+    (script/dlva: registry, map layers, data models, battle reports, game_core, and the modules written once
+    for both games in script/dlva/panels) and the daRg side (script/ui/dlva)."""
+    out = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "script" / "dlva").rglob("*.nut"))
     out += [p.relative_to(ROOT).as_posix() for p in [ROOT / "script" / "ui" / "dlva.nut"] if p.is_file()]
     out += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "script" / "ui" / "dlva").glob("*.nut"))
     return [f for f in out if f != KIT_CORE]
@@ -47,6 +48,15 @@ GAME_NAMES = {"m2ex": "M2EX (Medieval II)", "rex": "REX (Rome)"}
 _DEF = re.compile(r"^[ \t]*(?:::|getroottable\(\)\.)([A-Za-z_]\w*)\s*<-", re.M)
 _REF = re.compile(r"::([A-Za-z_]\w*)")
 OPTIONAL_WORDS = ("optional", "when present", "if present")
+# A module written once for both games is a stub in each set: require("dlva.game_core") and
+# require("dlva.panels.NAME"), with the code, the header and the data in script/dlva/panels/NAME.nut.
+_SHARED = re.compile(r'require\("dlva\.panels\.(\w+)"\)')
+
+
+def _shared_file(stub: str) -> Optional[Path]:
+    m = _SHARED.search(stub)
+    f = ROOT / "script" / "dlva" / "panels" / f"{m.group(1)}.nut" if m else None
+    return f if f is not None and f.is_file() else None
 
 
 class TemplateError(ValueError):
@@ -95,7 +105,14 @@ def catalogue(game: str = "m2ex") -> Dict[str, dict]:
     if not folder.is_dir():
         raise TemplateError("the script templates aren't installed with this TWEX")
     files = {p.stem: p for p in sorted(folder.glob("*.nut"))}
-    texts = {k: p.read_text(encoding="utf-8") for k, p in files.items()}
+    texts, shared = {}, {}
+    for k, p in files.items():
+        text = p.read_text(encoding="utf-8")
+        sf = _shared_file(text)
+        if sf is not None:                 # read the shared file's header and code as this module's
+            shared[k] = sf.relative_to(ROOT).as_posix()
+            text = sf.read_text(encoding="utf-8") + "\n" + text
+        texts[k] = text
     providers = {}
     for name, text in texts.items():
         for d in _DEF.findall(text):
@@ -125,9 +142,12 @@ def catalogue(game: str = "m2ex") -> Dict[str, dict]:
             prov = providers.get(ref)
             if prov and prov != name and prov not in needs and prov not in optional:
                 optional.append(prov)
-        uses_ui = "dlvaUI" in code
+        core = name in shared or 'require("dlva.game_core")' in text
+        if core and "00_panel_kit" in texts and name != "00_panel_kit":
+            needs.append("00_panel_kit")   # the shared file and dlva.game_core ship with the UI framework
+        uses_ui = "dlvaUI" in code or name in shared
         out[name] = {
-            "name": name, "game": g, "file": f"script/{g}/{name}.nut",
+            "name": name, "game": g, "file": f"script/{g}/{name}.nut", "shared_file": shared.get(name),
             "about": h.get("about", ""), "settings": h.get("settings", ""), "needs_text": h.get("needs", ""),
             "needs": sorted(set(needs)), "optional": sorted(set(optional) - set(needs)),
             "provides": sorted({d for d, prov in providers.items() if prov == name and not d.startswith("dlva_")}),
@@ -173,6 +193,8 @@ def show(name: str, source: bool = False, game: str = "m2ex") -> dict:
     info = dict(catalogue(g)[n])
     if source:
         info["source"] = (SETS[g] / f"{n}.nut").read_text(encoding="utf-8")
+        if info.get("shared_file"):        # the stub only loads it: show the shared code too
+            info["source"] += f"\n// ---- {info['shared_file']}\n" + (ROOT / info["shared_file"]).read_text(encoding="utf-8")
     return info
 
 
@@ -200,7 +222,12 @@ def files_for(names: List[str], with_optional: bool = False, game: str = "m2ex")
     if "00_panel_kit" in mods:
         files[RENDERER] = (ROOT / RENDERER).read_bytes()
         files[KIT_CORE] = (ROOT / KIT_CORE).read_bytes()
+        cat = catalogue(g)
+        wanted = {cat[n]["shared_file"] for n in mods if cat[n].get("shared_file")}
         for rel in framework_files():
+            # of the modules written once for both games, only the ones being added (and the bundle's art)
+            if rel.startswith("script/dlva/panels/") and rel not in wanted and rel != "script/dlva/panels/art.nut":
+                continue
             files[rel] = (ROOT / rel).read_bytes()
     return files
 

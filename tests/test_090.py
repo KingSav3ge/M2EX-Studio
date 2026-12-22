@@ -210,23 +210,29 @@ class Templates(Tmp):
     def test_sixty_seven_templates_with_what_they_need(self):
         from twex.script import templates
         cat = templates.catalogue()
-        self.assertEqual(len(cat), 67)
+        self.assertEqual(len(cat), 74)
         self.assertTrue(all(v["about"] for v in cat.values()))
         self.assertEqual(cat["court_favour"]["needs"], ["00_panel_kit", "01_event_engine"])
+        # court_favour is written once for both games: the set's file is a stub, the header is the shared file's
+        self.assertEqual(cat["court_favour"]["shared_file"], "script/dlva/panels/court_favour.nut")
         self.assertIn("02_options", cat["court_favour"]["optional"])
         self.assertEqual(templates.closure(["culture_mechanics"]),
-                         ["01_event_engine", "03_customs_engine", "culture_mechanics"])
+                         ["00_panel_kit", "01_event_engine", "03_customs_engine", "culture_mechanics"])
 
     def test_add_plans_the_modules_and_the_renderer(self):
         game = self.tmp / "game"
         game.mkdir()
         out = actions.script_template_add(game, ["court_favour"])
         rels = sorted(c["file"] for c in out["plan"]["changes"])
-        self.assertEqual(rels, ["script/dlva/battle_stats.nut", "script/dlva/map_layers.nut", "script/dlva/models.nut",
-                                "script/dlva/panel_kit.nut", "script/dlva/ui_registry.nut", "script/m2ex/00_panel_kit.nut",
+        self.assertEqual(rels, ["script/dlva/battle_stats.nut", "script/dlva/game_core.nut", "script/dlva/map_layers.nut",
+                                "script/dlva/models.nut", "script/dlva/panel_kit.nut", "script/dlva/panels.nut",
+                                "script/dlva/panels/art.nut", "script/dlva/panels/court_favour.nut",
+                                "script/dlva/panels/event_engine.nut", "script/dlva/panels_config.nut",
+                                "script/dlva/ui_registry.nut", "script/m2ex/00_panel_kit.nut",
                                 "script/m2ex/01_event_engine.nut", "script/m2ex/court_favour.nut",
                                 "script/modules/00_compat.nut", "script/ui/dlva.nut", "script/ui/dlva/draw.nut",
-                                "script/ui/dlva/game.nut", "script/ui/dlva/scrolls.nut", "script/ui/dlva/services.nut",
+                                "script/ui/dlva/game.nut", "script/ui/dlva/input.nut", "script/ui/dlva/marks.nut",
+                                "script/ui/dlva/movie.nut", "script/ui/dlva/scrolls.nut", "script/ui/dlva/services.nut",
                                 "script/ui/dlva/settings.nut", "script/ui/dlva/theme.nut", "script/ui/dlva/widgets.nut",
                                 "script/ui/panel_kit_renderer.nut"])
         self.assertTrue(any("ui_main_patch" in n for n in out["notes"]))
@@ -241,12 +247,16 @@ class Templates(Tmp):
         cat = templates.catalogue("rex")
         self.assertEqual(len(cat), 62)          # 61 modules and 00_core
         self.assertNotIn("holy_cities", cat)
-        self.assertIn("00_core", cat["vassal_annexation"]["needs"])
+        # 00_core's services now live in dlva/game_core.nut, which ships with the UI framework (00_panel_kit)
+        self.assertEqual(cat["vassal_annexation"]["shared_file"], "script/dlva/panels/vassal_annexation.nut")
+        self.assertIn("00_panel_kit", cat["vassal_annexation"]["needs"])
+        self.assertIn("00_panel_kit", cat["00_core"]["needs"])
         game = self.tmp / "rome"
         game.mkdir()
         out = actions.script_template_add(game, ["vassal_annexation"], game="rex")
         rels = sorted(c["file"] for c in out["plan"]["changes"])
-        self.assertIn("script/rex/00_core.nut", rels)
+        self.assertIn("script/dlva/game_core.nut", rels)
+        self.assertIn("script/dlva/panels/vassal_annexation.nut", rels)
         self.assertIn("script/modules/00_compat.nut", rels)
         self.assertFalse(any(r.startswith("script/m2ex/") for r in rels))
         with self.assertRaisesRegex(ValueError, "only in the M2EX"):
@@ -282,8 +292,9 @@ class SquirrelCheckers(Tmp):
     def test_the_shipped_templates_compile_their_brackets(self):
         res = actions.script_lint(Path(__file__).resolve().parents[1] / "src/twex/script/templates/script",
                                   ["lint"])
-        # m2ex 67, rex 62, the loader, the kit core, the renderer and the 12 other UI framework files
-        self.assertEqual(res["files"], 144)
+        # m2ex 74, rex 62, the loader, the kit core, the renderer and the 39 other UI framework files
+        # (21 of them the modules written once for both games, in script/dlva/panels)
+        self.assertEqual(res["files"], 178)
         self.assertFalse([r["file"] for r in res["results"] if any(f["check"] == "lint.brackets" for f in r["findings"])])
 
     def test_lint_on_a_file_from_the_command_line(self):
