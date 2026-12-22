@@ -310,14 +310,14 @@ class Tools(unittest.TestCase):
 
     def test_agents_and_mcp(self):
         from twex.gui.window import mcp_command, mcp_setup_text
-        self.assertEqual(len(self.win.ticked_agents()), 32)
+        self.assertEqual(len(self.win.ticked_agents()), 33)
         self.assertEqual(self.win.ticked_agents()[0], "twex-modder")
         self.win.agent_table.item(1, 0).setCheckState(Qt.Unchecked)
         project = self.tmp / "repo"
         project.mkdir()
         self.win.agent_project.setText(str(project))
         plan = self.win.do_agents_install()
-        self.assertEqual(len(plan["agents"]), 31)
+        self.assertEqual(len(plan["agents"]), 32)
         self.assertFalse((project / ".claude").exists())
         self.win.plugin_folder.setText(str(self.tmp / "plugin"))
         self.assertFalse(self.win.do_agents_plugin()["saved"])

@@ -1,34 +1,67 @@
 # Converting classic campaign scripts to Squirrel
 
-## What the tools do
-- **Total War Script Converter** (Warrior_Queen; Python reference plus native CLI/GUI): parses classic `campaign_script.txt` into one IR and emits text, Squirrel or Lua by **profile**. Sources: `rtw-text`, `rex-text`, `rr-text`, `m2tw-text`. Targets: those, `rex-squirrel` (implemented), `m2ex-squirrel` (partial), `lua` (partial). Structure is kept; every engine call goes through one shim table, `campaign_script_compat.nut` (`local CS = import(...)`), and anything unmapped is kept as `CS.condition(...)`/`CS.command(...)` and listed in the report, never dropped. It calls itself an early AI-generated prototype; its output is never run through a Squirrel interpreter.
-- **TWEX** carries that converter unchanged. `twex script profiles`; `twex script convert SRC --game m2ex|rex` (defaults: `m2tw-text`→`m2ex-squirrel`, `rtw-text`→`rex-squirrel`; or `--from/--to`), `--edb`/`--resources` for Rome Remastered hidden resources, `--optimize`. Output: returned as text, `--out FILE`, or `--mod MOD [--save]`, which plans `script/modules/<stem>.nut` plus `script/campaign_script_compat.nut`. MCP: `twex_script_convert` (`src`, `from`, `to`, `game`, `out`, `mod`, `save`). Read `report.unsupported` and `unmapped_count`.
+## The two writers
+- **TWEX's writer (the default for Squirrel targets, `twex.script.s2s`).** Reads the script with the
+  Total War Script Converter's parser and writes Squirrel for the engine's real API. One file per
+  engine (`--game m2ex` or `--game rex`; never one file for both), with its small runtime inside, so
+  there is no compat table to ship. Compiled and run, in tests, with the Quirrel version the engine
+  vendors (4.41.0) and a stand-in for `::game`/`::events`; not yet run in the game itself.
+- **The converter's own Squirrel (`--writer original`).** Warrior_Queen's portable sketch through
+  `campaign_script_compat.nut`. Neither engine can load it: `import()` (the engines use `require`),
+  conditions joined with `and` (Quirrel needs `&&`), `M2TWEOP.callConsole` (EOP's, not the engines'),
+  and event registration that only logs. Keep it for comparing, not for shipping. Text targets
+  (`rr-text` → `rex-text` and the rest) still use the converter itself.
 
-## What converts cleanly (structurally)
-`monitor_event` → `CS.onEvent`, `monitor_conditions` → `CS.onConditions`; `if`/`if_not`/`while`/`while_not`; counters; `include_script` (inlined); `return`, `break`; mapped conditions (`I_CompareCounter`, `FactionType`, `Trait`, `I_IsPlayerTurn`, `I_Treasury`, `I_SettlementOwner`, `SettlementBuildingExists`, event-counter tests); mapped commands (`console_command`, `historic_event`, `set_faction_standing`, `kill_character`, `set_event_counter`, `give_trait`).
+`twex script convert SRC --game m2ex|rex [--from m2tw-text|rtw-text|rex-text|rr-text] [--edb EDB
+--resources descr_sm_resources.txt] [--out FILE | --mod MOD --save]`. MCP: `twex_script_convert`
+(`src`, `game`, `from`, `to`, `edb`, `resources`, `out`, `mod`, `writer`, `save`). Into a mod it plans
+`script/<game>/<stem>.nut` when the mod has the templates' loader (`script/modules/00_compat.nut`),
+else `script/modules/<stem>.nut`.
 
-## What needs hand work
-- **The shim does nothing by itself.** `onEvent`, `onConditions`, conditions, `forEach`, standing, traits and kills only log until a host handler is set. Its counters are a private table: not the engine's event counters and not saved.
-- **Likely compile/run faults (read from the code, not tried in the engine):** two or more conditions are joined with `and`/`or`, not `&&`/`||`; braced blocks (`spawn_army {...}`) become `{ "line", ... }` tables without keys; `import()` is not how M2EX loads files (`require`); the shim makes new slots with `=` instead of `<-` and reads handler slots it never declares, which Squirrel rejects; `CS.unsupportedCommand` is emitted but not defined; the console path calls EOP's `M2TWEOP.callConsole`, not `::game.runConsoleCommand(verb, args)`.
-- **`terminate_monitor` becomes a plain `return`**: the handler keeps firing every time, and the report does not flag it (tested). Use a saved done-flag.
-- Every `CS.condition`/`CS.command` line in the report; `for_each` (host iteration); `holding_while` (runs to completion, 1,000,000 cap); `goto`/`set_label` (shims only); M2 `spawn_army ... end` form (the `end` line is reported as a command).
-- By hand: `message_prompt`+`ScriptPromptCallback` → `raiseEvent(..., isChoice)` + counters (M2EX); `store_counter` → `::persistent` by id; `monitor_conditions` → throttled `campaignTick`.
-- Major-event and `spawn_script` files are not converted: they stay text and are fed through event counters or hidden resources.
-- The planned module has no mod gate and does not self-start.
+## How each part is written (and why)
+| Text script | Squirrel | Why |
+|---|---|---|
+| `monitor_event E conds` | `S.monitor(id, "E", function(e) { if (!(conds)) return ... })` → `::events.on` | `::events.on` throws on an unknown name, so only events the game has are written; others are left out and reported. |
+| `monitor_conditions` | the same on `campaignTick` | |
+| `terminate_monitor` | `S.end(id); return`, saved in `::persistent` | the monitor stays ended after a reload |
+| top-level body | a generator resumed each `campaignTick`; each top-level step saved | a `while` waits a tick per pass instead of freezing; a loaded save doesn't repeat finished steps |
+| condition that needs no trigger (`I_TurnNumber`, `RandomPercent` ...) | `::game.evaluateCondition(line)` | the engine's own parser and condition |
+| condition that reads the event (`FactionType`, `Trait`, `SettlementName`, `IsFactionLeader`, `HasAncillary`, `Treasury`, `HasHiddenResource` ...) | Squirrel on the payload (`e.faction.name` ...) | a Squirrel handler has **no event trigger in scope**, so `evaluateCondition` answers these without one (nearly always false) |
+| other trigger conditions | `S.condT(e, line)`, reported as **error** `needs_trigger` | needs a Squirrel form in `s2s._native`, or the engine change below |
+| `declare_counter`, `set_counter`, `inc_counter`, `set`, `counter_operation`, `I_CompareCounter` | kept in `::persistent.<namespace>` | the engine's counter commands assert without a running text script |
+| event counters | `::game.eventCounter` / `setEventCounter` | saved by the game, shared with any text script |
+| `console_command verb args` | `::game.runConsoleCommand(verb, args)` | |
+| other commands | `::game.runScriptCommand(cmd, args)` (`spawn_army ... end` passed as one command) | the engine's own parser; a refusal is logged once |
+| `local` as a command's settlement or faction | the event's (or loop's) name, filled in when run | Squirrel has no trigger for `local` to mean |
+| `for_each faction` / `settlement` / `character` (`in world`, `in faction X`) | `foreach` over the game's lists, with a scope table as `e` | |
+| `if`/`else`/`if_not`/`while`/`holding_while`, `( )` groups (RR), `&&`/`||`/`!` | the same in Squirrel | M2's own condition sets read `and` only; an `or` from an M2 script is flagged |
+| `wait`, `campaign_wait` | one tick (`yield`) | the script API has no clock; reported |
+| `goto`/`set_label`, script timers | left out, reported as errors | |
 
-## Recommended route
-1. Run `twex script convert SRC --game G` (no save); use the output and report as a **work list**, not a module to ship.
-2. Keep the text `campaign_script.txt` running; move one monitor at a time into an idiomatic module (see `squirrel-scripting.md`): gate, self-start, `::events.on`, real API calls (`twex script api WORD`), event counters for anything the text script still reads.
-3. Delete the moved monitor from the text script in the same change, so nothing fires twice.
+## Reading the report
+`report.findings`: `line`, `severity` (`error` = won't work as written, `warning` = works differently,
+`info`), `code`, `text`, `why`. Counts in `errors`/`warnings`. Work the errors first, by code:
+`needs_trigger`, `event_unknown`, `condition_unknown`, `command_unknown`, `for_each_unknown`, `goto`,
+`timer`. Then the warnings (`local_target`, `wait`, `while_in_monitor`, `rr_hasresource`,
+`event_never_fires`, `condition_stub`, `command_stub`, `spawn_army`).
 
-## Review checklist
-- [ ] `unmapped_count` is 0, or every listed line has a hand-written replacement.
-- [ ] No `and`/`or`/`not` keywords; no keyless `{ "..." }` tables; no `import(`.
-- [ ] Every event name passes `twex script events NAME --game G` (an unknown name throws at load); M2EX-only events avoided in REX (`twex script compare`).
-- [ ] Engine counters via `::game.eventCounter`/`setEventCounter`; persistent state in `::persistent`; null-safe reads.
-- [ ] Each `terminate_monitor` is now a saved done-flag.
-- [ ] Module gated on `::game.modName()`, self-starting, catches logged.
-- [ ] Lint (`quirrel_pitfalls.py`, `nut_lint.py`, `freevars.py --strict`), `twex script check MOD`, then a throwaway campaign: no `MOD FAILED` in `system.log.txt`, save, reload, end turn.
+## Before it ships
+- [ ] Remove the text script from the mod (or both run, and every reward fires twice).
+- [ ] `errors` is 0, or each listed line has a hand-written replacement.
+- [ ] `twex script lint FILE` and `twex script check MOD`.
+- [ ] In game: a throwaway campaign; the `[<namespace>]` log lines; a save, a reload, an end turn.
+
+## The engine change that closes the gap
+In builds up to now, `::game.evaluateCondition` and `runScriptCommand` run with no event trigger
+inside a Squirrel handler. The engine branch `squirrel-trigger-scope` (local, in John's dev clone; not
+in any release yet) puts the handler's event in scope and adds `::game.evaluateConditionAt(line,
+settlement)`, `evaluateConditionFor(line, character)`, `runScriptCommandAt(cmd, args, settlement)` and
+`runScriptCommandFor(cmd, args, character)` for loops. Converted scripts detect it
+(`"evaluateConditionAt" in ::game`) and use it, so on such a build `needs_trigger` conditions and
+unfilled `local` commands work; on older builds they still read false or run with no subject.
 
 ## Sources and credit
-Adapted and summarised from totalwar-script-converter (README, docs/architecture.md, profiles/, `campaign_script_compat.nut`, `totalwar_script_converter.py`) by Warrior_Queen (unlimited-fun-ship-it), CC BY-NC-SA 4.0 + source availability; TWEX `script/convert.py` and `actions.py`; conventions from KingSav3ge/M2EX-Script-Templates (T!DEMARCH Studios / Ian Cameron, MIT).
+The parser is the Total War Script Converter by Warrior_Queen (unlimited-fun-ship-it), CC BY-NC-SA
+4.0 + source availability, carried unchanged in src/twex/vendor/twscript. TWEX's writer is in
+src/twex/script/s2s; what the engines offer comes from TWEX's engine facts and API files. Conventions
+from KingSav3ge/M2EX-Script-Templates (T!DEMARCH Studios / Ian Cameron, MIT).

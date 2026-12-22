@@ -324,6 +324,8 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--edb", help="export_descr_buildings.txt, for hidden-resource mapping")
     q.add_argument("--resources", help="descr_sm_resources.txt")
     q.add_argument("--optimize", action="store_true")
+    q.add_argument("--writer", choices=["twex", "original"], default="twex",
+                   help="Squirrel targets: twex (runs on the engine, default) or original (the converter's sketch)")
     save_arg(q)
     q = script.add_parser("new", help="a first Squirrel script in a mod (dry run until --save)")
     mod_args(q, campaign=False)
@@ -944,7 +946,7 @@ def _run(a):
             if a.mod and a.out:
                 raise ValueError("give --out or --mod, not both")
             out = actions.script_convert_file(a.src, a.source_profile, a.target_profile, a.game, a.out, a.mod,
-                                              a.edb, a.resources, a.optimize, a.save)
+                                              a.edb, a.resources, a.optimize, a.save, a.writer)
             return out, (_text_plan if "plan" in out else None), 0
         if c == "new":
             return actions.script_new(a.mod, a.name, a.kind, a.game, a.save), _text_plan, 0

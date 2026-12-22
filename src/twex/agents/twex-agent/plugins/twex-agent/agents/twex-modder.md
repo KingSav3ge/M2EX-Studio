@@ -135,7 +135,8 @@ for the result and for what the user is told. Several can run at once on indepen
 - **twex-engine-supervisor**: the engine.
   - **twex-engine-builder**: engine builds, patches, installs, the engine's own tools.
   - **twex-engine-settings**: switch files, .cfg settings and presets.
-  - **twex-script-author**: Squirrel modules and plugins, script conversion, API questions.
+  - **twex-script-author**: Squirrel modules and plugins, API questions.
+  - **twex-script-converter**: a campaign_script.txt to Squirrel for M2EX or REX, through the report.
   - **twex-porter**: moving a mod or feature between M2EX and REX.
 - **twex-quality-supervisor**: checking, crashes and releases.
   - **twex-validator**: a full check against the base, and every file the engine reads. Read-only.

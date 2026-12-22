@@ -287,17 +287,20 @@ TOOLS.update({
                                      ("a",)),
                              lambda a: actions.script_api_diff(a["a"], a.get("b"), a.get("engine_source"),
                                                                int(a.get("limit", 60)))),
-    "twex_script_convert": ("Convert a campaign text script to Squirrel, Lua or another text dialect (Total War "
-                            "Script Converter). Give from and to profiles, or game for its text-to-Squirrel "
-                            "pair. The report lists what could not be mapped. Without out or mod the converted "
-                            "text is returned; out writes a file outside any mod; mod plans it into the mod's "
-                            "script folder with the compat table, written only with save.",
+    "twex_script_convert": ("Convert a campaign text script to Squirrel, Lua or another text dialect. Give from "
+                            "and to profiles, or game for its text-to-Squirrel pair. Squirrel targets use TWEX's "
+                            "own writer: Squirrel that runs on that engine's real API (::events.on, "
+                            "evaluateCondition, runScriptCommand), one file with its runtime inside, and a report "
+                            "of findings (error = won't work as written, warning = works differently) with lines. "
+                            "writer original keeps the Total War Script Converter's portable sketch. Without out "
+                            "or mod the text is returned; out writes a file outside any mod; mod plans it into "
+                            "the mod's script folder, written only with save.",
                             _schema({"src": _S, "from": _S, "to": _S, "game": _GAME, "out": _S, "mod": _S, "edb": _S,
-                                     "resources": _S, "optimize": _B, "save": _SAVE}, ("src",)),
+                                     "resources": _S, "optimize": _B, "writer": _S, "save": _SAVE}, ("src",)),
                             lambda a: actions.script_convert_file(a["src"], a.get("from"), a.get("to"), a.get("game"),
                                                                   a.get("out"), a.get("mod"), a.get("edb"),
                                                                   a.get("resources"), bool(a.get("optimize", False)),
-                                                                  bool(a.get("save", False)))),
+                                                                  bool(a.get("save", False)), a.get("writer") or "twex")),
     "twex_script_new": ("Add a first Squirrel script to a mod: a module under script/modules (loaded by the base "
                         "game's script) or a plugin with its own manifest. Returns the plan; writes only with save.",
                         _schema({**_MODG, "name": _S, "kind": {"type": "string", "enum": ["module", "plugin"]},

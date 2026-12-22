@@ -44,8 +44,8 @@ class CodexIntegrationTests(unittest.TestCase):
         self.assertFalse(named - tools, f"Missing tools {named - tools}")
         agents = [tomllib.loads(p.read_text(encoding="utf-8"))
                   for p in (ROOT / "codex/agents").glob("*.toml")]
-        self.assertEqual(len(agents), 32)
-        self.assertEqual(len({a["name"] for a in agents}), 32)
+        self.assertEqual(len(agents), 33)
+        self.assertEqual(len({a["name"] for a in agents}), 33)
         self.assertIn("twex-modder", {a["name"] for a in agents})
         for a in agents:
             self.assertTrue(all(a.get(k) for k in ("name", "description", "developer_instructions")))
