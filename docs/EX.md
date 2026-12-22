@@ -40,7 +40,8 @@ twex ex switch-new MOD descr_ex.txt --save
   engine no longer reads. It also lists the lines the engine skips completely.
 - `switch-set` finds each key's file, changes the line in place (or un-comments it, or adds it at
   the end), and refuses values the engine wouldn't read. `null` comments a key out (`--remove`
-  deletes the line). `yes`, `on` and `1` become `true`. `--force` writes anyway.
+  deletes the line). `yes`, `on` and `1` become `true` (`ui_panels` takes `on` and `off` as they are).
+  `--force` writes anyway.
 - `switch-new` starts a file with every key the engine reads, commented out, grouped.
 - Checks across files (`check --only ex`): `model_battle_source text` without
   `descr_model_battle.txt`; `default_recruitment_slots 0` with no `recruitment_slots` in

@@ -209,7 +209,7 @@ def anim_strat(mod, query: str = "", base_data=None, game=None) -> dict:
             continue
         skel = x.skeletons[0] if x.skeletons else None
         t = types.get(skel) if skel else None
-        table = st.slot_table(t, types) if t is not None else []
+        table = st.slot_table(t, types, g == "rex") if t is not None else []
         files = st.cas_files(x, lambda p: m.find(p))
         rows.append({"model": x.name, "line": x.line + 1, "skeletons": x.skeletons,
                      "skeleton_found": bool(skel and skel in all_types),
@@ -259,7 +259,7 @@ def anim_strat_model(mod, name: str, base_data=None, game=None) -> dict:
                 except cas_mod.CasError:
                     pass
     return {"model": x.name, "skeletons": x.skeletons, "scale": x.scale, "indiv_range": x.indiv_range,
-            "slots": st.slot_table(t, types) if t is not None else [],
+            "slots": st.slot_table(t, types, g == "rex") if t is not None else [],
             "skeleton_in_text": t is not None, "walk_ground_travel_m": walk_travel,
             "model_files": files, "geometry": geometry, "textures": [tx for tx, _l in x.textures],
             "issues": x.issues}
@@ -291,12 +291,13 @@ def strat_checks(c) -> None:
                       (x.skeleton_line or x.line) + 1)
         t = types.get(x.skeletons[0]) if x.skeletons else None
         if t is not None:
-            table = st.slot_table(t, types)
+            table = st.slot_table(t, types, c.game.id == "rex")
             miss = [r["slot"] for r in table if r["needed"] and not r["cas"]]
             if miss:
                 c.add("strat.slot_missing", "error",
                       f"Strat model '{x.name}': its skeleton {t.name} has no {', '.join(miss)} clip; the map "
-                      "needs these to stand and walk (and the default one to skin the model).", path, x.line + 1)
+                      "needs these to stand and walk" + (" (and the default one to skin the model)."
+                                                         if "default" in miss else "."), path, x.line + 1)
         rr = getattr(c, "rr", False)
         for f in st.cas_files(x, lambda p: m.find(p)):
             if not f["found"] and rr:

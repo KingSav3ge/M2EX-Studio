@@ -94,7 +94,11 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.1** ([CHANGELOG 1.3.1](CHANGELOG.md#twex-131-the-run-log-twex-stats-and-false-alarms-fixed)):
+> **Status: version 1.3.2** ([CHANGELOG 1.3.2](CHANGELOG.md#twex-132-more-false-alarms-fixed)): more false alarms
+> fixed, found on the plain games' own files: lakes and other sea colours, Rome's campaign characters, `ui_panels on`,
+> and scripts that try one engine call and fall back to another.
+>
+> 1.3.1 ([CHANGELOG 1.3.1](CHANGELOG.md#twex-131-the-run-log-twex-stats-and-false-alarms-fixed)):
 > TWEX records how its own runs went, and `twex stats` shows its successes and failures and each mod's open, new
 > and solved issues; false fatal findings on DLVA and AWiTW are fixed; the MCP server keeps running after an
 > unexpected error; and the REX script templates have real beliefs.

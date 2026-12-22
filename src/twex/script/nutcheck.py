@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 PITFALL_WHAT = {
     "base": "'base' is a reserved word: as a name, parameter or table key it stops the whole module compiling",
@@ -72,9 +72,47 @@ def _strip(line: str) -> str:
     return "".join(out)
 
 
+def _closing(code: str, at: int) -> int:
+    """The index just after the bracket that closes the one at `at`."""
+    pair = {"(": ")", "{": "}", "[": "]"}
+    o, c, depth = code[at], pair[code[at]], 0
+    for i in range(at, len(code)):
+        if code[i] == o:
+            depth += 1
+        elif code[i] == c:
+            depth -= 1
+            if not depth:
+                return i + 1
+    return len(code)
+
+
+def guarded(code: str) -> Tuple[List[Tuple[int, int]], List[Tuple[int, int]]]:
+    """(try bodies, probe lists) as character ranges of code without comments and strings. A probe list is what
+    a foreach goes through when its body starts with a try: foreach (f in [@() a.x(), @() b.y()]) { try ... }.
+    A name missing there is caught and the script goes on to its next way."""
+    tries, probes = [], []
+    for m in re.finditer(r"(?<![\w.])try\b\s*", code):
+        if code[m.end():m.end() + 1] == "{":
+            tries.append((m.end(), _closing(code, m.end())))
+        else:
+            end = code.find("\n", m.end())
+            tries.append((m.end(), end if end >= 0 else len(code)))
+    for m in re.finditer(r"(?<![\w.])foreach\s*\(", code):
+        end = _closing(code, m.end() - 1)
+        if re.match(r"\s*\{?\s*try\b", code[end:]):
+            probes.append((m.end(), end))
+    return tries, probes
+
+
+def inside(at: int, ranges) -> bool:
+    return any(a <= at < b for a, b in ranges)
+
+
 def pitfalls(text: str) -> List[dict]:
     lines = text.split("\n")
     code = [_strip(x) for x in lines]
+    tries, probes = guarded("\n".join(code))
+    start = 0
     defined: Dict[str, int] = {}
     for n, line in enumerate(code, 1):
         m = re.search(r"\blocal\s+function\s+(\w+)", line) or re.search(r"\blocal\s+(\w+)\s*=\s*(?:function|@\()", line)
@@ -85,7 +123,8 @@ def pitfalls(text: str) -> List[dict]:
         hits = []
         if re.search(r"(?<![\w.$])base\b(?!\s*\.)", line) and not re.search(r"\bbase_\w", line):
             hits.append("base")
-        if re.search(r"\.find\s*\(", line):
+        at, start = start, start + len(line) + 1
+        if any(not inside(at + m.start(), probes) for m in re.finditer(r"\.find\s*\(", line)):
             hits.append("find")
         if re.search(r"\bhasSeaAccess\b", lines[n - 1].split("//")[0]):
             hits.append("seaaccess")
@@ -93,7 +132,7 @@ def pitfalls(text: str) -> List[dict]:
             hits.append("onestring")
         if re.search(r"(?<![\w$])delete\s", line):
             hits.append("delete")
-        if re.search(r"::campaign\.", line):
+        if any(not inside(at + m.start(), tries + probes) for m in re.finditer(r"::campaign\.", line)):
             hits.append("campaign")
         if re.search(r"\b(?:ut|unitType|utype|type|t)\.name\s*=(?!=)", line):
             hits.append("unitname")

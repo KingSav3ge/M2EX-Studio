@@ -57,7 +57,8 @@ def _caps_needs(c, vals) -> None:
         c.add("ex.needs_modeldb", "fatal", "model_battle_source modeldb, but unit_models/battle_models.modeldb is "
               "missing.", caps, vals["model_battle_source"].line)
     for key, fname in (("vegetation_source", "descr_vegetation.txt"), ("items_source", "descr_items.txt"),
-                       ("geography_source", "descr_geography_new.txt")):
+                       ("geography_source", "descr_geography.txt" if c.game.id == "rex"
+                        else "descr_geography_new.txt")):
         if _v(vals, key) == "text" and not mod.find(fname):
             c.add("ex.needs_text_source", "error", f"{key} text, but {fname} isn't there to read.", caps,
                   vals[key].line)

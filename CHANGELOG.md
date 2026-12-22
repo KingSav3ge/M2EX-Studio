@@ -2,6 +2,24 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWEX 1.3.2: more false alarms fixed
+
+2026-12-22. Details in [HANDOFF.md](HANDOFF.md).
+
+- Map: lakes and the sea's other blues (red 41 with green 140 or 141) are water, as in both engines. They are no longer
+  a fatal "colour belongs to no region", and a port beside them is no longer dry.
+- Rome (REX): campaign map characters are checked by Rome's own clip names (`stand`, `stand_to_walk` ...) and need no
+  default pose; `geography_source text` looks for Rome's `descr_geography.txt`; commas between a mercenary pool's
+  regions are read as separators.
+- `ui_panels` takes on and off as well as true and false. TWEX notes that only newer engine builds read it.
+- Scripts: an engine call inside a `try`, or in a list of ways that a loop tries in turn, is no longer reported as an
+  unknown member or as the `campaign` pitfall. With an engine checkout, names its source registers count as known even
+  when its API file hasn't been written again yet.
+- campaign_script.txt: the lines inside `add_events`, `spawn_army` and `set_faction_banner` blocks are no longer
+  taken for unknown commands.
+- `ex catalogue` reads newer engine sources properly: on/off switches, settings that may stand on several lines, and
+  no words from other files' parsers.
+
 ## TWEX 1.3.1: the run log, twex stats and false alarms fixed
 
 2026-12-22. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
