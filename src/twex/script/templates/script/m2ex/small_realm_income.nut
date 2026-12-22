@@ -25,18 +25,21 @@ local function I() { return ::dlvaInc }
 local function st() { return I().store("purse", { own = {}, given = {} }) }
 local STIPEND = [0, 600, 400, 200]
 
+// what 01_purse.nut pays through the same purse for other scripts
+local function others(f) { return "dlvaPurse" in getroottable() ? ::dlvaPurse.total(f) : 0 }
+
 local function apply() {
     local S = st(), n = 0
     foreach (f in I().factions()) {
         local name = "", towns = 0, cur = 0
-        try { name = f.name; towns = f.settlementCount; cur = f.kingsPurse } catch (e) { continue }
+        try { name = f.name; towns = f.settlementCount; cur = f.kingsPurse - others(f) } catch (e) { continue }
         if (name == "slave" || name == "") continue
         local k = "f" + f.id
         local given = k in S.given ? S.given[k] : 0
         if (!(k in S.own)) S.own[k] <- cur - given
         local want = towns >= 1 && towns < STIPEND.len() ? STIPEND[towns] : 0
         if (want == given && cur == S.own[k] + given) continue
-        try { f.kingsPurse = S.own[k] + want; S.given[k] <- want; n++ } catch (e) { log("set failed for " + name + ": " + e) }
+        try { f.kingsPurse = S.own[k] + want + others(f); S.given[k] <- want; n++ } catch (e) { log("set failed for " + name + ": " + e) }
     }
     if (n > 0) log("purse set for " + n + " realms")
 }

@@ -4,7 +4,7 @@
 //
 // Post-battle kill statistics for both sides, shared by the M2EX and the REX set. When a battle ends
 // (BattleFinished, or PostBattle for an auto-resolved one) it reads every side, army and unit from
-// Battle.current() and keeps the result as a plain table. The DLVA UI shows the latest one in a
+// battle.recent() and keeps the result as a plain table. The DLVA UI shows the latest one in a
 // "Battle report" window, opened by itself after a battle or from the map's context menu.
 //
 //   ::dlvaBattle.last          the latest report, or null
@@ -35,13 +35,17 @@ if (!("dlvaBattle" in getroottable())) {
     local RESULTS = { [-1] = "undecided", [0] = "defeat", [1] = "draw", [2] = "victory" }
     local SUCCESS = ["close", "average", "clear", "crushing"]
 
+    // battle.current() is null once a battle has closed, which is when PostBattle runs, so read
+    // battle.recent() first: the same record, still readable after the battle.
     local function current() {
-        try { return ::Battle.current() } catch (e) {}
+        try { local b = ::battle.recent(); if (b != null) return b } catch (e) {}
+        try { return ::battle.current() } catch (e) {}
         return null
     }
     local function turnNow() {
-        try { return ::game.turnNumber() } catch (e) {}
-        return -1
+        try { local n = ::Campaign.current().turnNumber; if (n != null) return n } catch (e) {}
+        try { local n = ::game.campaign().turnNumber; if (n != null) return n } catch (e) {}
+        return -1   // not in a campaign
     }
 
     B.snapshot <- function() {
@@ -56,7 +60,7 @@ if (!("dlvaBattle" in getroottable())) {
             local res = g(side, "result", -1)
             local out = { index = i, result = g(RESULTS, res, "undecided"), success = g(SUCCESS, g(side, "success", 0), ""),
                 factions = [], started = g(side, "startingSoldiers", 0), ended = 0,
-                killed = 0, lost = 0, routed = 0, prisoners = 0, armies = [] }
+                fielded = 0, killed = 0, lost = 0, routed = 0, prisoners = 0, armies = [] }
             for (local f = 0; f < g(side, "factionCount", 0); f++) {
                 local fac = callOn(side, "faction", null, f)
                 if (fac != null) out.factions.append(g(fac, "displayName") ?? g(fac, "name", "?"))
@@ -67,7 +71,7 @@ if (!("dlvaBattle" in getroottable())) {
                 if (ba == null) continue
                 local gen = g(ba, "general")
                 local rec = g(gen, "record")
-                local army = { general = g(rec, "fullName") ?? g(rec, "displayName") ?? "", generalKills = g(ba, "generalKills", 0),
+                local army = { general = g(rec, "displayName") ?? g(rec, "fullName") ?? "", generalKills = g(ba, "generalKills", 0),
                     generalsKilled = g(ba, "generalsKilled", 0), units = [] }
                 for (local u = 0; u < g(ba, "unitCount", 0); u++) {
                     local us = callOn(ba, "unitStats", null, u)
@@ -81,10 +85,13 @@ if (!("dlvaBattle" in getroottable())) {
                     out.routed += row.routed
                     out.prisoners += row.prisoners
                     out.ended += row.end
+                    out.fielded += row.start
                     army.units.append(row)
                 }
                 out.armies.append(army)
             }
+            // The engine's own starting count leaves out generals and their officers; the units' figures do not.
+            if (out.fielded > 0) out.started = out.fielded
             rep.sides.append(out)
         }
         return rep
@@ -98,7 +105,7 @@ if (!("dlvaBattle" in getroottable())) {
         if (why == "PostBattle" && B._afterFinished) { B._afterFinished = false; return }
         B._afterFinished = why == "BattleFinished"
         local rep = B.snapshot()
-        if (rep == null || rep.sides.len() == 0) return
+        if (rep == null || rep.sides.len() == 0) { log("battle report skipped (" + why + "): no battle to read"); return }
         B.last = rep
         B.history.insert(0, rep)
         if (B.history.len() > 10) B.history.resize(10)

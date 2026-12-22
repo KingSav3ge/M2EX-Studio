@@ -265,3 +265,9 @@ function dlva_form_force(id, fn) {
     form(f, BYID[id], "console"); return "formed"
 }
 function dlva_form_probe() { API.rename = null; API.give = null; local me = playerFaction(); log("player " + S(fname(me)) + "; formed " + store().formed.len()); return "see [FORM] lines" }
+
+// A plain function is local to this file: put these on the root table for the console and other scripts.
+::dlva_form_name <- dlva_form_name
+::dlva_form_status <- dlva_form_status
+::dlva_form_force <- dlva_form_force
+::dlva_form_probe <- dlva_form_probe

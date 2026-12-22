@@ -21,6 +21,7 @@ let settings = require("ui.dlva.settings")
 let makePanels = require("ui.dlva.scrolls")
 
 let px = theme.px
+let ask = game.ask
 let said = {}
 function logOnce(key, msg) {
   if (key in said)
@@ -62,9 +63,9 @@ return function(R) {
   }
 
   let mapMenu = @() {
-    watch = [menuOpen, menuItems]
+    watch = [menuOpen, menuItems, menuAt]
     size = [sw(100), sh(100)]
-    children = w.popup(menuOpen, w.menuItems(menuItems.get(), @() menuOpen.set(false)), { pos = menuAt })
+    children = w.popup(menuOpen, w.menuItems(menuItems.get(), @() menuOpen.set(false)), { pos = menuAt.get() })
   }
 
   // ---------------------------------------------------------------- tooltip extras
@@ -165,7 +166,11 @@ return function(R) {
     let h = game.hovered()
     let name = function(o) { try { return o?.name ?? o?.shortName ?? (o == null ? "-" : "?") } catch (_e) { return "?" } }
     let ctxBits = game.context()
-    let text = $"engine {game.engine()}  screen {game.screen()}  context {ctxBits}\nsettlement {name(h.settlement)}  fort {name(h.fort)}\ncharacter {name(h.character)}\nmap mode {game.mapMode()}  {game.mapModeHover()}"
+    let rate = game.fps()
+    let tile = game.hoveredTile()
+    let where = tile == null ? "" : $"  tile {tile[0]},{tile[1]}"
+    let fpsText = rate == null ? "" : $"  {rate.tointeger()} fps"
+    let text = $"engine {game.engine()}  screen {game.screen()}  context {ctxBits}{fpsText}{where}\nsettlement {name(h.settlement)}  fort {name(h.fort)}\ncharacter {name(h.character)}\nmap mode {game.mapMode()}  {game.mapModeHover()}"
     if (text != devInfo.get())
       devInfo.set(text)
   }
@@ -194,6 +199,8 @@ return function(R) {
     update = function() {
       pollTooltip()
       pollDev()
+      if (game.campaignMap())
+        ask(game.root("dlvaMap"), "_drawPictures", null)
       panels.poll()
       local keys = ""
       foreach (k, _ in R._windows)
@@ -207,13 +214,17 @@ return function(R) {
   }
 
   let prefs = R?.prefs ?? {}
+  // daRg names mouse buttons "M:0" (left), "M:1" (right) and "M:2" (middle); the prefs may use the
+  // friendlier LMB / RMB / MMB, which daRg itself does not know.
+  let MOUSE = { LMB = "M:0", RMB = "M:1", MMB = "M:2" }
+  let key = @(k) type(k) == "string" ? (MOUSE?[k.toupper()] ?? k) : k
   return @() {
     watch = windowKeys
     size = [sw(100), sh(100)]
     hotkeys = [
-      [prefs?.mapMenuKey, openMapMenu],
-      [prefs?.mapMenuKey2, openMapMenu],
-      [prefs?.devKey, function() { R._devForced <- true; devOn.set(!devOn.get()) }]
+      [key(prefs?.mapMenuKey), openMapMenu],
+      [key(prefs?.mapMenuKey2), openMapMenu],
+      [key(prefs?.devKey), function() { R._devForced <- true; devOn.set(!devOn.get()) }]
     ].filter(@(h) h[0] != null && h[0] != "")
     children = [frame, tipExtra, mapMenu, panels.component, settingsWindow, devOverlay].extend(windows())
   }

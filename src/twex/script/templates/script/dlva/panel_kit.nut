@@ -24,9 +24,10 @@
 //
 // ::dlvaUIArt keys (see either 00_panel_kit.nut for a full example):
 //   engine   "m2ex" or "rex"
-//   dir      art folder, e.g. "data/ui_hd/dlva_panels/"
-//   colours  { body, gold, muted, dim, good, bad, warn, ink } as [r, g, b]
+//   dir      art folder, e.g. "data/ui_hd/dlva_panels/", or null to draw plain frames and icons without art files
+//   colours  { body, gold, muted, dim, good, bad, warn, ink, on } as [r, g, b]; "on" is the text of a selected tab
 //   window   { w, h } in design pixels
+//   back     [r, g, b, a] drawn solid under the window art, so the map never shows through it
 //   scrolls  names of the game's large scrolls; the launcher bar hides while one is open
 //   icons    { key = icon } for kit.iconFor(key); fallbackIcon when a key is missing
 //   shelf    { screenId = { name, page, parent } } to place screens on the bar
@@ -58,6 +59,8 @@ if (!("dlvaUI" in getroottable())) {
     U.drawRect <- function(x, y, w, h, r, g, b, a = 255) { U._cmds.append(["r", x, y, w, h, r, g, b, a]) }
     // new primitives
     U.image <- function(path, x, y, w, h, tint = 0xFFFFFFFF) { U._cmds.append(["i", x, y, w, h, path, tint]) }
+    // part of a picture: the whole picture would fill ix, iy, iw, ih (from this box's corner); only the box shows
+    U.imagePart <- function(path, x, y, w, h, ix, iy, iw, ih, tint = 0xFFFFFFFF) { U._cmds.append(["c", x, y, w, h, path, tint, ix, iy, iw, ih]) }
     U.box <- function(x, y, w, h, fill, border, bw = 1, radius = 0) { U._cmds.append(["b", x, y, w, h, fill, border, bw, radius]) }
     U.label <- function(t, x, y, w, h, font, size, col, align = 0) { U._cmds.append(["L", x, y, w, h, font, size, col, align, t == null ? "" : t.tostring()]) }
     U.para <- function(t, x, y, w, h, font, size, col) { U._cmds.append(["W", x, y, w, h, font, size, col, t == null ? "" : t.tostring()]) }
@@ -108,9 +111,17 @@ if (!("kit" in ::dlvaUI)) {
     local A = ("dlvaUIArt" in getroottable()) ? ::dlvaUIArt : {}
     local function opt(key, fallback) { return (key in A) ? A[key] : fallback }
     local ART = opt("dir", "data/ui_hd/dlva_panels/")
+    // The renderer loads _artProbe (the window frame picture). If it never loads, the art folder is not in
+    // this game (the scripts are running under another mod): _noArt is set and the kit draws the plain look instead.
+    U._artProbe <- null; U._noArt <- false
+    // dir = null: no art files. Frames, buttons and icons are drawn as flat shapes in these colours.
+    local PLAIN = { panel9 = [[28, 23, 18, 255], [184, 154, 90, 255], 4], bar9 = [[14, 12, 10, 255], [103, 78, 47, 255], 3],
+        plaque9 = [[74, 60, 42, 255], [140, 112, 70, 255], 4], plaque9_hot = [[106, 86, 64, 255], [255, 224, 160, 255], 4],
+        plaque9_on = [[246, 204, 131, 255], [255, 224, 160, 255], 4], plaque9_off = [[48, 42, 36, 255], [80, 66, 48, 255], 4] }
     local function rgba(c, a = 255) { return [c[0], c[1], c[2], a] }
     local C = { body = [245, 230, 200], gold = [246, 204, 131], muted = [205, 186, 153], dim = [162, 143, 116],
                 good = [185, 221, 141], bad = [245, 153, 127], warn = [249, 195, 115], ink = [32, 23, 15] }
+    C.on <- ART == null ? C.ink : [255, 244, 214]   // text on a selected tab: the plain plaque is bright gold, the painted one dark bronze
     foreach (key, v in opt("colours", {})) C[key] <- v
     local K = {
         C = C, engine = opt("engine", ""), caps = opt("caps", {}),
@@ -120,15 +131,27 @@ if (!("kit" in ::dlvaUI)) {
     if (!("dlvaUIArt" in getroottable())) log("no ::dlvaUIArt: using the default art folder, colours and no scroll list")
     local ICONS = opt("icons", {})
     local FALLBACK_ICON = opt("fallbackIcon", "tab_realm")
+    // Solid colour under the window art, so slightly see-through art does not let the map show.
+    local BACK = opt("back", [25, 20, 15, 255])
 
-    K.art <- function(name) { return ART + name + ".png" }
-    K.image <- function(name, x, y, w, h, tint = 0xFFFFFFFF) { U.image(K.art(name), x, y, w, h, tint) }
+    K.art <- function(name) { return (ART == null ? "" : ART) + name + ".png" }
+    K.image <- function(name, x, y, w, h, tint = 0xFFFFFFFF, caption = null) {
+        if (ART != null) { U.image(K.art(name), x, y, w, h, tint); return }
+        // a plain medallion with an initial: the caption's (a screen's own name), else the icon's ("tab_ledger" shows L)
+        local cut = name.indexof("_")
+        local from = caption != null && caption != "" ? caption : (cut == null ? name : name.slice(cut + 1))
+        local lead = from[0] & 0xFF, size = lead < 0x80 ? 1 : (lead < 0xE0 ? 2 : (lead < 0xF0 ? 3 : 4))   // bytes in the first UTF-8 letter
+        local letter = from.slice(0, size).toupper()
+        U.box(x, y, w, h, [58, 46, 32, 255], tint == 0xFFFFFFFF ? [246, 204, 131, 255] : [140, 112, 70, 255], 2, (w < h ? w : h) / 2)
+        U.label(letter, x, y, w, h, "title", (h * 0.55).tointeger(), rgba(C.gold), 0)
+    }
     // The icon for a key of this game's icons table (a faith on M2EX, a culture on REX), or the fallback.
     K.iconFor <- function(key) { return (key != null && (key in ICONS)) ? ICONS[key] : FALLBACK_ICON }
     K.faithIcon <- K.iconFor   // the old name, kept for screens written before the kit was shared
     // Does this game's UI have it? Keys are in caps of ::dlvaUIArt; unknown keys answer false.
     K.has <- function(cap) { return (cap in K.caps) && K.caps[cap] == true }
     K.nine <- function(nm, x, y, w, h, b, tint = 0xFFFFFFFF) {
+        if (ART == null) { local p = (nm in PLAIN) ? PLAIN[nm] : PLAIN.panel9; U.box(x, y, w, h, p[0], p[1], 1, p[2]); return }
         local xs = [x, x + b, x + w - b], ws = [b, w - 2 * b, b]
         local ys = [y, y + b, y + h - b], hs = [b, h - 2 * b, b]
         local rn = ["t", "m", "b"], cn = ["l", "c", "r"]
@@ -148,7 +171,7 @@ if (!("kit" in ::dlvaUI)) {
     K.card <- function(x, y, w, h, hot = false) {
         U.box(x, y, w, h, hot ? [65, 46, 29, 255] : [32, 24, 18, 255], hot ? [204, 158, 96, 255] : [101, 77, 49, 255], 1, 4)
     }
-    K.rule <- function(x, y, w) { U.image(ART + "rule.png", x, y, w, 14) }
+    K.rule <- function(x, y, w) { if (ART == null) U.box(x, y + 6, w, 2, [140, 112, 70, 255], [140, 112, 70, 255], 0, 0); else U.image(ART + "rule.png", x, y, w, 14) }
     K.bar <- function(x, y, w, h, frac, col = null) {
         if (frac < 0) frac = 0.0; if (frac > 1) frac = 1.0
         K.nine("bar9", x, y, w, h, h / 2 < 6 ? h / 2 : 6)
@@ -160,7 +183,7 @@ if (!("kit" in ::dlvaUI)) {
         local hit = U.hitRect(x, y, w, h, tip, label + "|" + item)
         local hov = enabled && hit.hovered
         K.nine(!enabled ? "plaque9_off" : (active ? "plaque9_on" : (hov ? "plaque9_hot" : "plaque9")), x, y, w, h, 10)
-        local c = !enabled ? K.C.dim : (active ? K.C.ink : (hov ? [250, 236, 200] : K.C.body))
+        local c = !enabled ? K.C.dim : (active ? K.C.on : (hov ? [250, 236, 200] : K.C.body))
         U.label(label, x + 4, y, w - 8, h, "body", h >= 30 ? 16 : 14, rgba(c), 0)
         return enabled && hit.clicked
     }
@@ -277,34 +300,136 @@ if (!("kit" in ::dlvaUI)) {
         seen.name = got; seen.up = got != ""
         return seen.up
     }
+    // ---- the launcher: a ledge standing on the game's own campaign HUD, built from the HUD's own art
+    // ::dlvaUIArt.dock: top = clear rows above the HUD art (HUD sprite px), band = the strategy-page sprite the
+    // ledge is cut from (its top rows, at the HUD's own scale), lip = how many of those rows are its upper
+    // moulding (the buttons are centred in the field under it), skip = rows to leave off its top when the sprite's
+    // first rows are not a clean edge (a skin with stray pixels there), ring / disc = the shared-page button pieces,
+    // size = button size, side = "left" (over the radar) or "right", clear = [outer, inner] HUD px left free at
+    // the ledge's two ends (the message column, a button that stands above the HUD), corner = "top" to keep the
+    // bar in the top-right corner instead.
+    // The defaults are Medieval II's: 6 clear rows above its HUD art, the message column at the left edge, and the
+    // missions button at the radar part's inner end, which stands above the HUD and 16 px past the part (over).
+    local DOCK = { top = 6, band = "STRAT_HUD_MIDDLE", lip = 2, skip = 0, ring = "BUTTON_OUTER_RING_LGE", disc = "BLANK_BUTTON_IMAGE",
+        side = "left", clear = [48, 47], over = 16, size = 42, corner = "hud" }
+    foreach (key, v in opt("dock", {})) DOCK[key] <- v
+    if (!("panel" in DOCK)) DOCK.panel <- DOCK.side == "left" ? "STRAT_HUD_LEFT" : "STRAT_HUD_RIGHT"
+    // One of the game's own sprites: { picture, width, height }, or null. Pages load late, so a miss is asked again.
+    local sprites = {}, spriteTick = 0
+    K.sprite <- function(page, name) {
+        if (name == null || name == "") return null
+        local key = page + ":" + name
+        if (key in sprites) { local c = sprites[key]; if (c.s != null || spriteTick - c.at < 60) return c.s }
+        local s = null
+        try { s = ::ui.sprite(page, name) } catch (e) {}
+        try { if (s != null && (s.picture == null || s.picture == "" || s.width <= 0 || s.height <= 0)) s = null } catch (e) { s = null }
+        sprites[key] <- { s = s, at = spriteTick }
+        return s
+    }
+    // Where the ledge can stand, in kit units: { y = the HUD's top edge, x0, x1 = the free run of that edge }, or null.
+    local hud = { tick = 0, r = null, said = "" }
+    K.hudRect <- function() {
+        hud.tick++
+        if (hud.tick % 10 != 1) return hud.r
+        local r = null, note = "no campaign_hud"
+        try {
+            local e = ::ui.element("campaign_hud")
+            if (e != null && e.valid == true && e.screenWidth > 0 && e.screenHeight > 0 && e.width > 0 && e.height > 0) {
+                local k = U._scale, sx = e.screenWidth.tofloat() / e.width, sy = e.screenHeight.tofloat() / e.height
+                local p = K.sprite("strategy", DOCK.panel)
+                local pw = (p == null ? 281 : p.width) * sx / k, out = DOCK.clear[0] * sx / k, inn = DOCK.clear[1] * sx / k
+                local right = (e.screenX + e.screenWidth) / k
+                r = { sy = sy / k, y = (e.screenY + DOCK.top * sy) / k, x0 = e.screenX / k + out, x1 = e.screenX / k + pw - inn }
+                // keep0..keep1: the run windows stay out of, the HUD part and whatever stands past its inner end
+                r.keep0 <- e.screenX / k; r.keep1 <- e.screenX / k + pw + DOCK.over * sx / k
+                if (DOCK.side != "left") { r.x0 = right - pw + inn; r.x1 = right - out; r.keep0 = right - pw - DOCK.over * sx / k; r.keep1 = right }
+                note = "hud " + e.screenX + "," + e.screenY + " " + e.screenWidth + "x" + e.screenHeight + " of " + e.width + "x" + e.height
+            }
+        } catch (x) { note = "campaign_hud: " + x }
+        if (note != hud.said) { hud.said = note; log("bar: " + note) }
+        hud.r = r
+        return r
+    }
+    // One round button of the bar, as the game builds its own: disc, picture, ring.
+    local function dockButton(t, x, y, d, lit, on, nm) {
+        local tint = lit ? 0xFFFFFFFF : 0xFFD6D6D6
+        local ring = K.sprite("shared", DOCK.ring), disc = K.sprite("shared", DOCK.disc)
+        local own = ("sprite" in t) ? K.sprite(("spritePage" in t) ? t.spritePage : "strategy", t.sprite) : null
+        if (own == null && ART != null) { K.image(t.icon, x, y, d, d, tint, nm); if (on) U.box(x - 1, y - 1, d + 2, d + 2, [0, 0, 0, 0], [246, 204, 131, 255], 2, (d + 2) / 2); return }
+        if (ring == null || disc == null) { K.image(t.icon, x + 2, y + 2, d - 4, d - 4, tint, nm); return }
+        local a = d * 0.07, b = d * 0.11
+        U.image(disc.picture, x + a, y + a, d - 2 * a, d - 2 * a, tint)
+        if (own != null) U.image(own.picture, x + b, y + b, d - 2 * b, d - 2 * b, tint)
+        else {
+            local cut = t.icon.indexof("_"), from = nm != null && nm != "" ? nm : (cut == null ? t.icon : t.icon.slice(cut + 1))
+            local lead = from[0] & 0xFF, size = lead < 0x80 ? 1 : (lead < 0xE0 ? 2 : (lead < 0xF0 ? 3 : 4))
+            U.label(from.slice(0, size).toupper(), x, y, d, d, "title", (d * 0.5).tointeger(), rgba(lit ? [40, 28, 16] : [70, 54, 36]), 0)
+        }
+        U.image(ring.picture, x, y, d, d, 0xFFFFFFFF)
+        if (on) U.box(x, y, d, d, [0, 0, 0, 0], [246, 204, 131, 255], 2, d / 2)
+    }
+    K.dock <- { x = 0, y = 0, w = 0, h = 0, on = false, top = true, keep0 = 0, keep1 = 0 }
     K._draw <- function() {
         local live = true
         try { live = (U.context() & ::Enum.UiContext.campaignLive) != 0 } catch (e) {}
         if (!live) return
         local sz = U.screenSize()
-        // one slim bar in the top-right corner instead of a column of blocks on the right edge.
-        // Each entry is its medallion with its name under it; no box behind it. Hover lights the
-        // medallion and its name; the open screen gets a gold underline.
-        local cw = 88, bh = 62, shown = K.tabs.filter(@(t) K.rootOf(t.id) == t.id), n = shown.len()
-        local bw = cw * n + 16, bx = sz[0] - bw - 12, by = 8
-        local barOn = !K.scrollUp() || K.open != null
-        if (barOn) U.box(bx, by, bw, bh, [20, 15, 11, 150], [120, 92, 58, 200], 1, 6)
-        local cx = bx + 8
-        // The game's own scrolls open under this corner: give way while one is up, unless one of your screens is open.
-        if (barOn) foreach (t in shown) {
-            local on = K.rootOf(K.open) == t.id
-            local nm = ("name" in t) ? t.name : t.title
-            local hit = U.hitRect(cx, by, cw, bh, t.tip, t.id)
-            local lit = on || hit.hovered
-            K.image(t.icon, cx + (cw - 38) / 2, by + 3, 38, 38, lit ? 0xFFFFFFFF : 0xFFC8B89E)
-            K.label(nm, cx, by + 40, cw, 16, 13, on ? K.C.gold : (hit.hovered ? [250, 236, 200] : K.C.muted), 0)
-            if (on) U.box(cx + 16, by + bh - 4, cw - 32, 2, [241, 193, 113, 255], [241, 193, 113, 255], 0, 1)
-            if (hit.clicked) { local id = t.id; K.pending.append(function() { if (K.rootOf(K.open) == id) K.close(); else K.toggle(id) }) }
-            cx += cw
+        spriteTick++
+        if (ART != null && U._noArt) { log("no pictures in " + ART + " here: drawing the plain look"); ART = null; C.on = C.ink }
+        // The bar is a ledge on the HUD's right part: the game's round buttons on a strip of the HUD's own
+        // stone, as wide as the part under it. A button's name is its tooltip, as for the game's own buttons.
+        // With no HUD to stand on (or dock.corner = "top") the same strip sits in the top-right corner.
+        local shown = K.tabs.filter(@(t) K.rootOf(t.id) == t.id), n = shown.len()
+        local d = DOCK.size, gap = 6, pad = 10
+        local r = DOCK.corner == "top" ? null : K.hudRect()
+        // too many buttons for the free run: they get smaller, down to 30, before the ledge grows inwards
+        if (r != null && n > 0) {
+            local fit = ((r.x1 - r.x0 - 2 * pad - (n - 1) * 2) / n).tointeger()
+            if (fit < d) d = fit < 30 ? 30 : fit
         }
+        // the strip keeps the HUD's own scale: its moulding on top, then a field with the buttons in its middle
+        local vs = r == null ? 1.4 : r.sy, lip = DOCK.lip * vs, bh = d + 8 + lip
+        // as wide as the free run of the HUD's edge; with more buttons than fit, it grows inwards
+        local bw = n * d + (n - 1) * 2 + 2 * pad, bx = sz[0] - bw, by = 0
+        if (r != null) {
+            if (r.x1 - r.x0 > bw) bw = r.x1 - r.x0
+            bx = DOCK.side == "left" ? r.x0 : r.x1 - bw
+            by = r.y - bh
+        }
+        local barOn = n > 0 && (!K.scrollUp() || K.open != null)
+        U._artProbe = ART != null ? K.art("panel9_mc") : null
+        K.dock.x = bx; K.dock.y = by; K.dock.w = bw; K.dock.h = bh; K.dock.on = barOn; K.dock.top = r == null
+        K.dock.keep0 = r == null || r.keep0 > bx ? bx : r.keep0; K.dock.keep1 = r == null || r.keep1 < bx + bw ? bx + bw : r.keep1
+        // The game's own scrolls can reach this corner: give way while one is up, unless one of your screens is open.
+        if (barOn) {
+            local band = K.sprite("strategy", DOCK.band)
+            if (band == null) U.box(bx, by, bw + 4, bh, [28, 23, 18, 255], [120, 92, 58, 255], 1, 0)
+            else {
+                // the top rows of the HUD's own field, with its own upper edge; it runs a little into the HUD so no seam shows
+                local over = r == null ? 0 : 3
+                U.imagePart(band.picture, bx, by, bw, bh + over, 0, -DOCK.skip * vs, bw, band.height * vs)
+                if (bx > 2) U.box(bx - 2, by + 1, 2, bh - 1, [0, 0, 0, 110], [0, 0, 0, 0], 0, 0)
+                if (bx + bw < sz[0] - 2) U.box(bx + bw, by + 1, 2, bh - 1, [0, 0, 0, 110], [0, 0, 0, 0], 0, 0)
+                if (r == null) U.box(bx - 2, by + bh, bw + 2, 2, [0, 0, 0, 110], [0, 0, 0, 0], 0, 0)
+            }
+            local step = (bw - 2 * pad - n * d) / (n > 1 ? n - 1 : 1)
+            if (step > 14) step = 14
+            local cx = bx + (bw - n * d - (n - 1) * step) / 2, cy = by + lip + (bh - lip - d) / 2
+            foreach (t in shown) {
+                local on = K.rootOf(K.open) == t.id
+                local nm = ("name" in t) ? t.name : t.title
+                local hit = U.hitRect(cx - step / 2, by, d + step, bh, t.tip, t.id)
+                dockButton(t, cx, cy, d, on || hit.hovered, on, nm)
+                if (hit.clicked) { local id = t.id; K.pending.append(function() { if (K.rootOf(K.open) == id) K.close(); else K.toggle(id) }) }
+                cx += d + step
+            }
+        }
+        // what used to hang under the top bar starts here
+        by = K.dock.top ? K.dock.h : 8; bh = 0
         if (K.toastFrames > 0 && K.toastText != null) {
             K.toastFrames--
             local tw = 760, tx = (sz[0] - tw) / 2
+            U.box(tx, by + bh + 12, tw, 64, BACK, BACK, 0, 0)
             K.nine("panel9", tx, by + bh + 12, tw, 64, 22)
             K.label(K.toastText, tx + 24, by + bh + 12, tw - 48, 64, 15, K.C.body, 0)
         }
@@ -314,21 +439,31 @@ if (!("kit" in ::dlvaUI)) {
         if (tab == null) return
         local w = K.win.w, h = K.win.h, x = (sz[0] - w) / 2, y = (sz[1] - h) / 2 - 36
         if (y < by + bh + 8) y = by + bh + 8
+        // stand clear of the ledge on the HUD: step aside if there is room, else stop above it
+        if (K.dock.on && !K.dock.top && x + w > K.dock.keep0 - 8 && x < K.dock.keep1 + 8 && y + h > K.dock.y - 8) {
+            if (K.dock.keep0 - 8 - w >= 8) x = K.dock.keep0 - 8 - w
+            else if (K.dock.keep1 + 8 + w <= sz[0] - 8) x = K.dock.keep1 + 8
+            else { y = K.dock.y - 8 - h; if (y < 8) { y = 8; h = K.dock.y - 16 } }
+        }
         U._scope = tab.id
         U.hitRect(x, y, w, h, null, "window")
         U.box(x + 5, y + 9, w, h, [0, 0, 0, 148], [0, 0, 0, 0], 0, 8)
+        U.box(x, y, w, h, BACK, BACK, 0, 0)
         K.nine("panel9", x, y, w, h, 48)
-        K.image(tab.icon, x + 37, y + 28, 64, 64)
+        K.image(tab.icon, x + 37, y + 28, 64, 64, 0xFFFFFFFF, ("name" in tab) ? tab.name : tab.title)
         K.label(tab.title, x + 116, y + 27, w - 286, 44, 34, K.C.gold, -1, true)
         K.label(("subtitle" in tab) ? tab.subtitle : "", x + 118, y + 72, w - 286, 22, 15, K.C.muted, -1)
         K.rule(x + 34, y + 101, w - 68)
         local pages = K.pages(tab.id)
         // up to three pages sit beside the title; more go in their own row under the rule,
         // and the screen below moves down to make room.
-        local pageRow = pages.len() > 3, drop = pageRow ? 46 : 0
+        // Keep these as two statements. The script compiler loses a comparison that the next name in the
+        // same `local` reads (local a = x > 3, b = a ? 1 : 0), and the page buttons then land on the tabs.
+        local drop = 0
+        if (pages.len() > 3) drop = 46
         if (pages.len() > 1) foreach (i, p in pages) {
             local pid = p.id, pbw = 180, bx2 = x + w - 142 - (pages.len() - i) * (pbw + 8), by2 = y + 44
-            if (pageRow) { pbw = (w - 68 - (pages.len() - 1) * 8) / pages.len(); if (pbw > 180) pbw = 180; bx2 = x + 34 + i * (pbw + 8); by2 = y + 110 }
+            if (drop > 0) { pbw = (w - 68 - (pages.len() - 1) * 8) / pages.len(); if (pbw > 180) pbw = 180; bx2 = x + 34 + i * (pbw + 8); by2 = y + 118 }
             if (K.button(("page" in p) ? p.page : p.title, bx2, by2, pbw, 34, true, p.tip, pid == tab.id, "page")) K.pending.append(function() { K.open = pid })
         }
         if (K.button("Close", x + w - 134, y + 44, 96, 34, true, "Return to the campaign map")) K.pending.append(function() { K.close() })

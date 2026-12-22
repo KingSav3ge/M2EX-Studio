@@ -9,7 +9,7 @@ KingSav3ge / Ian Cameron. "Build Tool" is the M2TW Build Tool v0.0030.0025 by Wa
 |---|---|---|---|---|
 | M2EX Studio | Desktop editor for a mod's map, campaign and data, with checks, safe saving and 35 MCP tools | Python (NumPy, Pillow, PySide6) | M2EX only | none stated |
 | M2TW Build Tool | Builds REX and M2EX from the engine source, installs builds, tests that the game loads, and generates engine and script changes | Bash, PowerShell, Python (PyQt5) | REX and M2EX | CC BY-NC-SA 4.0 + source |
-| M2EX Script Templates | Squirrel modules in two sets (67 for M2EX, 61 for REX) with a loader that picks the set, three script checkers, data templates and a scripting guide | Squirrel, Python | M2EX, REX | MIT |
+| M2EX Script Templates | Squirrel modules in two sets (74 for M2EX, 61 for REX; modules written once for both games live in script/dlva/panels) with a loader that picks the set, three script checkers, data templates and a scripting guide | Squirrel, Python | M2EX, REX | MIT |
 | Total War Script Converter | Converts campaign text scripts between dialects and to Squirrel or Lua, through one shared form | Python, C++ | RTW, REX, Rome Remastered, M2TW, M2EX | CC BY-NC-SA 4.0 + source |
 | REX Squirrel guide | HTML scripting guide | HTML | REX | CC BY-NC-SA 4.0 + source |
 | UI editor | Experimental editor for the campaign HUD layout | Python (PyQt5) | REX and M2EX | CC BY-NC-SA 4.0 + source |
@@ -38,7 +38,7 @@ merged, not just moved.
 | **Run the game and read the log** | Yes: start the mod in M2EX, group `system.log.txt` errors and explain common ones, read crash reports | Yes: headless menu, campaign and battle load tests through Proton and Xvfb (and on Windows), pass or fail from log markers | | **Both**: one starts and explains, one automates and judges | no |
 | **Engine modding: events, conditions, commands** | no | Yes: `m2tw-modding` catalog, validate, render, insert into a branch, apply; add condition, EDB condition, script command, Squirrel API, trigger | REX repo: reference lists of events, conditions and commands for both games | none | no |
 | **Engine vocabulary** | A small word list for its checks | Yes: 12,000-line vocabulary generated from the engine source, for both ports | REX repo lists | Both, different depth | no |
-| **Campaign script and Squirrel** | Checks that the script file exists | Renders campaign-script and plugin output from event drafts | Converter (text to Squirrel and Lua); Script Templates (67 modules, 3 checkers); two guides | Three sources, no shared core | no |
+| **Campaign script and Squirrel** | Checks that the script file exists | Renders campaign-script and plugin output from event drafts | Converter (text to Squirrel and Lua); Script Templates (74 M2EX and 61 REX modules, 3 checkers); two guides | Three sources, no shared core | no |
 | **Map: paint regions, heights, ground, climates, features** | Yes, with brushes, shapes, undo | no | | none | no |
 | **Map: new map from an island, a picture or the real world** | Yes, up to 4,095 tiles a side and 4,096 provinces | no | | none | no |
 | **Map: generators (ground, climates, rivers, OpenStreetMap)** | Yes | no | | none | no |

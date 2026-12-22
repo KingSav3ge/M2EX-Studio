@@ -155,11 +155,28 @@ local function rise(parent, c, why) {
     local all = towns(parent), cap = null
     try { cap = parent.capital } catch (e) {}
     local capRegion = -1; try { capRegion = cap.regionId } catch (e) {}
-    // his town: the nearest that is not the capital and not under siege
+    // A town that changes owner takes everyone inside with it. If the ruler or heir is visiting, he would
+    // land in the rising's faction and both realms could die without a leader. So never take the capital
+    // or a town where the ruler or heir stands, and refuse the rising if the capital is not known.
+    if (capRegion < 0) return "no capital known, no rising"
+    local royal = {}, crown = []
+    foreach (k in chars(parent)) {
+        try {
+            if (!(k.record.isLeader() || k.record.isHeir())) continue
+            crown.append(k.record)
+            local ks = k.settlement
+            if (ks != null) royal[ks.regionId] <- true
+            foreach (s in all) { try { if (s.tileX == k.x && s.tileY == k.y) royal[s.regionId] <- true } catch (e) {} }
+        } catch (e) {}
+    }
+    local function barred(s) {
+        try { return s.isCapital || s.regionId == capRegion || (s.regionId in royal) || s.siegeCount > 0 } catch (e) { return true }
+    }
+    // his town: the nearest that is not barred
     local mine = null, best = CFG.nearTiles * CFG.nearTiles + 1
     foreach (s in all) {
         try {
-            if (s.isCapital || s.siegeCount > 0) continue
+            if (barred(s)) continue
             local d = dist2(s.tileX, s.tileY, c.x, c.y)
             if (d < best) { best = d; mine = s }
         } catch (e) {}
@@ -169,7 +186,7 @@ local function rise(parent, c, why) {
     foreach (s in all) {
         if (take.len() >= limit) break
         try {
-            if (s.isCapital || s.siegeCount > 0 || s.regionId == mine.regionId || s.governor == null) continue
+            if (barred(s) || s.regionId == mine.regionId || s.governor == null) continue
             local g = s.governor.record
             if (!g.isLeader() && !g.isHeir() && g.loyalty <= CFG.maxLoyalty) take.append(s)
         } catch (e) {}
@@ -191,6 +208,17 @@ local function rise(parent, c, why) {
         try { c.switchFaction(parent, true, true) } catch (e) {}
         ::dlvaRex.setStatus(slot, was)
         return "no town changed hands, " + who + " stays loyal"
+    }
+    // If the old realm lost its ruler or heir in the move anyway, undo the whole rising.
+    local lost = false
+    foreach (r in crown) { try { if (r.faction.id != parent.id) lost = true } catch (e) {} }
+    try { if (parent.leader == null) lost = true } catch (e) {}
+    if (lost) {
+        foreach (s in take) give(s, parent)
+        foreach (k in chars(slot)) { try { k.switchFaction(parent, true, true) } catch (e) {} }
+        ::dlvaRex.setStatus(slot, was)
+        log("rising of " + who + " undone: the realm's ruler or heir was caught in it")
+        return "undone"
     }
     foreach (g in govs) { try { if (g.valid && g.faction.id == parent.id) g.switchFaction(slot, true, true) } catch (e) {} }
     try { slot.setLeader(rec, true) } catch (e) { log("leader: " + e) }
@@ -316,3 +344,7 @@ function dlva_pretender_force(realm) {
     if (pick == null) return "no general in the field"
     return rise(f, pick, "console")
 }
+
+// A plain function is local to this file: put these on the root table for the console and other scripts.
+::dlva_pretender_status <- dlva_pretender_status
+::dlva_pretender_force <- dlva_pretender_force

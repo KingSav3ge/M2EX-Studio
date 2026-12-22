@@ -3,6 +3,17 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — Script templates re-synced to febf4ce
+
+TWEX's copy of the M2EX Script Templates now matches templates main at febf4ce: the engine UI hooks (PR #8)
+with the fixes from John's in-game tests (battle report from battle.recent(), regions from stratMap, daRg
+mouse hotkey names, popup positions), and PRs #10-#12 (7 new M2EX modules, input/marks/movie framework files,
+dlva/game_core.nut, and 21 modules now written once for both games). Those modules are stubs in each set that
+require dlva.game_core and dlva.panels.NAME; the catalogue reads the header and code from
+script/dlva/panels/NAME.nut (`shared_file` in each entry), any module that loads dlva.game_core needs
+00_panel_kit (the framework ships with it), and `add` ships only the shared files of the modules being added.
+REX's 00_core is now a stub over game_core. Counts: 74 M2EX modules, 62 REX, 178 .nut files in all.
+
 ## 2026-12-21 — Claude — A script converter that runs (TWEX's S2S writer)
 
 John asked for a proper script converter built on Warrior_Queen's Total War Script Converter (S2S). TWEX already
