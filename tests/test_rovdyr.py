@@ -285,7 +285,7 @@ class Agents(Base):
                          "twex-release-packager", "twex-porter", "twex-cai-designer", "twex-bai-designer"} <= names)
         for a in got:
             self.assertTrue(a["description"], a)
-        self.assertEqual(agents.version(), "1.7.0")
+        self.assertEqual(agents.version(), "1.7.1")
         self.assertFalse(list(Path(agents.__file__).parent.glob("*.md")))   # the old loose agents are gone
 
     def test_every_twex_tool_the_agent_names_is_served(self):

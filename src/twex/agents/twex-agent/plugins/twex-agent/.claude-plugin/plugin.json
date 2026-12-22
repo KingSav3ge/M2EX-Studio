@@ -1,6 +1,6 @@
 {
   "name": "twex-agent",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "The TWEX Agent: the Foreman (twex-modder), five supervisors and the AI lead over twenty-five helpers that mod Medieval II (M2EX) and Rome (REX) end to end, from data files, campaign, units, map and Squirrel scripts to campaign and battle AI, engine builds, crash triage and testing, through TWEX's tools with dry runs, backups and undo.",
   "author": {
     "name": "KingSav3ge / Ian Cameron, T!DEMarch Studios"

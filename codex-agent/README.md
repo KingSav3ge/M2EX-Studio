@@ -1,7 +1,7 @@
 # TWEX Agent for Codex
 
-This Windows x64 bundle adapts TWEX Agent 1.7.0 for local Codex. It includes
-TWEX 1.3.0 source from the TWEX-EMBT repository, a private Python runtime,
+This Windows x64 bundle adapts TWEX Agent 1.7.1 for local Codex. It includes
+TWEX 1.3.1 source from the TWEX-EMBT repository, a private Python runtime,
 the modding skill and references, 33 custom agents, six workflow skills, and an edit-backup hook.
 
 ## Install

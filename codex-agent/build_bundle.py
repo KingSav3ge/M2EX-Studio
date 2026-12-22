@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-NAME = "TWEX-Codex-1.7.0"
+NAME = "TWEX-Codex-1.7.1"
 # Repository-only files that stay out of the bundle.
 SKIP = {"sync.py", "build_bundle.py", "templates"}
 
