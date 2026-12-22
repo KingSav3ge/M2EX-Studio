@@ -22,6 +22,16 @@ tests/data/s2s. Not run in game yet. Legionary2's 51k-line RR script converts fo
 `needs_trigger` left (trade-resource HasResource in settlement loops). Engine idea that would clear them: push
 the event's trigger into the script scope while a Squirrel handler runs.
 
+## 2026-12-21 — Claude — The M2EX Studio plugin's skills, harvested
+
+Ian: M2EX Studio is superseded by TWEX; anything unique in its plugin's skills can be adapted, the rest can go.
+From develop-dlva: new reference `dlva-project.md` (which copy is which, repo file roles checked against the repo
+today, one writer per area, claims, handoffs, historical research rules, Forge retired). From develop-m2ex-studio:
+reading a pasted `m2ex-studio.selection/1`, and the signed-height and marker rules, in campaign-and-map.md. Mentions of
+the separate plugin as an alternative are gone. Not taken: the Forge board, snapshot, server and map companion; the
+browser edition; Studio's source and release steps; commit numbers and counts that were out of date.
+`studio_forge_inbox` is unchanged.
+
 ## 2026-12-21 — Claude — Lessons from the dev repo's Claude skills
 
 From John's dev clone (m2tw/.claude/skills). Five skills: changelog and triage are the M2EX developers' own;
@@ -33,6 +43,14 @@ show" (empty log/AVX2, off-map positions at start, 0xFFFFFFFF index, null read, 
 33+ factions), and the twin-engine rule for fixes. crash-debugger and release-packager point at them;
 sync.py maps the command name for Codex. Not taken: the triage skill's Code Atlas and private memory files
 (engine-side, not shipped with the repo).
+
+## 2026-12-21 — Claude — The Codex installer after Codex rewrites config.toml
+
+The Codex app saves `config.toml` without comments, so the `# BEGIN/END TWEX CODEX` markers go and `install.py` stopped
+with "A TWEX receipt exists without its configuration block". `without_unmarked_block` now finds TWEX's server and hook
+by the receipt's folder, refuses if they aren't as installed, cuts them out, and checks that every other setting parses
+the same before anything is written. A file with only one of the markers is still refused. Test:
+`test_config_rewritten_by_codex`.
 
 ## 2026-12-21 — Claude — TWEX items from the engine's own docs
 

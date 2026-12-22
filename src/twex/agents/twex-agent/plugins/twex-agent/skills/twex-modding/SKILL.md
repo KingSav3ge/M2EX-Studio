@@ -257,9 +257,9 @@ through `twex_ai_formations_edit`. Hand bigger jobs to twex-ai-tuner. Read
 
 ## Ian's projects
 
-- **DLVA** (Deus Lo Vult: Ascendance), repo `KingSav3ge/Deus-Lo-Vult`: follow the develop-dlva
-  skill when installed (claims, handoffs, Forge snapshot is dated context; Forge changes reach the
-  mod through the Studio's Forge inbox, not direct writes).
+- **DLVA** (Deus Lo Vult: Ascendance), repo `KingSav3ge/Deus-Lo-Vult`: read
+  [dlva-project.md](references/dlva-project.md) first: source, staged and installed copies, one writer per
+  area, claims and handoffs between Codex and Claude, historical research.
 - **AWiTW** (A World in Total War), repo `Rovdyr740/World_In_Total_War`: fixes that don't need a
   new campaign go to the `0.9.2.1` line, fixes that do go to `0.9.2.2`; `main` holds 0.9.2 as is.
 - **TWEX**: Ian's toolkit; when changing it, keep CLI, MCP and window in step, add tests.

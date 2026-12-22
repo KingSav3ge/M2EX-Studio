@@ -71,8 +71,8 @@ twex anim edit MOD '<json ops>' | fix-options MOD | unpack FOLDER DEST | pack-bu
 ## The map editor (studio_* tools)
 
 M2EX Studio's editor is part of TWEX (`twex.studio`). Over MCP its tools keep the Studio's
-names (`studio_open`, `studio_paint`, `studio_plan_save`, `studio_save`, ...), so skills written
-for M2EX Studio (develop-m2ex-studio) work against `twex mcp` as well. Open one mod with
+names (`studio_open`, `studio_paint`, `studio_plan_save`, `studio_save`, ...), so notes written
+for M2EX Studio, which TWEX replaces, still apply. Open one mod with
 `studio_open`; edits are undo steps in memory; `studio_plan_save` lists the files; `studio_save`
 writes them with a backup in the mod's `.twex/history`, which `twex_undo` also takes back. On the
 command line, `twex map edit` runs the same tools as data and saves once with `--save`. Don't edit

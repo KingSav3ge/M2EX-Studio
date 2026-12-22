@@ -131,6 +131,66 @@ class CodexIntegrationTests(unittest.TestCase):
             self.assertEqual(tomllib.loads(config.read_text(encoding="utf-8"))["model"], "existing")
             self.assertNotIn("twex", tomllib.loads(config.read_text(encoding="utf-8")).get("mcp_servers", {}))
 
+    def test_config_rewritten_by_codex(self):
+        """Codex saves config.toml without comments and with its own layout."""
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            config = home / ".codex/config.toml"
+            config.parent.mkdir()
+
+            def install(*args):
+                return run_python("install.py", "--home", home, *args)
+
+            def rewrite(extra=""):
+                p = tomllib.loads(config.read_text(encoding="utf-8"))
+                s = p["mcp_servers"]["twex"]
+                g = [g for g in p["hooks"]["PreToolUse"] if g["matcher"] == "^apply_patch$"][0]
+                h = g["hooks"][0]
+                config.write_text(
+                    'model = "existing"\n\n[mcp_servers.other]\ncommand = "other"\n\n'
+                    f"[mcp_servers.twex]\ncommand = '{s['command']}'\nargs = [\n    \"-B\",\n    '{s['args'][1]}',\n]\n"
+                    f"startup_timeout_sec = 60\ntool_timeout_sec = 1800\n{extra}\n[features]\nmemories = true\n\n"
+                    '[[hooks.PreToolUse]]\nmatcher = "mine"\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\n'
+                    'command = "my-own"\n\n[[hooks.PreToolUse]]\nmatcher = "^apply_patch$"\n\n'
+                    f"[[hooks.PreToolUse.hooks]]\ntype = \"command\"\ncommand = '{h['command']}'\n"
+                    f"command_windows = '{h['command_windows']}'\ntimeout = 15\n"
+                    'statusMessage = "Backing up TWEX mod edits"\n\n[windows]\nsandbox = "elevated"\n', encoding="utf-8")
+
+            def check_others(twex):
+                p = tomllib.loads(config.read_text(encoding="utf-8"))
+                self.assertEqual(p["model"], "existing")
+                self.assertEqual(p["features"], {"memories": True})
+                self.assertEqual(p["windows"], {"sandbox": "elevated"})
+                self.assertEqual(sorted(p["mcp_servers"]), ["other", "twex"] if twex else ["other"])
+                self.assertEqual([g["matcher"] for g in p["hooks"]["PreToolUse"]],
+                                 ["mine", "^apply_patch$"] if twex else ["mine"])
+
+            self.assertEqual(install().returncode, 0)
+            rewrite()
+            before = config.read_bytes()
+            r = install("--dry-run")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(config.read_bytes(), before)
+            r = install()
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(config.read_text(encoding="utf-8").count("# BEGIN TWEX CODEX"), 1)
+            check_others(twex=True)
+            self.assertEqual(install().returncode, 0)       # and the markers work again
+
+            rewrite()
+            r = install("--uninstall")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            check_others(twex=False)
+
+            # A server the user changed is left alone.
+            self.assertEqual(install().returncode, 0)
+            rewrite('env = { MINE = "1" }\n')
+            before = config.read_bytes()
+            r = install()
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("aren't as installed", r.stderr)
+            self.assertEqual(config.read_bytes(), before)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
