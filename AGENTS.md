@@ -31,6 +31,7 @@ twex mod-diff GOOD_COPY MOD [--base-data GAME]   # what changed: files, units, r
 twex mod-diff MOD                             # since its last good start
 twex last-good MOD [--take]                   # the snapshot kept when a start reached the campaign map
 twex fix MOD all [--save]                     twex fix MOD --list
+twex stats [MOD] [--days N]                    # how TWEX's runs went; each mod's open, new and solved issues
 twex history FOLDER                           twex undo FOLDER ENTRY
 twex campaign MOD                             twex detect MOD
 twex strat ops                                twex strat edit MOD '<json ops>' [--adopt] [--save]

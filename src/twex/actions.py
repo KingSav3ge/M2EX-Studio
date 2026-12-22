@@ -19,7 +19,7 @@ from typing import List, Optional
 from . import check as check_mod
 from . import agents as agents_mod
 from . import diagnose as diagnose_mod
-from . import gamelog, modnew, save
+from . import gamelog, modnew, runlog, save
 from .check import fixes
 from .edit import ops as ops_mod
 from .engine import build as engine_build_mod
@@ -73,6 +73,12 @@ def history(folder, limit: int = 30) -> dict:
          "files": [f["rel"] for f in e.get("files", [])]} for e in entries]}
 
 
+def stats(days: int = 30, mod=None, limit: int = 15) -> dict:
+    """How TWEX's own runs went (ok, problems found, refused, crashed) and, for each checked mod,
+    which issues are open, new and solved. From the log in TWEX's settings folder; see runlog.py."""
+    return runlog.stats(days, mod, limit)
+
+
 def undo(folder, entry: str, despite_conflicts: bool = False) -> dict:
     folder = Path(folder)
     conflicts = save.undo_conflicts(folder, entry)
@@ -111,6 +117,7 @@ def check(mod, base_data=None, campaign=None, game=None, only: Optional[List[str
     m = open_mod(mod, base_data)
     g = game_of(m, game, campaign)
     rep = check_mod.run(m, g, campaign, only)
+    runlog.note_check(rep, base_data, only)
     if baseline:
         b = open_mod(baseline, base_data)
         compare_baseline(rep, check_mod.run(b, g, rep["campaign"], only), str(b.root))

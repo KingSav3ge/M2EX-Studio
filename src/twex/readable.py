@@ -211,6 +211,39 @@ def _text_generic(d, indent: int = 0) -> str:
 
 
 
+def _text_stats(d: dict) -> str:
+    o = d["outcomes"]
+    span = f"in the last {d['days']} days" if d["days"] else "in all that is kept"
+    lines = [f"TWEX's runs {span}" + (f" on {d['mod']}" if d["mod"] else ""),
+             f"{d['runs']} runs: {o['ok']} ok, {o['problems']} found problems, {o['refused']} refused, "
+             f"{o['crashed']} crashed"]
+    if d["tools"]:
+        lines += ["", f"  {'tool':<28}{'runs':>6}{'ok':>6}{'problems':>10}{'refused':>9}{'crashed':>9}{'seconds':>9}"]
+        lines += [f"  {t['tool']:<28}{t['runs']:>6}{t['ok']:>6}{t['problems']:>10}{t['refused']:>9}"
+                  f"{t['crashed']:>9}{t['average_seconds']:>9.1f}" for t in d["tools"][:40]]
+    if d["failures"]:
+        lines += ["", "Last failures:"]
+        lines += [f"  {_utc(f['time'])}  {f['outcome']:<8} {f['tool']}: {f.get('error', '')}" for f in d["failures"]]
+    for m in d["mods"]:
+        ch, op = m["since_the_check_before"], m["open"]
+        lines += ["", f"Issues in {m['mod']} (full checks: {m['checks']}, last {_utc(m['checked'])})",
+                  f"  open: {op['fatal']} fatal, {op['error']} errors, {op['warning']} warnings, {op['note']} notes",
+                  "  this was the first check, so there is nothing to compare with yet" if ch["first_check"] else
+                  f"  since the check before: {ch['new']} new, {ch['back']} back, {ch['solved']} solved"
+                  + (f", {ch['cleared_by_twex']} gone because TWEX changed" if ch["cleared_by_twex"] else ""),
+                  f"  solved in all: {m['solved_in_all']}"]
+        for title, items in (("Worst open:", m["worst_open"]), ("Last solved:", m["last_solved"])):
+            if items:
+                lines += [f"  {title}"] + [f"    {i['severity']:<8}{i['code']}: {i['message']}" for i in items]
+    if d["notes"]:
+        lines += [""] + d["notes"]
+    return "\n".join(lines + ["", f"The log is in {d['log_folder']}. It stays on this computer."])
+
+
+def _utc(stamp: str) -> str:
+    return stamp[:16].replace("T", " ") + " UTC"
+
+
 def _text_archive(d: dict) -> str:
     lines = [f"{d['archive']} ({d['kind']}): {d['files']} files, {d['bytes']:,} bytes; {d['matched']} match",
              "Stored as: " + ", ".join(f"{n} {k}" for k, n in d.get("stored_as", {}).items()), ""]
@@ -278,6 +311,8 @@ def render(data) -> str:
             return _text_batch(data)
         if kind == "campaign_simulation_diff":
             return _text_diff(data)
+        if kind == "run_stats":
+            return _text_stats(data)
         if kind == "mod_diff":
             return _text_mod_diff(data)
         if "do_first" in data and "check" in data:
