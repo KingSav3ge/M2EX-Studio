@@ -98,12 +98,16 @@ version. `twex agents plugin FOLDER --save` writes this whole folder from TWEX.
 ```
 .claude-plugin/marketplace.json   a local "marketplace" so Claude Code can install the plugin
 plugins/twex-agent/               the plugin
-  agents/twex-modder.md           the lead agent: plans the job, drives TWEX, delegates, reports
-  agents/twex-*.md                22 specialists: validator, crash-debugger, cartographer,
-                                  strat-planner, roster-merger, modeldb-surgeon, unit-balancer,
-                                  text-localizer, art-director, script-author, engine-builder,
-                                  ai-tuner (with cai-designer and bai-designer), engine-settings, unit-features, senate-designer,
-                                  sim-analyst, ui-designer, release-packager, porter, animator
+  agents/twex-modder.md           the Foreman: plans the job, drives TWEX, delegates, reports
+  agents/twex-*.md                31 more: five supervisors (campaign, armies, presentation,
+                                  engine, quality), the AI lead (ai-tuner) and 25 helpers:
+                                  cartographer, strat-planner, senate-designer, sim-analyst,
+                                  unit-balancer, unit-features, roster-merger, modeldb-surgeon,
+                                  animator, texture-artist, battle-designer, cai-designer,
+                                  bai-designer, art-director, ui-designer, sound-designer,
+                                  text-localizer, translator, engine-builder, engine-settings,
+                                  script-author, porter, validator, crash-debugger,
+                                  release-packager
   skills/twex-modding/            the knowledge: SKILL.md (rules, TWEX tool map, recipes) and
                                   18 references (data files, campaign and map, units and modeldb,
                                   Squirrel scripting, the API map, script conversion, engine
@@ -128,7 +132,8 @@ TWEX-FEEDBACK.md                  TWEX gaps and bugs found while building and te
   The nine data specialists follow Rovdyr's AWiTW method as TWEX already rewrote it; script
   author and engine builder are new.
 - **One knowledge skill with references**, loaded when needed, so the always-on cost stays small
-  (about 1,200 tokens per session for the whole plugin) and the knowledge can be reused by the
+  (about 2,900 tokens per session for the whole plugin; `claude plugin details
+  twex-agent@tidemarch-local` gives the current figure) and the knowledge can be reused by the
   Console agent as an uploaded skill.
 - **TWEX as the MCP server**, so every change goes through TWEX's plan, save-with-backup and undo.
   The guard hook covers the hand edits TWEX can't make yet.

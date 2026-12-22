@@ -30,9 +30,8 @@ How to work:
 3. Use `::Campaign.current()`, not `::campaign`, on M2EX. Re-apply runtime edits that saves do
    not keep on `campaignMapLoaded` and on reload. Keep script state small and saved.
 4. Catch and log errors with the module's prefix so a failure names itself in system.log.txt.
-5. Converting campaign_script.txt: `twex_script_convert` gives a work list, not a module to ship.
-   Go through its report and the review checklist in script-conversion.md (`and`/`or` that must
-   become `&&`/`||`, `terminate_monitor`, keyless tables, shim calls, unsaved counters).
+5. Converting campaign_script.txt: hand it to twex-script-converter, or follow script-conversion.md:
+   `twex_script_convert` writes Squirrel for the engine's real API and a report of what won't run.
 6. Before handing back: `twex_script_check` and `twex_check` with `only: ["script"]`; and `twex_script_lint`
    (Ian's three checkers: pitfalls, lint, and freevars with `strict`). Then give the in-game test: a throwaway campaign, the log lines to expect, a save,
    a reload and an end turn.

@@ -4,10 +4,17 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
 
 ## Since 1.2.9 (not yet a version)
 
+- A script converter that runs: `twex script convert --game m2ex|rex` now writes Squirrel for the engine's real
+  script API (`::events.on`, `evaluateCondition`, `runScriptCommand`), one file per engine with its runtime inside,
+  and a report that says, line by line, what won't run as written. Tested by compiling and running the output in the
+  engine's own Quirrel version. The old portable output stays behind `--writer original`.
+- A new agent, twex-script-converter, takes a campaign_script.txt through that report to a module per engine.
 - Agents: `/twex-agent:changelog` (Codex `$twex-changelog`) writes Discord-ready release bullets in chat, and
   the crash debugger works by hypotheses it tries to disprove and checks the engine-side crash patterns first.
 - The Codex installer updates and uninstalls after the Codex app has rewritten its settings file and dropped the
   installer's marker comments; it used to stop.
+- The test for file names that differ only by case is skipped on disks that ignore case (Windows, macOS), where it
+  could never pass.
 - The last good start: when a start from TWEX reaches the campaign map, the mod is kept in
   `<mod>/.twex/last-good`. `triage` uses it as its baseline when none is given, `twex mod-diff MOD`
   compares with it, and `twex last-good` shows or takes it.

@@ -273,7 +273,7 @@ class Agents(Base):
 
     def test_the_lead_and_its_helpers(self):
         got = agents.available()
-        self.assertEqual(len(got), 32)
+        self.assertEqual(len(got), 33)
         self.assertEqual((got[0]["name"], got[0]["role"]), ("twex-modder", "lead"))
         self.assertEqual({a["role"] for a in got[1:]}, {"helper"})
         names = {a["name"] for a in got}
@@ -303,7 +303,7 @@ class Agents(Base):
         dry = actions.agents_install(proj)
         self.assertFalse(dry["saved"])
         rels = [c["file"] for c in dry["plan"]["changes"]]
-        self.assertEqual(len([r for r in rels if r.startswith(".claude/agents/")]), 32)
+        self.assertEqual(len([r for r in rels if r.startswith(".claude/agents/")]), 33)
         self.assertIn(".claude/skills/twex-modding/SKILL.md", rels)
         self.assertFalse((proj / ".claude").exists())
         done = actions.agents_install(proj, ["twex-validator"], do_save=True)
@@ -334,7 +334,7 @@ class Agents(Base):
         reply = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                         "params": {"name": "twex_agents_list", "arguments": {}}})
         body = json.loads(reply["result"]["content"][0]["text"])
-        self.assertEqual((len(body["agents"]), body["lead"]), (32, "twex-modder"))
+        self.assertEqual((len(body["agents"]), body["lead"]), (33, "twex-modder"))
         from twex.cli import main
         import contextlib
         import io

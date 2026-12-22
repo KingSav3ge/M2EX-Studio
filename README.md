@@ -26,7 +26,7 @@ without Python, and the window's pages are in [Start here on Windows](#start-her
 
 ### The agent team
 
-The **TWEX Agent** is a Claude Code plugin that ships inside TWEX. Its 32 agents are organised like a
+The **TWEX Agent** is a Claude Code plugin that ships inside TWEX. Its 33 agents are organised like a
 crew. The Foreman takes the job and hands each part to the supervisor for that area, and each
 supervisor runs its helpers. Every agent works through TWEX's tools, so its changes get the same
 preview, backup and undo. Hand edits are backed up too, and `twex undo` takes them back.
@@ -403,7 +403,7 @@ plugin (a local marketplace, with its commands, edit guard and TWEX as its MCP s
 `claude plugin marketplace add FOLDER` and `claude plugin install twex-agent@tidemarch-local`.
 The plugin's own README (in that folder) has the Windows steps.
 
-The TWEX Agent for Codex (its 32 agents as Codex agents, the modding skill, five `$twex-*` skills
+The TWEX Agent for Codex (its 33 agents as Codex agents, the modding skill, five `$twex-*` skills
 and an `apply_patch` hook that backs up hand edits the same way) is in
 [codex-agent/](codex-agent/README.md). `python codex-agent/install.py` installs it from this
 repository with the Python you run it with; the Windows bundle carries its own Python.
@@ -450,7 +450,7 @@ twex-modder (the Foreman)
     └── twex-release-packager      manifests, diffs, hotfixes, packages, install checks
 ```
 
-Thirty-two agents in all: the Foreman, five supervisors, the AI lead and twenty-five helpers. To
+Thirty-three agents in all: the Foreman, five supervisors, the AI lead and twenty-six helpers. To
 install: `twex agents plugin FOLDER --save`, then `claude plugin marketplace add FOLDER` and
 `claude plugin install twex-agent@tidemarch-local`; or `twex agents install PROJECT --save` for a
 single project. The plugin's README has the Windows steps. The agent's self-test passes against TWEX

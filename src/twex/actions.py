@@ -478,9 +478,13 @@ def script_api_diff(a: Optional[str] = None, b: Optional[str] = None, engine_sou
 
 def script_convert_file(src, source_profile: Optional[str] = None, target_profile: Optional[str] = None,
                         game: Optional[str] = None, out=None, mod=None, edb=None, resources=None,
-                        optimize: bool = False, do_save: bool = False) -> dict:
+                        optimize: bool = False, do_save: bool = False, writer: str = "twex") -> dict:
     """Convert a campaign script. With out the result goes to that file (not inside a mod); with mod it is
-    planned into the mod as script/modules/<name>.nut plus the compat table, saved when do_save."""
+    planned into the mod, saved when do_save.
+
+    Squirrel targets (m2ex-squirrel, rex-squirrel) go through TWEX's own writer (twex.script.s2s): output
+    that runs on that engine's real script API, with its runtime inside the file. writer="original" keeps
+    the Total War Script Converter's portable sketch and its compat table, which neither engine can load."""
     if game and not (source_profile and target_profile):
         s, t = script_convert.default_profiles(get_game(game))
         if s == "rtw-text" and not source_profile:
@@ -490,6 +494,9 @@ def script_convert_file(src, source_profile: Optional[str] = None, target_profil
         source_profile, target_profile = source_profile or s, target_profile or t
     if not source_profile or not target_profile:
         raise ValueError("give the profiles (from, to), or the game to use its defaults; see twex script profiles")
+    s2s_game = {"m2ex-squirrel": "m2ex", "rex-squirrel": "rex"}.get(target_profile)
+    if s2s_game and writer != "original":
+        return _script_convert_s2s(src, source_profile, target_profile, s2s_game, out, mod, edb, resources, do_save)
     res = script_convert.convert(src, source_profile, target_profile, edb, resources, optimize)
     rep = res["report"]
     out_info = {"from": res["from"], "to": res["to"], "report": rep, "lines": res["output"].count("\n")}
@@ -510,6 +517,37 @@ def script_convert_file(src, source_profile: Optional[str] = None, target_profil
         out_info["written"] = str(target)
         if res["compat"]:
             out_info["also_needed"] = f"{res['compat']} (twex script compat --to {res['to']})"
+    else:
+        out_info["output"] = res["output"]
+    return out_info
+
+
+def _script_convert_s2s(src, source_profile: str, target_profile: str, game: str, out, mod, edb, resources,
+                        do_save: bool) -> dict:
+    from .script import s2s
+    dialect = source_profile if source_profile in s2s.SOURCES else None
+    if source_profile and dialect is None:
+        raise ValueError(f"TWEX's Squirrel writer reads {', '.join(s2s.SOURCES)}, not {source_profile}")
+    res = s2s.convert(src, game, dialect, edb, resources)
+    rep = res["report"]
+    out_info = {"from": rep["dialect"], "to": target_profile, "writer": "twex", "report": rep,
+                "lines": res["output"].count("\n"),
+                "next": "remove the text script from the mod (or both run), then load a campaign and read the "
+                        "[" + rep["namespace"] + "] lines in the log"}
+    stem = Path(src).stem.lower().replace(" ", "_")
+    if mod:
+        m = open_mod(mod)
+        # A mod with the compat loader keeps each engine's scripts in script/<engine>; otherwise script/modules.
+        folder = f"script/{game}" if (m.root / "script" / "modules" / "00_compat.nut").is_file() else "script/modules"
+        rel = f"{folder}/{stem}.nut"
+        p = save.plan_files(m.root, {rel: res["output"].encode("utf-8")},
+                            f"convert {Path(src).name} for {game.upper()}", {rel: "converted campaign script"})
+        return commit(p, do_save, out_info)
+    if out:
+        target = Path(out).resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(res["output"], encoding="utf-8")
+        out_info["written"] = str(target)
     else:
         out_info["output"] = res["output"]
     return out_info
