@@ -18,6 +18,7 @@ checks only. CLI `stats`, MCP `twex_stats` (186 tools), window tab "TWEX's runs"
   parent mod's), so AWiTW's 992 units were looked for in the wrong model file; a comma after a mercenary's name; the
   short wasteland record's empty owner and rebels; modeldb lengths that count a trailing space (now the warning
   `modeldb.trailing_space`). `Mod.find` holds the caps rule, so every reader follows it.
+- A UTF-8 byte order mark before config_ai_battle.xml is no longer an `ai.bai_parse` error (the engine skips it too).
 - Not looked into: whether the remaining errors and warnings on the two mods are all real. tests/test_runlog.py.
 
 ## 2026-12-22 — Claude — TWEX 1.3.0

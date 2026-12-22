@@ -171,7 +171,7 @@ def read(src: str) -> Document:
             roots.append(node)
         elif isinstance(node, Comment):
             top_comments.append(node)
-        elif isinstance(node, Text) and node.raw.strip():
+        elif isinstance(node, Text) and node.raw.removeprefix("\ufeff").removeprefix("\xef\xbb\xbf").strip():   # a UTF-8 mark
             fail("text outside the root element", node.start)
 
     while pos < n:

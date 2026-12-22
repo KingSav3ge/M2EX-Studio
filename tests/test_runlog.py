@@ -233,6 +233,18 @@ class FalseAlarms(Base):
         sc = modeldb.scan(head + "6 spain \n7 france 2 \n")
         self.assertEqual(([b.text for b in sc.bad], sc.trailing), (["spain", "france"], []))
 
+    def test_a_byte_order_mark_before_the_battle_ai(self):
+        from twex.ai import bai
+        body = b'<?xml version="1.0"?>\r\n<config><gta><assault-dist>20</assault-dist></gta></config>\r\n'
+        p = self.tmp / "config_ai_battle.xml"
+        p.write_bytes(b"\xef\xbb\xbf" + body)
+        marked = bai.read(p)
+        p.write_bytes(body)
+        self.assertEqual(list(marked.leaves), list(bai.read(p).leaves))
+        p.write_bytes(b"stray" + body)
+        with self.assertRaises(Exception):
+            bai.read(p)
+
 
 if __name__ == "__main__":
     unittest.main()
