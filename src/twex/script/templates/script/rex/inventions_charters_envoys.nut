@@ -37,7 +37,8 @@
 // Console: sq ::dlva_ventures_probe()   Log: "[VENTURE]".
 //
 // REX SET
-//   The printing press converts no one (Rome has no faiths); envoys compare cultures.
+//   The printing press converts no one (Rome has no faiths); envoys compare faiths (belief,
+//   else culture).
 // ============================================================================
 
 local P = "[VENTURE] "
@@ -218,7 +219,7 @@ local function step(q) {
     foreach (fk, f in holders) list.append(f)
     for (local i = 0; i < list.len(); i++) for (local j = i + 1; j < list.len(); j++) {
         local a = list[i], b = list[j], same = false
-        try { same = a.cultureId == b.cultureId } catch (e) {}
+        try { same = ::dlvaRex.sameFaith(a, b) } catch (e) {}
         local key = a.id < b.id ? "" + a.id + "_" + b.id : "" + b.id + "_" + a.id
         if (!same || key in S.line || atWar(a.id, b.id) || !I().once("line:" + key)) continue
         local asker = I().isPlayer(b) ? b : a, other = asker == a ? b : a

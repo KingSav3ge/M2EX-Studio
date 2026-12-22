@@ -26,7 +26,7 @@
 //
 // REX SET
 //   Untested in game: a revival writes Faction.status, which REX's API allows. A refused write is undone.
-//   Kinship is by culture name.
+//   Kinship is by the realm's belief, else its culture.
 // ============================================================================
 local CFG = { price = 8000, purse = 5000, waitQuarters = 8, askEvery = 8, exilePct = 2, turmoil = 4, order = 80, lordAge = 28 }
 local HOMES = {
@@ -44,7 +44,7 @@ local MUSLIM = { islam = true, shia = true, ibadi = true }
 local CHRISTIAN = { catholic = true, orthodox = true, oriental = true, nestorian = true, protestant = true }
 local function kin(f) {
     local n = ""
-    try { n = ::game.cultureName(f.cultureId).tolower() } catch (e) {}
+    try { n = ::dlvaRex.faithOf(f) } catch (e) {}
     return n in MUSLIM ? "muslim" : (n in CHRISTIAN ? "christian" : n)
 }
 local function isSlave(f) { try { return f.name == "slave" } catch (e) { return false } }

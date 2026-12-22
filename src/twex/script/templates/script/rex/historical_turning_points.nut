@@ -71,7 +71,7 @@ local function campaign() { try { return ::Campaign.current() } catch (e) { retu
 local function slot(w) { return null }     // Rome has no crusade or jihad: windows of those kinds never open
 local function Q(p) { return p[0] * 4 + p[1] }
 local function ownerOf(rn) { try { return I().settlementOf(I().region(rn)).owner } catch (e) { return null } }
-local function faithName(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faithName(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function has(arr, v) { foreach (x in arr) if (x == v) return true; return false }
 local function targetRegionName(c) { try { local t = c.target; return t == null ? "" : I().region(t.regionId).name } catch (e) { return "" } }
 local function setCounters(list) {

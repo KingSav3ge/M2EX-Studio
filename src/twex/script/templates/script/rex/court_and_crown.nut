@@ -31,8 +31,10 @@
 // Console: sq ::dlva_crown_probe()   Log: "[CROWN]".
 //
 // REX SET
-//   No local worship cards (Rome has no faiths). Commanders are found by full name, as Rome's records
-//   carry no labels. A patron must share the player's culture; unrest
+//   Local worship cards need beliefs (descr_beliefs.txt) and change only unrest, as Rome has no
+//   conversion rate. Commanders are found by full name, as Rome's records
+//   carry no labels. A patron must share the player's faith
+//   (belief, else culture); unrest
 //   and regard go through ::dlvaRex.
 // ============================================================================
 
@@ -202,6 +204,22 @@ local function step(q) {
             for (local i = 0; i < f.settlementCount; i++) try { if (f.settlement(i).taxLevel > 1) hard++ } catch (e) {}
             if (hard > 0) { I().settlePromise(S.estates[fk].promise, false); S.estates[fk].promise = ""; I().news("The charter is broken", I().fname(f) + " has raised taxes despite its charter.", [f.id]) }
         }
+        // 12: worship (one town per faction per year)
+        if (I().once("worship:" + fk + ":" + (q / 4))) {
+            local rel = -1
+            try { rel = ::dlvaRex.beliefIndex(::dlvaRex.faithOf(f)) } catch (e) {}     // needs beliefs (descr_beliefs.txt)
+            if (rel >= 0) {
+                for (local i = 0; i < f.settlementCount; i++) {
+                    local s = f.settlement(i), share = 1.0, rk = ""
+                    try { share = s.religion(rel); rk = s.regionId.tostring() } catch (e) {}
+                    if (share == null || share >= 0.5 || rk in S.worship) continue
+                    I().ask("crown_worship", f.id, "Local worship at " + I().townName(s),
+                        "Most people of " + I().townName(s) + " do not share your faith. Their clergy ask to keep their own worship.\n\nAccept: grant local rights (calmer).\nDecline: enforce your faith (unrest).",
+                        { fid = f.id, region = s.regionId })
+                    break
+                }
+            }
+        }
     }
     // 27: patrons for the player
     if (p != null && I().alive(p)) {
@@ -218,7 +236,7 @@ local function step(q) {
             foreach (c in I().factions()) {
                 if (!I().alive(c) || c.id == p.id || c.id == e.id) continue
                 local same = false, sd = 0.0, nb = false
-                try { same = c.cultureId == p.cultureId; sd = ::dlvaRex.regard(c, p); nb = c.isNeighbourFaction(p) } catch (x) {}     // Rome has no faiths: shared culture
+                try { same = ::dlvaRex.sameFaith(c, p); sd = ::dlvaRex.regard(c, p); nb = c.isNeighbourFaction(p) } catch (x) {}
                 if (same && nb && sd != null && sd > bestStanding && !atWar(c.id, p.id)) { local m = 0; try { m = c.money } catch (x) {} if (m > PATRON_GIFT * 3) { best = c; bestStanding = sd } }
             }
             if (best != null) {
