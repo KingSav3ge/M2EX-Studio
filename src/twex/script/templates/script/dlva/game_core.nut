@@ -6,7 +6,7 @@
 // written once for both:
 //   port, turnsPerYear(), isAlive(f), regard(a, b), setRegard(a, b, v), nudgeRegard(a, b, by),
 //   unrestOf(town), setUnrest(town, n), addUnrest(town, n), protectorateTurns(vassal, lord),
-//   creedOf(f) (faith in Medieval II, culture in Rome), weightOf(record) (authority / influence), offMap(record)
+//   creedOf(f) (faith in Medieval II, strongest belief or else culture in Rome), weightOf(record) (authority / influence), offMap(record)
 //
 // Medieval II's engine answers all of these itself. The rest of this file is for Rome: script-side state for
 // the things its engine does not keep. The older REX modules reach it as ::dlvaRex. Members checked against REX's generated api.d.nut (engine source of 2026-12-17; every
@@ -34,6 +34,8 @@
 //                 income, so netIncome does not show it).
 //   protectorate  turns counted while FactionDiplomacy.isProtectorate holds.
 //   recruitable   unit types from Settlement.recruitmentOption (agents left out).
+//   faith         a faction's faith: the belief strongest across its towns when the mod has beliefs
+//                 (descr_beliefs.txt), else its culture. setFaith keeps one in script; shiftFaith moves town shares.
 //
 // Console: sq ::dlva_rex_probe()      Log lines: "[REX]".  State: ::persistent.dlvaRex
 // ============================================================================
@@ -90,7 +92,7 @@ local function root() {
         if (!("dlvaRexVolatile" in getroottable())) ::dlvaRexVolatile <- {}
         s = ::dlvaRexVolatile
     }
-    local def = { unrest = {}, regard = {}, purse = {}, prot = {}, protTurn = -1, yearAt = null, tpy = 0 }
+    local def = { unrest = {}, regard = {}, purse = {}, prot = {}, protTurn = -1, yearAt = null, tpy = 0, faith = {} }
     foreach (k, v in def) if (!(k in s)) s[k] <- v
     return s
 }
@@ -263,6 +265,141 @@ local function recruitableTypes(st) {
     return out
 }
 
+// ---- faiths ---------------------------------------------------------------------------
+// Rome's faiths are Barbarian Invasion's beliefs (descr_beliefs.txt), on only when the mod ships that file.
+// The engine keeps a share of each belief per town (Settlement.religion / setReligion) and the town's
+// strongest belief (stats().majorityReligionId). It keeps no faith per faction, so a faction's faith here is
+// the belief strongest across its towns, unless a script set one with setFaith. Belief names come from the
+// engine once ::game.religionCount/religionName answer on Rome; until then from the mod's descr_beliefs.txt,
+// read with the io library (a loose file only: one inside a packed archive is not found). Without beliefs,
+// every faith call answers with the faction's culture name instead (descr_cultures.txt).
+local BELIEF = { names = null }
+local function readBeliefFile() {
+    local out = [], txt = null, dirs = []
+    try { local m = ::game.modPath(); if (m != null && m != "") dirs.append(m.tostring()) } catch (e) {}
+    dirs.append(".")
+    local io = null
+    try { io = require("io") } catch (e) { log("beliefs: no io library (" + e + ")"); return out }
+    foreach (d in dirs) {
+        local path = d + "/data/descr_beliefs.txt"
+        try {
+            local f = io.file(path, "rb")
+            txt = f.readblob(f.len()).as_string()
+            f.close()
+            break
+        } catch (e) {}
+    }
+    if (txt == null) return out
+    // 7 lines a belief: its tag, three pip images (.tga) and three text keys (upper case). Comments start with ;
+    local lines = [], cur = ""
+    foreach (ch in txt) {                                   // split by line without relying on string library names
+        if (ch == '\n' || ch == '\r') { lines.append(cur); cur = "" }
+        else cur += ch.tochar()
+    }
+    lines.append(cur)
+    foreach (raw in lines) {
+        local ln = raw, c = ln.indexof(";")
+        if (c != null) ln = ln.slice(0, c)
+        local i = 0, j = ln.len()
+        while (i < j && (ln[i] == ' ' || ln[i] == '\t')) i++
+        while (j > i && (ln[j - 1] == ' ' || ln[j - 1] == '\t')) j--
+        ln = ln.slice(i, j)
+        if (ln == "" || ln.indexof(".") != null || ln.indexof("/") != null || ln.indexof("\\") != null) continue
+        if (ln.toupper() == ln) continue                      // a text key
+        out.append(ln.tolower())
+    }
+    return out
+}
+local function beliefNames() {
+    if (BELIEF.names != null) return BELIEF.names
+    local out = [], n = 0
+    try { n = ::game.religionCount().tointeger() } catch (e) {}
+    for (local i = 0; i < n; i++) {
+        local nm = ""
+        try { nm = ::game.religionName(i) } catch (e) {}
+        out.append(nm == null || nm == "" ? "belief" + i : nm.tostring().tolower())
+    }
+    if (out.len() == 0) out = readBeliefFile()
+    BELIEF.names = out
+    local list = ""
+    foreach (n in out) list += (list == "" ? "" : ", ") + n
+    log("beliefs: " + (out.len() == 0 ? "none (faiths follow culture)" : out.len() + " (" + list + ")"))
+    return out
+}
+local function hasBeliefs() { return beliefNames().len() > 0 }
+local function beliefIndex(name) {
+    if (name == null) return -1
+    local i = beliefNames().indexof(name.tostring().tolower())
+    return i == null ? -1 : i
+}
+local function beliefName(i) { local b = beliefNames(); return i != null && i >= 0 && i < b.len() ? b[i] : "" }
+local function cultureOf(f) { try { local n = ::game.cultureName(f.cultureId); return n == null ? "" : n.tostring().tolower() } catch (e) { return "" } }
+local function townBelief(st) {
+    if (st == null || !hasBeliefs()) return -1
+    try { local i = st.stats().majorityReligionId; return i == null ? -1 : i.tointeger() } catch (e) { return -1 }
+}
+local function townFaith(st) {
+    if (!hasBeliefs()) { try { return cultureOf(st.owner) } catch (e) { return "" } }
+    return beliefName(townBelief(st))
+}
+local function townShare(st, name) {
+    local i = beliefIndex(name)
+    if (st == null || i < 0) return 0.0
+    try { local v = st.religion(i); return v == null ? 0.0 : v.tofloat() } catch (e) { return 0.0 }
+}
+local FAITH_TURN = { t = -2, of = {} }
+local function faithOf(f) {
+    if (f == null) return ""
+    if (!hasBeliefs()) return cultureOf(f)
+    local k = f.name
+    if (k in root().faith) return root().faith[k]
+    local t = turnNo()
+    if (FAITH_TURN.t != t) { FAITH_TURN.t = t; FAITH_TURN.of = {} }
+    if (k in FAITH_TURN.of) return FAITH_TURN.of[k]
+    local sums = array(beliefNames().len(), 0.0)
+    try {
+        for (local i = 0; i < f.settlementCount; i++) {
+            local st = f.settlement(i), pop = 1.0
+            try { pop = st.population.tofloat() } catch (e) {}
+            for (local b = 0; b < sums.len(); b++) { local v = null; try { v = st.religion(b) } catch (e) {} if (v != null) sums[b] += v * pop }
+        }
+    } catch (e) {}
+    local best = -1, top = 0.0
+    foreach (b, v in sums) if (v > top) { top = v; best = b }
+    local out = best < 0 ? cultureOf(f) : beliefName(best)
+    FAITH_TURN.of[k] <- out
+    return out
+}
+local function sameFaith(a, b) { local x = faithOf(a); return x != "" && x == faithOf(b) }
+// The faction's faith from now on (kept in script: Rome has no faction faith). null forgets it again.
+local function setFaith(f, name) {
+    if (f == null || !hasBeliefs()) return false
+    if (name == null) { if (f.name in root().faith) root().faith.$rawdelete(f.name); return true }
+    if (beliefIndex(name) < 0) return false
+    root().faith[f.name] <- name.tostring().tolower()
+    FAITH_TURN.t = -2
+    return true
+}
+// Move pct percent of each town's `from` share (every other belief when from is null) to `to`.
+local function shiftFaith(f, from, to, pct) {
+    local b = beliefIndex(to), a = from == null ? -1 : beliefIndex(from), n = 0
+    if (f == null || b < 0 || pct == null || pct <= 0) return 0
+    try {
+        for (local i = 0; i < f.settlementCount; i++) {
+            local st = f.settlement(i), y = null, x = 0.0
+            try { y = st.religion(b) } catch (e) {}
+            if (y == null) continue
+            if (a >= 0) { try { x = st.religion(a) } catch (e) {} }
+            else x = 1.0 - y
+            if (x == null || x <= 0) continue
+            local v = y + x * pct / 100.0
+            try { if (st.setReligion(b, v > 1.0 ? 1.0 : v) != false) n++ } catch (e) {}
+        }
+    } catch (e) { log("faith shift: " + e) }
+    FAITH_TURN.t = -2
+    return n
+}
+
 ::dlvaRex <- {
     turnsPerYear = turnsPerYear
     statusOf = statusOf
@@ -279,10 +416,17 @@ local function recruitableTypes(st) {
     protectorateTurns = protectorateTurns
     recruitableTypes = recruitableTypes
     port = PORT
-    creedOf = function(f) {
-        try { local n = ::game.cultureName(f.cultureId); if (n != null && n != "") return n.tostring().tolower() } catch (e) {}
-        return null
-    }
+    hasBeliefs = hasBeliefs
+    beliefNames = beliefNames
+    beliefIndex = beliefIndex
+    faithOf = faithOf
+    faithName = faithOf
+    townFaith = townFaith
+    townShare = townShare
+    sameFaith = sameFaith
+    setFaith = setFaith
+    shiftFaith = shiftFaith
+    creedOf = function(f) { local n = faithOf(f); return n == "" ? null : n }
     weightOf = function(r) { try { return r.influence } catch (e) { return 0 } }
     offMap = @(r) false     // Rome has no off-map records
 }

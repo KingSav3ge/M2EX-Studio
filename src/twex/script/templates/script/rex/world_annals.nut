@@ -23,7 +23,7 @@
 //   ::dlvaInc (01_event_engine), ::dlvaOptionOn (02_options, when present)
 //
 // REX SET
-//   Faith entries use the culture name.
+//   Faith entries use the realm's belief, else its culture.
 // ============================================================================
 
 // ======================================================================== MODDER DATA
@@ -58,7 +58,7 @@ local function wanted() { try { return ::dlvaOptionOn("annals") } catch (e) { re
 local function st() { return I().store("annals", { done = {}, firstYear = -1, shownQ = -1, shownN = 0, lapsed = 0, written = 0 }) }
 local function rowKey(i, r) { return r.y + ":" + i }
 local function byName(n) { foreach (f in I().factions()) if (f.name == n) return f; return null }
-local function faithOf(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faithOf(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function holder(region) { try { return I().settlementOf(I().region(region)).owner } catch (e) { return null } }
 local function ok(r) {
     if ("alive" in r) foreach (n in r.alive) { local f = byName(n); if (f == null || !I().alive(f)) return false }

@@ -33,7 +33,7 @@
 // REX SET
 //   Untested in game: a rising wakes a dormant slot through Faction.status. REX's API allows the write,
 //   but Rome campaigns may have no dead_until_resurrected slots to borrow. A refused write ends the rising.
-//   Faith checks use the culture name.
+//   Faith checks use the realm's belief, else its culture.
 // ============================================================================
 
 local CFG = {
@@ -72,7 +72,7 @@ local function S(v) { try { return v == null ? "" : v.tostring() } catch (e) { r
 local function st() { return I().store("pretenders", { active = {}, cool = {}, slotNames = {}, last = -1, offered = {} }) }
 
 local function byName(n) { foreach (f in I().factions()) { try { if (f.name == n) return f } catch (e) {} } return null }
-local function faithOf(f) { try { return ::game.cultureName(f.cultureId).tolower() } catch (e) { return "" } }
+local function faithOf(f) { try { return ::dlvaRex.faithOf(f) } catch (e) { return "" } }
 local function year() { return 1180 + I().quarter() / 4 }
 local function towns(f) {
     local out = []
