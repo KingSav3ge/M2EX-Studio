@@ -94,8 +94,13 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 
-> **Status: version 1.2.9** ([CHANGELOG 1.2.9](CHANGELOG.md#twex-129-rome-remastered-data-baselines-mod-diff-and-fixes)):
-> Rome Remastered data is read, `check`/`triage --baseline` compare against a known-good copy, `twex mod-diff`
+> **Status: version 1.3.0** ([CHANGELOG 1.3.0](CHANGELOG.md#twex-130-a-script-converter-that-runs-shared-script-templates-and-fixes)):
+> `twex script convert` writes Squirrel that runs on M2EX and REX, with a new twex-script-converter agent; the
+> script templates are re-synced, with 21 modules shared by both games; `twex last-good` keeps the last start
+> that reached the campaign map; and the Codex installer works after Codex rewrites its settings.
+>
+> 1.2.9 ([CHANGELOG 1.2.9](CHANGELOG.md#twex-129-rome-remastered-data-baselines-mod-diff-and-fixes)): Rome
+> Remastered data is read, `check`/`triage --baseline` compare against a known-good copy, `twex mod-diff`
 > shows what changed between two copies of a mod, save previews list the changed lines, and the ground
 > colours, crash file and browser edition got fixes.
 >

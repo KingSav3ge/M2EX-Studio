@@ -3,6 +3,16 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — TWEX 1.3.0
+
+Ian asked for the open branches to be merged and a new version cut. PRs 24 (the S2S script converter), 27 (the
+case-clash test skip, agent README counts) and 28 (templates at febf4ce) are merged, and the "Since 1.2.9"
+changelog section is now 1.3.0. The number is in pyproject.toml, src/twex/__init__.py, the README status line,
+the Codex README and NOTICE, and the Codex integration test. The agent plugin stays 1.7.0 (33 agents now, with
+twex-script-converter). Full suite on Windows, Python 3.13: 900 run, 41 skipped, no failures. Still open: the
+converter has not run in a game, its two Quirrel tests need TWEX_QUIRREL, and Python sometimes segfaults after
+the test run has reported. No git tag or GitHub release was made.
+
 ## 2026-12-22 — Claude — Script templates re-synced to febf4ce
 
 TWEX's copy of the M2EX Script Templates now matches templates main at febf4ce: the engine UI hooks (PR #8)

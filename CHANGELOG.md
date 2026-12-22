@@ -2,8 +2,13 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
-## Since 1.2.9 (not yet a version)
+## TWEX 1.3.0: a script converter that runs, shared script templates and fixes
 
+2026-12-22. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
+
+- The script templates are re-synced to the templates repo at febf4ce: the engine UI hooks, 7 new M2EX modules,
+  the input, marks and movie framework files, and 21 modules now written once for both games. That makes 74 M2EX
+  modules and 62 REX modules. `script templates` reads a shared module's header and code from its shared file.
 - A script converter that runs: `twex script convert --game m2ex|rex` now writes Squirrel for the engine's real
   script API (`::events.on`, `evaluateCondition`, `runScriptCommand`), one file per engine with its runtime inside,
   and a report that says, line by line, what won't run as written. Tested by compiling and running the output in the
