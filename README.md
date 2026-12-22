@@ -1,6 +1,6 @@
 # Total War Extended: Engine & Mod Building Tool
 
-**TWEX:EMBT** (TWEX for short) is an interactive Total War tool for working on the **M2EX** and
+**TWEX:EMBT** (TWEX for short) is a Total War interactive tool (TWIT) for working on the **M2EX** and
 **REX** engine upgrades for *Medieval II: Total War* and *Rome: Total War*. It also builds mods from
 the ground up, and triages and fixes existing mods and their maps.
 
