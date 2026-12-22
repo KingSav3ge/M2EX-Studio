@@ -2,6 +2,21 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWEX 1.3.1: the run log, twex stats and false alarms fixed
+
+2026-12-22. Each item has its own entry in [HANDOFF.md](HANDOFF.md).
+
+- The run log: every command, MCP tool call and window action is recorded on your computer as ok, problems found,
+  refused or crashed, with its time and any error. It is on by default and never sent; `TWEX_RUN_LOG=0` turns it off.
+- `twex stats` (`twex_stats`, and the window's "TWEX's runs" tab) shows those runs, the last failures, and for each
+  fully checked mod which issues are open, new, solved or back.
+- The MCP server no longer stops when a tool hits an error TWEX didn't expect.
+- False alarms fixed: units reported without a model because the base game's `descr_caps_ex.txt` was read as the
+  mod's, mercenaries with a comma after the name, short wasteland records, battle_models.modeldb names that end in
+  a space (now a warning), and a config_ai_battle.xml that starts with a UTF-8 byte order mark.
+- The script templates are re-synced to the templates repo at 858c231: real beliefs in 13 REX modules.
+- The TWEX Agent is 1.7.1, so installed copies pick up what was added since 1.7.0.
+
 ## TWEX 1.3.0: a script converter that runs, shared script templates and fixes
 
 2026-12-22. Each item has its own entry in [HANDOFF.md](HANDOFF.md).

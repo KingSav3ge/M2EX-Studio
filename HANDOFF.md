@@ -3,6 +3,12 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — TWEX 1.3.1
+
+Ian asked for the version number to go up with the run log (PR 31, merged with PR 30's templates). The number is in
+the same places as for 1.3.0. The TWEX Agent goes to 1.7.1 (Claude and Codex): it had changed since 1.7.0 under the same
+number, and Claude Code keeps an installed copy until the number changes. No git tag or GitHub release was made.
+
 ## 2026-12-22 — Claude — the run log, twex stats, and four false alarms
 
 Ian asked for TWEX's own successes, failures, errors and warnings, and which issues were found and solved. TWEX kept
@@ -20,6 +26,7 @@ checks only. CLI `stats`, MCP `twex_stats` (186 tools), window tab "TWEX's runs"
   `modeldb.trailing_space`). `Mod.find` holds the caps rule, so every reader follows it.
 - A UTF-8 byte order mark before config_ai_battle.xml is no longer an `ai.bai_parse` error (the engine skips it too).
 - Not looked into: whether the remaining errors and warnings on the two mods are all real. tests/test_runlog.py.
+
 ## 2026-12-22 — Claude — Script templates re-synced to 858c231 (REX beliefs)
 
 TWEX's copy of the M2EX Script Templates now matches templates main at 858c231, which adds PR #7: real beliefs

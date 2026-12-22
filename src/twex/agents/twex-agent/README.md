@@ -1,4 +1,4 @@
-# The TWEX Agent (twex-agent) 1.7.0
+# The TWEX Agent (twex-agent) 1.7.1
 
 One Claude Code plugin that mods Medieval II on M2EX and Rome on REX end to end, through TWEX.
 By KingSav3ge / Ian Cameron of T!DEMarch Studios. Free, under CC BY-NC-SA 4.0 plus source
@@ -7,7 +7,14 @@ availability (see `plugins/twex-agent/LICENSE.md` and `NOTICE.md` for credits).
 TWEX ships this agent (since TWEX 0.7), so the copy inside TWEX and this folder are the same
 version. `twex agents plugin FOLDER --save` writes this whole folder from TWEX.
 
-## What's new in 1.7.0
+## What's new in 1.7.1
+
+- Works with TWEX 1.3.1: `twex_stats` in the tool map (how TWEX's own runs went, and a mod's open and solved issues).
+- What was added since 1.7.0 went out: the twex-script-converter agent, the changelog command, hypothesis-driven
+  crash triage, and the references on Rome Remastered data, the engine source and working on DLVA. An installed
+  1.7.0 only picks these up now that the number has changed.
+
+## What was new in 1.7.0
 
 - A chain of command, at Ian's request: **twex-modder** is the Foreman; five supervisors and the
   AI lead each run a set of helpers: **twex-campaign-supervisor**, **twex-armies-supervisor**,
