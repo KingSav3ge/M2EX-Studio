@@ -115,7 +115,10 @@ class BrokenMods(Base):
         self.assertFalse(any(m.startswith(("I_TurnNumber", "FactionIsLocal")) for m in msgs), msgs)
 
     def test_case_clash(self):
-        (self.m2 / "data" / "Export_Descr_Unit.txt").write_bytes(b"")
+        data = self.m2 / "data"
+        if (data / "Export_Descr_Unit.txt").exists():
+            self.skipTest("this disk ignores case in file names (Windows, macOS), so two can't clash")
+        (data / "Export_Descr_Unit.txt").write_bytes(b"")
         f = self.codes(self.m2, only=["files"]).get("files.case_clash")
         self.assertIsNotNone(f)
         self.assertEqual(f["severity"], "warning")

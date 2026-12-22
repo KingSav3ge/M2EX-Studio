@@ -13,6 +13,8 @@ Every TWEX version, newest first. Work done after the newest version is in [HAND
   the crash debugger works by hypotheses it tries to disprove and checks the engine-side crash patterns first.
 - The Codex installer updates and uninstalls after the Codex app has rewritten its settings file and dropped the
   installer's marker comments; it used to stop.
+- The test for file names that differ only by case is skipped on disks that ignore case (Windows, macOS), where it
+  could never pass.
 - The last good start: when a start from TWEX reaches the campaign map, the mod is kept in
   `<mod>/.twex/last-good`. `triage` uses it as its baseline when none is given, `twex mod-diff MOD`
   compares with it, and `twex last-good` shows or takes it.
