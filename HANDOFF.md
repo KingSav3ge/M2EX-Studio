@@ -3,6 +3,23 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — the run log, twex stats, and four false alarms
+
+Ian asked for TWEX's own successes, failures, errors and warnings, and which issues were found and solved. TWEX kept
+no record, so `src/twex/runlog.py` does now: one line per CLI, MCP and window run in `<settings>/run-log/runs.jsonl`
+(outcome ok, problems, refused or crashed), and an issue list per mod, game, campaign and base data, updated by full
+checks only. CLI `stats`, MCP `twex_stats` (186 tools), window tab "TWEX's runs". `TWEX_RUN_LOG=0` turns it off;
+`tests/__init__.py` does so for the tests. A command line argparse refuses isn't recorded.
+
+- The MCP server ended when a tool raised something it didn't list (an IndexError, a TypeError). It now answers with
+  the error and carries on.
+- False alarms, found on the installed DLVA and AWiTW (1,054 fatal findings, all false): the base game's
+  `descr_caps_ex.txt` was read as the mod's (the engine never does that: a mod without one gets the defaults, or its
+  parent mod's), so AWiTW's 992 units were looked for in the wrong model file; a comma after a mercenary's name; the
+  short wasteland record's empty owner and rebels; modeldb lengths that count a trailing space (now the warning
+  `modeldb.trailing_space`). `Mod.find` holds the caps rule, so every reader follows it.
+- A UTF-8 byte order mark before config_ai_battle.xml is no longer an `ai.bai_parse` error (the engine skips it too).
+- Not looked into: whether the remaining errors and warnings on the two mods are all real. tests/test_runlog.py.
 ## 2026-12-22 — Claude — Script templates re-synced to 858c231 (REX beliefs)
 
 TWEX's copy of the M2EX Script Templates now matches templates main at 858c231, which adds PR #7: real beliefs

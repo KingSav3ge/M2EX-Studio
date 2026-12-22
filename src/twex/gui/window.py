@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QScrollArea, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
-from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, readable
+from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, readable, runlog
 from .look import NavPages, apply_look, results_html
 from .map_page import MapPage
 from .ai_page import AiPages
@@ -174,6 +174,14 @@ class PathField(QWidget):
 
 class _Bridge(QObject):
     done = Signal(int, bool, object)
+
+
+def _run_name(fn) -> str:
+    """The window action a function belongs to, as the run log names it: MainWindow.do_check.<locals>.f is "check"."""
+    for part in getattr(fn, "__qualname__", "").split("."):
+        if part.startswith("do_"):
+            return part[3:]
+    return "window"
 
 
 class _Job(QRunnable):
@@ -533,7 +541,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
         else:
             self.out.setHtml(results_html(readable.render(data)))
 
-    def act(self, build: Callable[[], object], then: Optional[Callable[[object], None]] = None):
+    def act(self, build: Callable[[], object], then: Optional[Callable[[object], None]] = None, name: str = ""):
         """build() runs here and reads the window; it returns the work to do, a function, or
         (function, save function). The work itself runs off the window's thread."""
         try:
@@ -542,12 +550,16 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             self.show_result(problem_text(e))
             return None
         fn, save = got if isinstance(got, tuple) else (got, None)
-        return self.run(fn, save, then)
+        return self.run(fn, save, then, name or _run_name(build))
 
     def run(self, fn: Callable[[], object], save: Optional[Callable[[], dict]] = None,
-            then: Optional[Callable[[object], None]] = None):
+            then: Optional[Callable[[object], None]] = None, name: str = ""):
         """Call fn and show its result; problems are shown, never raised into Qt.
         With background off the result is also returned."""
+        name = self._run_label = name or _run_name(fn)
+        if name != "stats":                         # looking at the log is no run worth counting
+            work, mod = fn, self.mod.text().strip() or None
+            fn = lambda: runlog.call("window", name, work, mod)     # noqa: E731
         if not self.background:
             QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
@@ -600,7 +612,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
             return
         save, self._pending = self._pending, None
         self._remember()
-        self.run(save, then=lambda _d: self.refresh_history())
+        self.run(save, then=lambda _d: self.refresh_history(), name=self._run_label)
 
     def save_report(self) -> None:
         if self._last is None:

@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 185 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 186 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -53,6 +53,7 @@ TWEX 1.3 serves 185 `twex_*` tools and, when numpy and Pillow are installed, the
 | One report: checks + log + crash + suspects | `twex_triage` (`triage`) | mod, base_data, log, baseline (a known-good copy) |
 | What changed since it last worked | `twex_mod_diff` (`mod-diff`) | old, new, base_data: files, units, regions, settlements, factions, characters, each change with was and now; old alone compares the mod with its last good start |
 | The last good start | `twex_last_good` (`last-good`) | mod, take (only when the user says this version works); kept by TWEX when a start reaches the campaign map, and triage's default baseline |
+| How TWEX's own runs went, and a mod's open, new and solved issues | `twex_stats` (`stats`) | mod, days, limit; from the run log in TWEX's settings folder. "crashed" is a bug in TWEX: report it |
 | Read system.log.txt | `twex_log` (`log`) | log, worst |
 | Campaign start summary | `twex_campaign` (`campaign`) | mod |
 | Edit descr_strat | `twex_strat_ops` (`strat ops`), then `twex_strat_edit` (`strat edit`) | ops (JSON list), adopt, save |

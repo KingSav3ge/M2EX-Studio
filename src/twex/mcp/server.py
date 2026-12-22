@@ -13,9 +13,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+import traceback
 from typing import Callable, Dict, Optional, Tuple
 
-from .. import PROJECT, __version__, about, actions
+from .. import PROJECT, __version__, about, actions, runlog
 from ..inspect import campaign_summary
 from ..mod import Mod, ModError
 from ..save import SaveError
@@ -224,6 +225,13 @@ TOOLS.update({
                            lambda a: actions.agents_plugin(a["folder"], bool(a.get("save", False)))),
     "twex_history": ("The saves twex made in a folder (a mod or a game folder), newest first.",
                      _schema({"folder": _S}, ("folder",)), lambda a: actions.history(a["folder"])),
+    "twex_stats": ("How TWEX's own runs went on this computer (ok, problems found, refused, crashed: a bug in TWEX), "
+                   "by tool, with the last failures; and for each mod that had a full check, its open issues by "
+                   "severity, what is new, back or solved since the check before, and the last solved. mod keeps "
+                   "to one mod; days 0 is everything kept. Reads only.",
+                   _schema({"mod": _S, "days": {"type": "integer", "minimum": 0, "default": 30},
+                            "limit": {"type": "integer", "minimum": 0, "default": 15}}, ()),
+                   lambda a: actions.stats(int(a.get("days", 30)), a.get("mod"), int(a.get("limit", 15)))),
     "twex_undo": ("Take a save back: the files it replaced return, and the undo is itself in the history. "
                   "Refused when a file changed since, unless despite_conflicts.",
                   _schema({"folder": _S, "entry": _S, "despite_conflicts": _B}, ("folder", "entry")),
@@ -1166,7 +1174,13 @@ def handle(msg: dict) -> Optional[dict]:
                 return ok({"content": [{"type": "text", "text": json.dumps(
                     {"error": "The map editor needs numpy and Pillow: pip install \"twex-studio[map]\"."})}],
                     "isError": True})
-            return ok(st.call(params["name"], params.get("arguments") or {}))
+            args = params.get("arguments") or {}
+            with runlog.recorded("mcp", params["name"], args.get("mod")) as run:
+                got = st.call(params["name"], args)
+                if got.get("isError"):
+                    text = got["content"][0]["text"]
+                    run.fail("crashed" if text.startswith("Studio error:") else "refused", text)
+                return ok(got)
         tool = TOOLS.get(params.get("name"))
         if not tool:
             return err(-32602, f"unknown tool {params.get('name')!r}")
@@ -1178,10 +1192,19 @@ def handle(msg: dict) -> Optional[dict]:
                 raise ValueError("; ".join(x for x in (
                     "unknown arguments: " + ", ".join(extra) if extra else "",
                     "missing arguments: " + ", ".join(missing) if missing else "") if x))
-            result = tool[2](args)
+            if params["name"] == "twex_stats":              # looking at the log is no run worth counting
+                result = tool[2](args)
+            else:
+                result = runlog.call("mcp", params["name"].removeprefix("twex_"), lambda: tool[2](args),
+                                     args.get("mod"))
             return ok({"content": [{"type": "text", "text": json.dumps(result)}], "isError": False})
         except (ModError, SaveError, ValueError, KeyError, OSError) as e:
             return ok({"content": [{"type": "text", "text": json.dumps({"error": str(e)})}], "isError": True})
+        except Exception as e:              # a bug in TWEX: answer, and keep serving
+            traceback.print_exc(file=sys.stderr)
+            return ok({"content": [{"type": "text", "text": json.dumps(
+                {"error": f"TWEX hit an error it didn't expect ({type(e).__name__}: {e}). This is a bug in TWEX, "
+                          "not in the mod; the server is still running."})}], "isError": True})
     return err(-32601, f"unknown method {method!r}")
 
 
@@ -1196,7 +1219,12 @@ def serve(stdin=None, stdout=None) -> int:
         except json.JSONDecodeError:
             reply = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}}
         else:
-            reply = handle(msg) if isinstance(msg, dict) else None
+            try:
+                reply = handle(msg) if isinstance(msg, dict) else None
+            except Exception as e:
+                traceback.print_exc(file=sys.stderr)
+                reply = {"jsonrpc": "2.0", "id": msg.get("id"),
+                         "error": {"code": -32603, "message": f"{type(e).__name__}: {e}"}}
         if reply is not None:
             stdout.write(json.dumps(reply) + "\n")
             stdout.flush()

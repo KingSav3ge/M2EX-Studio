@@ -147,6 +147,12 @@ FORMS: List[tuple] = [
     ("do_cfg_catalogue", 2, "Game settings", "Read settings from an engine", "From an engine checkout, so checks "
      "follow your build.", [("engine", "Engine checkout", "dir", "")], False,
      lambda v, a: (lambda: actions.cfg_catalogue(v["engine"]), lambda: actions.cfg_catalogue(v["engine"], True))),
+    # -- TWEX's own runs ------------------------------------------------------------------------------------
+    ("do_stats", 2, "TWEX's runs", "Successes, failures and issues", "How TWEX's own runs went (from this window, the "
+     "command line and AI assistants), the last failures, and each checked mod's open, new and solved issues. The log "
+     "stays on this computer.", [("days", "Days back (0: all)", "int", "30"),
+                                 ("only_mod", "Only the mod at the top", "check", "")], False,
+     lambda v, a: lambda: actions.stats(int(v["days"] or 30), a.get("mod") if v["only_mod"] else None)),
     # -- crash dumps ----------------------------------------------------------------------------------------
     ("do_crash_dump", 2, "Crash dumps", "Read a crash dump", "The exception and the module it happened in. Leave it "
      "empty to read the newest dump of the mod's game.", [("path", "A .dmp (optional)", "file", "")], False,
@@ -246,7 +252,7 @@ class MorePages:
                 if kind in ("dir", "file") and "optional" not in label and not vals.get(key):
                     raise ValueError(f"Fill in {label} first.")
             return form[7](vals, a)
-        return self.act(build)
+        return self.act(build, name=meth[3:])
 
 
 def _make(meth: str) -> Callable:

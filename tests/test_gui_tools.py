@@ -95,7 +95,7 @@ CLI_TO_WINDOW.update({
     "release verify": "do_release_verify",
     "cfg read": "do_cfg_read", "cfg options": "do_cfg_options", "cfg set": "do_cfg_set",
     "cfg presets": "do_cfg_presets", "cfg preset": "do_cfg_preset", "cfg new": "do_cfg_new",
-    "cfg catalogue": "do_cfg_catalogue", "crash-dump": "do_crash_dump",
+    "cfg catalogue": "do_cfg_catalogue", "crash-dump": "do_crash_dump", "stats": "do_stats",
     "files catalogue": "do_files_catalogue", "files mod": "do_files_mod", "files refs": "do_files_refs",
     "files rescan": "do_files_rescan",
     "tools list": "do_tools_list", "tools run": "do_tools_run", "tools converters": "do_tools_converters",

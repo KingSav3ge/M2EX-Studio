@@ -41,6 +41,7 @@ class ModelDbScan:
     strings: int = 0
     bad: List[BadLength] = field(default_factory=list)
     paths: List[Tuple[str, int]] = field(default_factory=list)   # asset path, line
+    trailing: List[BadLength] = field(default_factory=list)      # right, but the string ends in spaces
 
 
 def _tokens(text: str) -> List[Tuple[str, int]]:
@@ -50,8 +51,16 @@ def _tokens(text: str) -> List[Tuple[str, int]]:
     return out
 
 
+def _ends_in_spaces(raw: str, given: int, value: str) -> bool:
+    """Whether a length longer than its string is right because it counts spaces after it: "6 spain  "
+    is the six letters "spain " and the space every string is followed by."""
+    pad = given - len(value)
+    return pad > 0 and re.search(rf"(?<!\S){given} {re.escape(value)} {{{pad}}} ", raw) is not None
+
+
 def scan(text: str) -> ModelDbScan:
     toks = _tokens(text)
+    lines = text.split("\n")
     header_ok = len(toks) > 1 and toks[0][0] == "22" and toks[1][0] == "serialization::archive"
     declared = None
     if header_ok and len(toks) > 7 and toks[7][0].isdigit():
@@ -74,7 +83,9 @@ def scan(text: str) -> ModelDbScan:
                     and not _NUMBER.match(toks[j + 1][0]):
                 j += 1
                 value += " " + toks[j][0]
-        if given != len(value):
+        if given is not None and _ends_in_spaces(lines[line - 1], given, value):
+            out.trailing.append(BadLength(line, value[:60], given, len(value)))
+        elif given != len(value):
             out.bad.append(BadLength(line, t[:60], given, len(t)))
             j = i
         elif value.lower().endswith(ASSET_EXT) and ("/" in value or "\\" in value):

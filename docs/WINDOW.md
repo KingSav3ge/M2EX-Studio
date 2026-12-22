@@ -1,5 +1,8 @@
 # The window and the launcher
 
+**After 1.3.0:** the "Settings, crashes and engine tools" page has a **TWEX's runs** tab: how TWEX's own runs went
+(ok, problems, refused, crashed), the last failures, and each checked mod's open, new and solved issues.
+
 **1.1.0:** the Animations page's Clips tab has a **Model** row (a unit's `.mesh` or a campaign `.cas`
 model drawn moving with the bones), and three new tabs: **Campaign map** (descr_model_strat.txt
 characters, their map slots, a preview on the idle clip), **Skeleton pack** (verify TWEX's

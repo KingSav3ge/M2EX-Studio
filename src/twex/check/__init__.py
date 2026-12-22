@@ -1034,7 +1034,7 @@ def _mercenaries(c: Context) -> None:
         w = line.split()
         if w[0] == "unit" and units is not None:
             m = re.match(r"unit\s+(.+?)(?:\t|\s{2,}|\s+exp\b)", line)
-            name = m.group(1).strip() if m else ""
+            name = m.group(1).strip().rstrip(",").strip() if m else ""      # "unit merc cog,  exp 0": a separator
             if name and name.lower() not in units:
                 c.add("mercs.unit_unknown", "fatal", f"Mercenary unit '{name}' isn't in export_descr_unit.txt.", p, n)
             elif name and units[name.lower()] != name:
@@ -1085,6 +1085,8 @@ def _region_refs(c: Context) -> None:
         religions = {s.lower() for _n, s in clean_lines(rel_text) if re.fullmatch(r"\w+", s) and s != "religions"}
     seen: Dict[str, int] = {}
     for r in regions:
+        if r.wasteland and not r.creator:       # the short record: no settlement, owner or rebels to look up
+            continue
         low = r.settlement.lower()
         if low in seen:
             c.add("regions.settlement_twice", "warning", f"Settlement name {r.settlement} is used by two regions "
@@ -1398,6 +1400,12 @@ def _modeldb(c: Context) -> None:
         c.add("modeldb.length_wrong", "fatal", f"'{b.text}' has {given} in front of it but is {b.actual} letters "
               "long. Every string in the file is written as its length and then the string; one wrong length "
               "and the game reads the rest wrongly and stops on loading.", db, b.line)
+    for b in sc.trailing[:20]:
+        c.add("modeldb.trailing_space", "warning", f"'{b.text}' is written with {b.given - b.actual} space(s) at its "
+              "end, counted in its length. The file still reads, but the spaces are part of the name, so it "
+              "doesn't match the same name without them.", db, b.line)
+    if len(sc.trailing) > 20:
+        c.add("modeldb.trailing_space", "warning", f"... and {len(sc.trailing) - 20} more names ending in a space.", db)
     if len(sc.bad) > 60:
         c.add("modeldb.length_wrong", "fatal", f"... and {len(sc.bad) - 60} more strings with a wrong length.", db)
     files = [(rel, line) for rel, line in sc.paths if not rel.lower().endswith(".spr")]

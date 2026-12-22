@@ -15,7 +15,7 @@ from pathlib import Path
 import sys
 from typing import List, Optional
 
-from . import about, actions
+from . import about, actions, runlog
 from .inspect import campaign_summary
 from .mod import Mod, ModError
 from .formats.archive import ArchiveError
@@ -57,7 +57,8 @@ def _sim_args(a) -> dict:
 
 
 from .readable import (_text_about, _text_batch, _text_campaign, _text_check, _text_diff, _text_generic,  # noqa: F401
-                       _text_history, _text_items, _text_log, _text_mod_diff, _text_plan, _text_run, _text_triage)
+                       _text_history, _text_items, _text_log, _text_mod_diff, _text_plan, _text_run, _text_stats,
+                       _text_triage)
 
 
 # -- the parser -------------------------------------------------------------------
@@ -261,6 +262,11 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--limit", type=int, default=40)
     q = sub.add_parser("history", help="the saves twex made in a folder, newest first")
     q.add_argument("folder")
+    q = sub.add_parser("stats", help="how TWEX's own runs went (ok, problems, refused, crashed), and each checked "
+                                     "mod's open, new and solved issues")
+    q.add_argument("mod", nargs="?", help="only this mod folder")
+    q.add_argument("--days", type=int, default=30, help="how far back (0: everything kept)")
+    q.add_argument("--limit", type=int, default=15, help="how many failures and issues to list")
     q = sub.add_parser("undo", help="take a save back (the files it replaced return)")
     q.add_argument("folder")
     q.add_argument("entry", help="a history entry id from twex history")
@@ -912,6 +918,8 @@ def _run(a):
         return actions.port_report(a.mod, a.to, a.base_data, a.campaign, a.game, a.engine_source, a.limit), None, 0
     if a.cmd == "history":
         return actions.history(a.folder), _text_history, 0
+    if a.cmd == "stats":
+        return actions.stats(a.days, a.mod, a.limit), _text_stats, 0
     if a.cmd == "undo":
         return actions.undo(a.folder, a.entry, a.despite_conflicts), None, 0
     if a.cmd == "copy":
@@ -1271,6 +1279,21 @@ def _run_ai(a):
     raise ValueError(f"unknown ai command {c}")
 
 
+def _run_name(a) -> str:
+    """The command as the run log names it: its words joined ("script_lint"), as the MCP tool is named."""
+    words = [a.cmd] + [str(v) for k, v in vars(a).items() if k.endswith("_cmd") and v]
+    return "_".join(words).replace("-", "_")
+
+
+def _recorded_run(a):
+    if a.cmd == "stats":                        # looking at the log is no run worth counting
+        return _run(a)
+    with runlog.recorded("cli", _run_name(a), getattr(a, "mod", None)) as run:
+        got = _run(a)
+        run.result(got[0], got[2])
+        return got
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     a = parser.parse_args(argv)
@@ -1289,8 +1312,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                                            "pip install \"twex-studio[map]\" (TWEX.bat does it for you)."}),
                       file=sys.stderr)
                 return 1
-            return map_main(a.args, text=a.text)
-        out, text, code = _run(a)
+            with runlog.recorded("cli", "_".join(["map"] + a.args[:1]).replace("-", "_")) as run:
+                code = map_main(a.args, text=a.text)
+                run.result(None, code or 0)
+                if code not in (0, 1, None):
+                    run.fail("refused", f"exit code {code}")
+                return code
+        out, text, code = _recorded_run(a)
     except (ModError, SaveError, ArchiveError) as e:
         print(json.dumps({"error": str(e)}), file=sys.stderr)
         return 1

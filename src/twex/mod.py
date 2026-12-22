@@ -51,6 +51,11 @@ def _data_dir(root: Path) -> Path:
     raise ModError(f"{root}: no data folder found. Give the mod folder, the one with data inside it.")
 
 
+# The engine looks for these in the mod and the mods it sits in, never in the game's own data: a mod
+# without its own copy plays with the engine's defaults.
+NOT_FROM_THE_GAME = ("descr_caps_ex.txt",)
+
+
 @dataclass
 class Mod:
     """A mod folder, with an optional base data folder (the game's own, or the
@@ -197,9 +202,14 @@ class Mod:
     def find(self, rel: str, own: bool = False) -> Optional[Path]:
         """The file the engine would read for a path under data (forward
         slashes, any case): the mod's copy, else the base data's. A mod's
-        file replaces the base game's whole file."""
+        file replaces the base game's whole file. descr_caps_ex.txt is the
+        exception: a mod without one gets the engine's defaults, not the game's file."""
         parts = [x for x in rel.replace("\\", "/").split("/") if x]
-        for d in (self.data_dirs[:1] if own else self.data_dirs):
+        dirs = self.data_dirs[:1] if own else self.data_dirs
+        alone = len(parts) == 1 and parts[0].lower() in NOT_FROM_THE_GAME
+        if alone and not own and not (self.base_data and self._in_mods(Path(self.base_data))):
+            dirs = self.data_dirs[:1 + len(self.parent_mods)]   # a base that is itself a mod is still read
+        for d in dirs:
             cur: Optional[Path] = d
             for i, part in enumerate(parts):
                 last = i == len(parts) - 1
@@ -214,9 +224,13 @@ class Mod:
                 cur = nxt
             if cur is not None and parts:
                 return cur
-        if not own and parts:
+        if not own and parts and not alone:
             return self._from_pack("/".join(parts))
         return None
+
+    @staticmethod
+    def _in_mods(p: Path) -> bool:
+        return any(q.name.lower() == "mods" for q in p.resolve().parents)
 
     def text_file(self, name: str, own: bool = False) -> Optional[Path]:
         """A strings file: data/text/<name>, or data/text/english/<name> where the EX engines keep them."""
