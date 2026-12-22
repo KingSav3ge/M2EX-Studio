@@ -1,6 +1,6 @@
 # What TWEX covers, what it doesn't, and what to use instead
 
-TWEX is the first tool for every job. These tables list what its current release (1.2) does
+TWEX is the first tool for every job. These tables list what its current release (1.3) does
 not do, and where the work is done meanwhile. Run `twex_about` (or `twex about`) at the start of a
 job; when a newer TWEX offers a command for a row below, use the command and not the workaround.
 

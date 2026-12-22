@@ -99,14 +99,14 @@ version. `twex agents plugin FOLDER --save` writes this whole folder from TWEX.
 .claude-plugin/marketplace.json   a local "marketplace" so Claude Code can install the plugin
 plugins/twex-agent/               the plugin
   agents/twex-modder.md           the Foreman: plans the job, drives TWEX, delegates, reports
-  agents/twex-*.md                31 more: five supervisors (campaign, armies, presentation,
-                                  engine, quality), the AI lead (ai-tuner) and 25 helpers:
+  agents/twex-*.md                32 more: five supervisors (campaign, armies, presentation,
+                                  engine, quality), the AI lead (ai-tuner) and 26 helpers:
                                   cartographer, strat-planner, senate-designer, sim-analyst,
                                   unit-balancer, unit-features, roster-merger, modeldb-surgeon,
                                   animator, texture-artist, battle-designer, cai-designer,
                                   bai-designer, art-director, ui-designer, sound-designer,
                                   text-localizer, translator, engine-builder, engine-settings,
-                                  script-author, porter, validator, crash-debugger,
+                                  script-author, script-converter, porter, validator, crash-debugger,
                                   release-packager
   skills/twex-modding/            the knowledge: SKILL.md (rules, TWEX tool map, recipes) and
                                   18 references (data files, campaign and map, units and modeldb,
