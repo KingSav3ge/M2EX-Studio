@@ -139,6 +139,12 @@ def plan(doc: MapDoc, label: str = "save") -> SavePlan:
         if path is None:
             continue
         old = path.read_bytes() if path.is_file() else None
+        if name == "names" and old is None:
+            # a mod's names file replaces the game's whole file, so an empty one would take every name away
+            if not doc.names.entries():
+                continue
+            p.notes.append(f"{doc.mod.rel(path)} is new in this mod. The game then reads it instead of its own, so names "
+                           "it doesn't have aren't shown: copy the game's file in first if the mod uses the game's regions.")
         if data != old:
             p.changes.append(FileChange(doc.mod.rel(path), "write" if old is not None else "create",
                                         data, _why(name)))

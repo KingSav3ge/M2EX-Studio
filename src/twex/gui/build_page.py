@@ -282,7 +282,29 @@ class BuildPages:
                           "is named, not whether it works."),
                     _row("Mod", self.fs_mod, self.fs_used, self._button("Scan", self.do_feature_scan),
                          stretch=False))
-        return _scroll(new, use, scan)
+        self.kit_folder = PathField("dir", "Where to make them, one folder each")
+        self.kit_which = QComboBox()
+        self.kit_which.addItem("all six", None)
+        for k, t in (("mixed-model", "a battle model mixed from two"), ("own-place-model", "a settlement with its own model"),
+                     ("renamed-faction", "a renamed faction"), ("joined-regions", "two regions joined"),
+                     ("copied-campaign", "a copied campaign"), ("larger-map", "a larger map")):
+            self.kit_which.addItem(t, k)
+        kit = _box("Test mods for TWEX's own changes",
+                   _note("Some changes can only be proven in the game. This makes a small mod for each, from the files of the game "
+                         "folder (Base data above), with a list of what to look for. TWEX doesn't put them in the game or start "
+                         "it: copy a folder into the game's mods folder when you want to try it."),
+                   _row("Into", self.kit_folder, stretch=False),
+                   _row("Which", self.kit_which, self._button("Preview the test mods", self.do_testpack_kit)))
+        return _scroll(kit, new, use, scan)
+
+    def do_testpack_kit(self):
+        def build():
+            folder, base, which = self.kit_folder.text(), self.base.text().strip(), self.kit_which.currentData()
+            if not folder or not base:
+                raise ValueError("Choose the folder to make them in, and the game folder as Base data at the top.")
+            w = [which] if which else None
+            return (lambda: actions.testpack_kit(folder, base, w, None, False), lambda: actions.testpack_kit(folder, base, w, None, True))
+        return self.act(build)
 
     def do_testpack_new(self):
         def build():

@@ -78,7 +78,7 @@ CLI_TO_WINDOW = {
     "ex facts": "do_ex_facts", "ex builds": "do_ex_builds", "ex facts-scan": "do_ex_facts_scan",
     "ex build-check": "do_ex_build_check", "ex limits": "do_ex_limits",
     "archive strings-build": "do_strings_build", "script templates": "do_templates",
-    "script template": "do_template", "script settings": "do_template_settings", "script template-add": "do_template_add", "script lint": "do_script_lint",
+    "script template": "do_template", "script settings": "do_template_settings", "testpack kit": "do_testpack_kit", "script template-add": "do_template_add", "script lint": "do_script_lint",
     "testpack new": "do_testpack_new", "testpack check": "do_testpack_check", "testpack list": "do_testpack_list",
     "testpack install": "do_testpack_install", "testpack report": "do_testpack_report", "features": "do_feature_scan",
     "engine mod-catalog": "do_engine_mod_catalog", "engine mod-validate": "do_engine_mod_validate",

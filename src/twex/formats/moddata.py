@@ -395,7 +395,8 @@ def parse_modeldb_names(text: str) -> set:
     (faction and skeleton names are in there too), so a check against this
     set can miss a wrong name but never reports a right one."""
     names = set()
-    for m in re.finditer(r"(?m)^(\d+) (\S+)", text):
+    # some tools write the whole archive on one line, so an entry may follow any space
+    for m in re.finditer(r"(?<!\S)(\d+) (?=(\S+))", text):
         name = m.group(2)
         if len(name) == int(m.group(1)) and "/" not in name:
             names.add(name.lower())

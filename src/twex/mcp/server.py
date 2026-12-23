@@ -828,6 +828,14 @@ TOOLS.update({
                           lambda a: actions.testpack_new(a["folder"], a["id"], a["engine"], a.get("install", "overlay"),
                                                          a.get("features"), a.get("tests"), a.get("target_hint", ""),
                                                          bool(a.get("save", False)))),
+    "twex_testpack_kit": ("Small mods that try TWEX's own riskier changes in the game, one folder each in folder: mixed-model, "
+                          "own-place-model, renamed-faction, joined-regions, copied-campaign, larger-map (which: only these). Made from "
+                          "the game folder base_data, each with WHAT-TO-LOOK-FOR.txt. They aren't put in the game or started: that is "
+                          "the user's choice. Writes only with save.",
+                          _schema({"folder": _S, "base_data": _S, "which": {"type": "array", "items": _S}, "game": _GAME, "save": _SAVE},
+                                  ("folder", "base_data")),
+                          lambda a: actions.testpack_kit(a["folder"], a["base_data"], a.get("which"), a.get("game"),
+                                                         bool(a.get("save", False)))),
     "twex_testpack_check": ("What is wrong with a test pack: its pack.json fields, the folder its install mode "
                             "needs, files that look like game assets. Reads only.",
                             _schema({"pack": _S}, ("pack",)), lambda a: actions.testpack_check(a["pack"])),
@@ -930,7 +938,7 @@ TOOLS.update({
     "twex_engine_vm_check": ("Which virtual machine managers and SSH tools this computer has. Reads only.",
                              _schema({}, ()), lambda a: actions.engine_vm_check()),
 })
-WRITES |= {"twex_script_template_add", "twex_script_settings", "twex_testpack_new", "twex_testpack_install", "twex_engine_mod_apply",
+WRITES |= {"twex_script_template_add", "twex_script_settings", "twex_testpack_new", "twex_testpack_kit", "twex_testpack_install", "twex_engine_mod_apply",
            "twex_engine_edit_data", "twex_engine_trigger_add", "twex_engine_add", "twex_engine_branch_repo",
            "twex_engine_branch_new", "twex_engine_branch_checkout", "twex_engine_remote_build"}
 

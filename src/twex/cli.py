@@ -198,6 +198,14 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--tests", help='JSON (or @file): [{"name": "...", "expected": "..."}]')
     q.add_argument("--target-hint", default="", help="the mod an overlay is meant for, such as R2")
     save_arg(q)
+    q = tp.add_parser("kit", help="small mods that try TWEX's own riskier changes in the game (a mixed model, a model for one place, a "
+                                  "renamed faction, joined regions, a copied campaign, a larger map), each with what to look for")
+    q.add_argument("folder", help="where to make them, one folder each (not started, nor put in the game)")
+    q.add_argument("--base-data", required=True, help="the game folder, with its data unpacked: they are made from the game's own files")
+    q.add_argument("--only", action="append", choices=["mixed-model", "own-place-model", "renamed-faction", "joined-regions",
+                                                       "copied-campaign", "larger-map"], help="only this one; as often as needed")
+    q.add_argument("--game", choices=["m2ex", "rex"])
+    save_arg(q)
     q = tp.add_parser("check", help="what is wrong with a pack")
     q.add_argument("pack")
     q = tp.add_parser("list", help="the packs under a folder; with --game-dir, which the installed build can run")
@@ -891,6 +899,8 @@ def _run(a):
             tests = _load_json(a.tests, "--tests")
             return actions.testpack_new(a.folder, a.id, a.engine, a.install, _csv(a.features), tests,
                                         a.target_hint, a.save), _text_plan, 0
+        if c == "kit":
+            return actions.testpack_kit(a.folder, a.base_data, a.only, a.game, a.save), None, 0
         if c == "check":
             out = actions.testpack_check(a.pack)
             return out, None, 0 if out["ok"] else 1
