@@ -1,0 +1,61 @@
+"""The window's Campaign editors page. Skipped without Qt."""
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+try:
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    HAVE = True
+except ImportError:
+    HAVE = False
+
+from . import fixtures_full as ff
+
+STRAT = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"
+
+
+@unittest.skipUnless(HAVE, "PySide6 isn't installed")
+class Page(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        from twex.gui.window import MainWindow
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        for k, v in (("TWEX_SETTINGS", self.tmp / "s.ini"), ("TWEX_CONFIG", self.tmp / "config")):
+            os.environ[k] = str(v)
+            self.addCleanup(os.environ.pop, k, None)
+        self.root = ff.make_m2ex_mod(self.tmp / "mod")
+        self.win = MainWindow(str(self.root), background=False)
+        self.addCleanup(self.win.close)
+
+    def row(self, table, text, col=0):
+        return next(i for i in range(table.rowCount()) if table.item(i, col).text() == text)
+
+    def save(self):
+        self.assertTrue(self.win.save_btn.isEnabled(), self.win.out.toPlainText())
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            self.win.save_btn.click()
+
+    def test_family(self):
+        w = self.win
+        w.do_families()
+        self.assertEqual(w.fam_faction.itemText(0), "england")
+        w.do_family_show()
+        t = w.fam_table
+        t.item(self.row(t, "Matilda"), 2).setText("29")
+        t.item(self.row(t, "Matilda"), 6).setText("William")
+        w.do_family_edit()
+        self.assertNotIn(b"relative", (self.root / STRAT).read_bytes())
+        self.save()
+        self.assertIn(b"relative \tWilliam, \tMatilda, \tend", (self.root / STRAT).read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

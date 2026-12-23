@@ -38,6 +38,7 @@ from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, 
 from .look import NavPages, apply_look, results_html
 from .map_page import MapPage
 from .ai_page import AiPages
+from .campaign_page import CampaignPages
 from .ex_page import ExPages
 from .anim_page import AnimPages
 from .more_page import PAGE_INTROS, PAGES, MorePages
@@ -250,7 +251,7 @@ def _scroll(*parts) -> QScrollArea:
     return area
 
 
-class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow):
+class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, CampaignPages, QMainWindow):
     def __init__(self, mod: Optional[str] = None, background: bool = True):
         super().__init__()
         self.setWindowTitle(f"TWEX {__version__}: {PROJECT}")
@@ -280,6 +281,8 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, QMainWindow
           "watching, and read the game's log after a crash.")
         T(self._campaign_tab(), "Campaign", "Change the campaign's start (descr_strat.txt) from a form: owners, "
           "settlements, factions, money and diplomacy. Only the lines concerned change.")
+        T(self._ced_tab(), "Campaign editors", "Family trees, campaign rules, data forms and many settlements at "
+          "once: change the cells of a table, preview, save.")
         T(self._sim_tab(), "Simulation", "Play the campaign forward without the game, many times, to see who "
           "tends to win, and compare two versions of a mod.")
         T(self._script_tab(), "Scripting", "The engine's events, conditions and Squirrel API; check a mod's "

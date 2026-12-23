@@ -821,6 +821,8 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--game", choices=["m2ex", "rex"], default="")
     from . import cli_more                    # 1.1.0: sound, texture, lang, battles, saves, release, cfg, ...
     cli_more.add_parsers(sub, mod_args, save_arg2)
+    from .campaign import cli as campaign_cli  # family trees, campaign rules, data forms, settlements in bulk
+    campaign_cli.add_parsers(sub, mod_args, save_arg2)
     return p
 
 
@@ -1071,6 +1073,9 @@ def _run(a):
     from . import cli_more
     if a.cmd in cli_more.GROUPS:
         return cli_more.run(a), None, 0
+    from .campaign import cli as campaign_cli
+    if a.cmd in campaign_cli.GROUPS:
+        return campaign_cli.run(a), None, 0
     raise ValueError(f"unknown command {a.cmd}")
 
 

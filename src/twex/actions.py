@@ -1247,6 +1247,7 @@ from .settings.api import (cfg_catalogue, cfg_new, cfg_options, cfg_preset, cfg_
                            cfg_set)
 from .files.api import files_catalogue, files_mod, files_refs, files_rescan  # noqa: E402,F401
 from .engine.tools import model_converters as tools_converters, tools_list, tools_run  # noqa: E402,F401
+from .campaign.api import family_edit, family_show  # noqa: E402,F401
 
 
 def crash_dump(path=None, mod=None, game=None) -> dict:

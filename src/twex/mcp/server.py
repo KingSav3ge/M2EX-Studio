@@ -1101,6 +1101,9 @@ WRITES |= {"twex_anim_skelpack_build", "twex_anim_blender_export", "twex_anim_bl
 from . import more as _more  # noqa: E402
 TOOLS.update(_more.TOOLS)
 WRITES |= _more.WRITES
+from . import campaign as _campaign  # noqa: E402
+TOOLS.update(_campaign.TOOLS)
+WRITES |= _campaign.WRITES
 
 INSTRUCTIONS = (
     f"{PROJECT}: tools for mods and engine work on M2EX (Medieval II: Total War) and REX (Rome: Total War). "
