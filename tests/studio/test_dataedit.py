@@ -188,6 +188,28 @@ class Base(unittest.TestCase):
 
 
 class Units(Base):
+    def test_model_pools_and_crowd_spacing(self):
+        s = self.session("units")
+        text = UNIT.replace("soldier          peasant, 60, 0, 1\n",
+                            "soldiers         60, 0, 1\n{\n    skeleton peasant\n    default { peasant peasant }\n"
+                            "    armour 1 { peasant }\n}\n")
+        text = "".join(ln + "\n" for ln in text.splitlines() if not ln.startswith("armour_ug"))
+        s.set_block_text("Spear Militia", text)
+        self.assertEqual(s.problems("Spear Militia"), [])
+        s.add_line("Spear Militia", "morale_spacing", "0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3")
+        s.add_line("Spear Militia", "spacing_factor", "1.25")
+        s.add_line("Spear Militia", "officer", "peasant")
+        self.assertEqual(s.problems("Spear Militia"), [])
+        keys = [ln.key for ln in s.lines("Spear Militia")]
+        self.assertLess(keys.index("spacing_factor"), keys.index("morale_spacing"))
+        self.assertEqual(keys[keys.index("officer") - 1], "}")
+        at = next(ln.at for ln in s.lines("Spear Militia") if ln.key == "morale_spacing")
+        s.set_value("Spear Militia", at, "0.7, 0.8")
+        s.add_line("Spear Militia", "armour_ug_levels", "0, 1")
+        got = "\n".join(s.problems("Spear Militia"))
+        self.assertIn("morale_spacing has 2 value(s), not 7", got)
+        self.assertIn("a soldiers block and a armour_ug_levels line", got)
+
     def test_clean_unit_and_planted_faults(self):
         s = self.session("units")
         self.assertIn("Spear Militia", s.names())

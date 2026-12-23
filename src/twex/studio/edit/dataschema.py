@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import re
 from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
+from ...ex.units import SPACING_LABELS, _read_block
 from ..formats.text import strip_comment
 
 
@@ -45,6 +46,10 @@ UNIT_FIELDS: Tuple[Field, ...] = (
     Field("banner", "banner faction <name> / banner holy <name> (optional).", repeat=True),
     Field("soldier", "Its battle model, the men in the unit, extra entities (animals, guns), mass.",
           ("model", "men", "extras", "mass", "radius", "height"), (4, 5, 6), (1, 2, 3, 4, 5), required=True),
+    Field("soldiers", "M2EX and REX, in place of the soldier line and the armour_ug lines: men, extras, mass, radius, "
+          "height; then a { } block with a skeleton line, default { models } and armour 1 { models } ... The men are "
+          "drawn from the models of their armour level.",
+          ("men", "extras", "mass", "radius", "height"), (2, 3, 4, 5), (0, 1, 2, 3, 4)),
     Field("officer", "An officer's battle model.", ("model",), (1,), repeat=True),
     Field("ship", "The ship model (ships only)."),
     Field("engine", "Its siege engine, from descr_engines.txt."),
@@ -57,6 +62,12 @@ UNIT_FIELDS: Tuple[Field, ...] = (
     Field("formation", "Spacing side to side and front to back in tight and loose order, ranks, formations.",
           ("side (tight)", "back (tight)", "side (loose)", "back (loose)", "ranks", "formation",
            "formation 2"), (6, 7), (0, 1, 2, 3, 4), required=True),
+    Field("spacing_factor", "M2EX: how far apart the men of a crowd in battle stand; higher is looser.",
+          ("factor",), (1,), (0,)),
+    *(Field(k, f"M2EX: the crowd's spacing by the unit's {what}, times spacing_factor.",
+            tuple(SPACING_LABELS[k]), (len(SPACING_LABELS[k]),), tuple(range(len(SPACING_LABELS[k]))))
+      for k, what in (("status_spacing", "fortune in the fight"), ("fatigue_spacing", "tiredness"),
+                      ("morale_spacing", "morale"))),
     Field("stat_health", "Hit points of a man, and of his mount.", ("man", "mount"), (2,), (0, 1),
           required=True),
     Field("stat_pri", "Its first weapon.", _WEAPON, (11, 12), (0, 1, 3, 4, -2, -1), required=True),
@@ -267,6 +278,17 @@ def problems(session, name: str) -> List[str]:
     return out
 
 
+def soldiers_block(session, name: str) -> Tuple[range, dict]:
+    """The lines of a unit's soldiers { } block, and what it holds; an empty range without one."""
+    if session.kind.key == "units":
+        b = session.block(name)
+        for ln in session.lines(name):
+            if ln.key == "soldiers":
+                stop, block = _read_block(session.text.lines[:b.stop], ln.at + 1)
+                return range(ln.at + 1, stop), block
+    return range(0), {}
+
+
 def _field_problems(session, name: str) -> List[str]:
     fields = fields_for(session, name)
     if not fields:
@@ -274,8 +296,9 @@ def _field_problems(session, name: str) -> List[str]:
     out: List[str] = []
     seen: Dict[str, int] = {}
     nested = session.kind.key == "buildings"           # buildings are checked level by level below
+    inside = soldiers_block(session, name)[0]
     for ln in session.lines(name):
-        if nested:
+        if nested or ln.at in inside:
             continue
         seen[ln.key] = seen.get(ln.key, 0) + 1
         f = fields.get(ln.key)
@@ -302,7 +325,7 @@ def _field_problems(session, name: str) -> List[str]:
     if not nested:
         head = session.kind.heads[0] if session.kind.key == "units" else ""
         for f in fields.values():
-            if f.required and f.key not in seen and f.key != head:
+            if f.required and f.key not in seen and f.key != head and not (f.key == "soldier" and "soldiers" in seen):
                 out.append(f"It has no {f.key} line.")
             if not f.repeat and seen.get(f.key, 0) > 1:
                 out.append(f"It has {seen[f.key]} {f.key} lines; the game reads one.")
@@ -327,6 +350,17 @@ def _unit_problems(session, name: str) -> List[str]:
         for m in parts_of(v):
             if models and m and m.lower() not in models:
                 out.append(f"armour_ug_models {m}: no such model in {where}.")
+    inside, pools = soldiers_block(session, name)
+    if session.values(name, "soldiers"):
+        if not inside or not pools["ok"] or not pools["default"]:
+            out.append("soldiers: a { } block with a default { models } line has to follow it.")
+        for key in ("soldier", "armour_ug_levels", "armour_ug_models"):
+            if session.values(name, key):
+                out.append(f"It has a soldiers block and a {key} line; the block takes its place.")
+        for m in [pools.get("skeleton")] + pools.get("default", []) + [x for v in pools.get("armour", {}).values()
+                                                                        for x in v]:
+            if models and m and m.lower() not in models:
+                out.append(f"soldiers {m}: no such model in {where}.")
     mt = session.value(name, "mount")
     mounts = {x.lower() for x in md.names_of("mounts")}
     if mt and mounts and mt.lower() not in mounts:

@@ -235,12 +235,26 @@ class DataSession:
         lines = self.lines(name)
         if after is None:
             same = [ln.at for ln in lines if ln.key == key]
-            after = same[-1] if same else (lines[-1].at if lines else b.start)
+            after = same[-1] if same else self._place(name, key, lines[-1].at if lines else b.start)
         ind = indent_of(self.text.lines[after]) if after > b.start else (lines[0].indent if lines else "")
         self._step(f"{name}: add {key}")
         self.text.insert(after + 1, [join_line(ind, key, value)])
         self._changed()
         return after + 1
+
+    def _place(self, name: str, key: str, last: int) -> int:
+        """The line a new unit line goes after: the engine reads a unit's lines in a fixed order."""
+        if self.kind.key != "units":
+            return last
+        from ...ex.units import _order
+        from .dataschema import soldiers_block
+        rank, inside = _order("m2ex"), soldiers_block(self, name)[0]
+        if key not in rank:
+            return last
+        before = [ln for ln in self.lines(name) if ln.at not in inside and rank.get(ln.key, len(rank)) <= rank[key]]
+        if not before:
+            return self.block(name).start
+        return inside[-1] if before[-1].key == "soldiers" and inside else before[-1].at
 
     def remove_line(self, name: str, at: int) -> None:
         b = self.block(name)
