@@ -208,6 +208,9 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--relief", type=float, default=1, help="how many times the game's height")
     q.add_argument("--no-borders", action="store_true")
     q.add_argument("--no-rivers", action="store_true")
+    q.add_argument("--winter", action="store_true", help="the winter ground and trees, where the climate has a winter")
+    q.add_argument("--without", action="append", choices=("mountains", "trees", "roads", "characters"),
+                   help="leave these out; as often as needed")
     q.add_argument("--only", action="append", choices=("settlement", "port", "fort", "watchtower", "resource"),
                    help="only places of this kind; as often as needed")
     q.add_argument("--size", default="1200x800", help="the picture's size, such as 1200x800")
@@ -324,7 +327,9 @@ def run(a):
         if a.places_cmd == "map":
             w, h = _wide(a.size)
             return actions.map3d_picture(a.mod, a.out, a.at, a.across, a.yaw, a.pitch, a.colours, a.relief, not a.no_borders,
-                                         not a.no_rivers, a.only, w, h, campaign=a.campaign, **at)
+                                         not a.no_rivers, a.only, w, h, campaign=a.campaign, season="winter" if a.winter else "summer",
+                                         extras=[x for x in ("mountains", "trees", "roads", "characters") if x not in (a.without or ())],
+                                         **at)
         if a.places_cmd == "show":
             return actions.places_show(a.mod, a.kind, a.find, a.own, a.limit, campaign=a.campaign, **at)
         if a.places_cmd == "clear":

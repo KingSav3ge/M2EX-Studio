@@ -2,7 +2,7 @@
 
 Facts it rests on: a tile is one unit wide; map_heights has a point for every tile corner, side and middle; a height is
 drawn at 0.0006 of itself in Medieval II and 0.0003 in Rome; a port's dock stands on the sea tile it faces, and both turn
-with it. The game puts mountain rock, trees, roads and snow over this ground; they are not drawn here.
+with it. What the game puts over this ground (rock, trees, roads, people) is in scenery.py.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 """
@@ -30,6 +30,9 @@ PORTS = {"port": 1, "shipwright": 2, "dockyard": 3, "naval_drydock": 4}
 PIN = {"settlement": (236, 214, 120), "port": (120, 200, 236), "fort": (214, 120, 90), "watchtower": (220, 220, 220),
        "resource": (150, 210, 120)}
 KINDS = tuple(PIN)
+EXTRAS = ("mountains", "trees", "roads", "characters")
+SEASONS = ("summer", "winter")
+TREES_UP_TO = 90                # tiles across; wider than this the ground is only darker where forests are
 
 
 @dataclass
@@ -84,8 +87,8 @@ def resources(m) -> Dict[str, str]:
     return out
 
 
-def ground_pictures(m) -> Dict[str, Dict[str, str]]:
-    """climate -> {ground type: its summer picture}"""
+def ground_pictures(m, winter: bool = False) -> Dict[str, Dict[str, str]]:
+    """climate -> {ground type: its picture}, the summer one where there is none for winter"""
     out: Dict[str, Dict[str, str]] = {}
     p = m.find("descr_aerial_map_ground_types.txt")
     cur = None
@@ -94,7 +97,7 @@ def ground_pictures(m) -> Dict[str, Dict[str, str]]:
         if len(w) > 1 and w[0].lower() == "climate":
             cur = out.setdefault(w[1].lower(), {})
         elif len(w) > 1 and cur is not None:
-            cur[w[0].lower()] = w[1]
+            cur[w[0].lower()] = w[2] if winter and len(w) > 2 else w[1]
     return out
 
 
@@ -116,7 +119,9 @@ class World:
             raise ValueError("the map has no usable map_heights")
         self._places: Optional[List[Place]] = None
         self._tints: Dict[str, np.ndarray] = {}
-        self._ground = ground_pictures(m)
+        self._ground = {s: ground_pictures(m, s == "winter") for s in SEASONS}
+        from .scenery import Scenery
+        self.scenery = Scenery(self)
         self._tiles: Dict[tuple, np.ndarray] = {}
         self._parts: Dict[str, Optional[v3.Part]] = {}
         self.own: Dict[Tuple[str, int, int], Tuple[str, ...]] = {}      # kind and tile -> its own models (places.dress)
@@ -234,11 +239,12 @@ class World:
         return r[0]
 
     # -- the ground's picture ------------------------------------------------------------------------
-    def _tile_picture(self, climate: str, ground: str, side: int) -> np.ndarray:
-        key = (climate, ground, side)
+    def _tile_picture(self, climate: str, ground: str, side: int, season: str = "summer") -> np.ndarray:
+        season = season if climate in self.scenery.cold else "summer"
+        key = (climate, ground, side, season)
         if key not in self._tiles:
             from PIL import Image
-            have = {**self._ground.get("default", {}), **self._ground.get(climate, {})}
+            have = {**self._ground[season].get("default", {}), **self._ground[season].get(climate, {})}
             name = have.get(ground) or have.get("fertility_low")
             pic = self.lib.picture(f"data/terrain/aerial_map/ground_types/{name}") if name else None
             if pic is None:
@@ -285,7 +291,7 @@ class World:
         return self._keys
 
     def ground(self, x0: int, y0: int, x1: int, y1: int, px: int, colours: str = "land", borders: bool = True,
-               rivers: bool = True) -> np.ndarray:
+               rivers: bool = True, roads: bool = False, season: str = "summer") -> np.ndarray:
         """The ground of tiles x0..x1, y0..y1 (the game's, x1 and y1 not included) from above, px pixels a tile, north up."""
         from PIL import Image, ImageDraw, ImageFilter
         d = self.doc
@@ -316,7 +322,7 @@ class World:
             gr, on = ground_of.get(int(v >> 24), "fertility_low"), inv == k
             if gr in SEA:                                       # land painted as sea: a shore
                 gr = "beach"
-            out[on] = self._tile_picture(climate_of.get(int(v & 0xFFFFFF), ""), gr, side)[ty[on], tx[on]]
+            out[on] = self._tile_picture(climate_of.get(int(v & 0xFFFFFF), ""), gr, side, season)[ty[on], tx[on]]
         im = Image.fromarray(out.astype(np.uint8)).filter(ImageFilter.GaussianBlur(px / 14))
         out = np.asarray(im, np.float32).copy()
         row, col = np.clip(self.h - 1 - Y // px, 0, self.h - 1), np.clip(X // px, 0, self.w - 1)
@@ -343,6 +349,8 @@ class World:
         pen = ImageDraw.Draw(im)
         if rivers and px >= 5:
             self._rivers(pen, x0, y0, x1, y1, px)
+        if roads and px >= 3:
+            self.scenery.draw_roads(pen, (x0, y0, x1, y1), px)
         if borders and px >= 5:
             self._borders(pen, x0, y0, x1, y1, px)
         out = np.where(wet[..., None], sea, np.asarray(im, np.float32))
@@ -454,6 +462,8 @@ class View:
     rivers: bool = True
     relief: float = 1.0         # how many times the game's height
     kinds: Tuple[str, ...] = KINDS
+    extras: Tuple[str, ...] = EXTRAS
+    season: str = "summer"
 
     def camera(self) -> v3.Camera:
         return v3.Camera(180.0 + self.yaw, min(max(self.pitch, 18.0), 89.5))
@@ -489,14 +499,26 @@ def seen(world: World, v: View, width: int, height: int) -> Tuple[int, int, int,
 def scene(world: World, v: View, width: int, height: int, fine: int = 2) -> List[v3.Part]:
     if v.colours not in COLOURS:
         raise ValueError(f"colours are {', '.join(COLOURS)}")
+    if v.season not in SEASONS:
+        raise ValueError(f"season is {' or '.join(SEASONS)}")
     box = seen(world, v, width, height)
     tiles = (box[2] - box[0]) * (box[3] - box[1])
     want = width / v.span * (0.6, 1.0, 1.4)[fine]
     px = int(min(max(want, 1), 64, max((6e5, 1e6, 5e6)[fine] / tiles, 1) ** 0.5))
-    pic = world.ground(*box, px, v.colours, v.borders, v.rivers)
+    near = v.span <= MODELS_UP_TO
+    pic = world.ground(*box, px, v.colours, v.borders, v.rivers, near and "roads" in v.extras, v.season)
     parts = [world.terrain(*box, pic, (5_000, 20_000, 60_000)[fine], v.relief)]
     here = [p for p in world.places() if p.kind in v.kinds and box[0] <= p.x < box[2] and box[1] <= p.y < box[3]]
-    if v.span <= MODELS_UP_TO:
+    if near:
+        sc = world.scenery
+        if "mountains" in v.extras:
+            parts += sc.mountains(box, v.season, v.relief, pic)
+        if "trees" in v.extras and v.span <= TREES_UP_TO:
+            parts += sc.trees(box, v.season, v.relief, (30_000, 250_000, 1_500_000)[fine])
+        if "roads" in v.extras:
+            parts += sc.bridges(box, v.relief)
+        if "characters" in v.extras:
+            parts += sc.characters(box, v.relief)
         for p in here:
             parts += world.standing(p, v.relief)
         for r in world.over:

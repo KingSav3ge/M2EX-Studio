@@ -103,11 +103,13 @@ class Library:
                 try:
                     pic = v3.picture(p)
                 except Exception as e:
-                    q = look(re.sub(r"\.\w+$", ".dds", short))              # the engine takes a .dds beside it too
-                    try:
-                        pic = v3.picture(q) if q and q != p else None
-                    except Exception:
-                        pic = None
+                    for q in (look(short + ".dds"), look(re.sub(r"\.\w+$", ".dds", short))):      # the engine takes a .dds beside it too
+                        try:
+                            pic = v3.picture(q) if q and q != p else None
+                        except Exception:
+                            pic = None
+                        if pic is not None:
+                            break
                     if pic is None:
                         self.note(f"{rel} can't be read: {e}")
             self._pics[rel] = pic

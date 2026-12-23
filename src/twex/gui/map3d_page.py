@@ -14,6 +14,7 @@ from .models_page import ModelView
 
 COLOURS = (("The land", "land"), ("Regions", "regions"), ("Owners at the start", "owners"))
 PLACES = (("Settlements", "settlement"), ("Ports", "port"), ("Forts", "fort"), ("Watchtowers", "watchtower"), ("Resources", "resource"))
+EXTRAS = (("Mountains", "mountains"), ("Trees", "trees"), ("Roads", "roads"), ("Characters", "characters"))
 CAS = "Campaign map models (*.cas)"
 
 
@@ -121,7 +122,12 @@ class Map3dPages:
         self.m3_kinds = {}
         for t, k in PLACES:
             self.m3_kinds[k] = QCheckBox(t)
-        for b in (self.m3_borders, self.m3_rivers, *self.m3_kinds.values()):
+        self.m3_extras = {k: QCheckBox(t) for t, k in EXTRAS}
+        self.m3_season = QComboBox()
+        self.m3_season.addItem("Summer", "summer")
+        self.m3_season.addItem("Winter", "winter")
+        self.m3_season.currentIndexChanged.connect(lambda _i: self.m3_changed())
+        for b in (self.m3_borders, self.m3_rivers, *self.m3_kinds.values(), *self.m3_extras.values()):
             b.setChecked(True)
             b.toggled.connect(lambda _on: self.m3_changed())
         self.m3_colours.currentIndexChanged.connect(lambda _i: self.m3_changed())
@@ -143,10 +149,12 @@ class Map3dPages:
         side = _scroll(
             _box("The map",
                  _note("The ground, rivers and borders from the map's files, with the models of what stands there. The game "
-                       "also puts mountains, trees and roads on it; they are not drawn. From far away places are pins."),
+                       "works out itself where each tree, rock and road goes, so those are like the game's, not the same. "
+                       "From far away places are pins."),
                  _row("Look at", self.m3_at, self._button("Show the map", self.do_map3d_show), stretch=False),
-                 _row(self.m3_colours, "Heights", self.m3_relief),
-                 _row(self.m3_borders, self.m3_rivers),
+                 _row(self.m3_colours, self.m3_season, "Heights", self.m3_relief),
+                 _row(self.m3_borders, self.m3_rivers, self.m3_extras["roads"]),
+                 _row(*[self.m3_extras[k] for k in ("mountains", "trees", "characters")]),
                  _row(*list(self.m3_kinds.values())[:3]),
                  _row(*list(self.m3_kinds.values())[3:]),
                  _row(self.m3_png, self._button("Save the picture", self.do_map3d_picture), stretch=False)),
@@ -178,7 +186,8 @@ class Map3dPages:
     # -- the map --------------------------------------------------------------------------------
     def _m3_how(self) -> dict:
         return {"colours": self.m3_colours.currentData(), "relief": self.m3_relief.value(), "borders": self.m3_borders.isChecked(),
-                "rivers": self.m3_rivers.isChecked(), "kinds": tuple(k for k, b in self.m3_kinds.items() if b.isChecked())}
+                "rivers": self.m3_rivers.isChecked(), "kinds": tuple(k for k, b in self.m3_kinds.items() if b.isChecked()),
+                "season": self.m3_season.currentData(), "extras": tuple(k for k, b in self.m3_extras.items() if b.isChecked())}
 
     def m3_changed(self) -> None:
         v = self.m3_view
@@ -232,7 +241,7 @@ class Map3dPages:
                 raise ValueError("Show the map and give the picture to write.")
             w = v.view
             a = dict(out=self.m3_png.text(), at=f"{int(w.x)},{int(w.y)}", span=w.span, yaw=w.yaw, pitch=w.pitch,
-                     width=min(v.width() * 2, 4096), height=min(v.height() * 2, 4096), **{**self._m3_how(), "kinds": list(w.kinds)})
+                     width=min(v.width() * 2, 4096), height=min(v.height() * 2, 4096), **{**self._m3_how(), "kinds": list(w.kinds), "extras": list(w.extras)})
             args = self.args()
             return lambda: actions.map3d_picture(args.pop("mod"), **a, **args)
         return self.act(build)

@@ -434,24 +434,33 @@ def places_bridge(mod, kind: str, model: str, size: float = 1.0, turn: float = 0
 
 def map3d_picture(mod, out=None, at: str = "", span: float = 40, yaw: float = 0, pitch: float = 48, colours: str = "land",
                   relief: float = 1, borders: bool = True, rivers: bool = True, kinds: Optional[List[str]] = None,
-                  width: int = 1200, height: int = 800, base_data=None, game=None, campaign=None, do_save: bool = True) -> dict:
+                  width: int = 1200, height: int = 800, base_data=None, game=None, campaign=None, do_save: bool = True,
+                  season: str = "summer", extras: Optional[List[str]] = None) -> dict:
     """A picture of the campaign map in 3D around a place (a name, port:NAME or x,y; the middle of the map unless given),
-    span tiles across: the ground from heights, ground types and climates, rivers, borders, and what stands on it."""
+    span tiles across: the ground from heights, ground types and climates, rivers, borders, what stands on it, and (extras: all
+    of mountains, trees, roads, characters unless given) what the game puts over it, in summer or winter."""
     m, g, lib, world = _world(mod, base_data, game, campaign)
     if not (64 <= width <= 4096 and 64 <= height <= 4096):
         raise ValueError("width and height go from 64 to 4096")
     bad = set(kinds or ()) - set(map3d.KINDS)
     if bad:
         raise ValueError(f"no kind {sorted(bad)[0]}; there are {', '.join(map3d.KINDS)}")
+    bad = set(extras or ()) - set(map3d.EXTRAS)
+    if bad:
+        raise ValueError(f"no {sorted(bad)[0]} to draw; there are {', '.join(map3d.EXTRAS)}")
     dress(world, rows(m, g))
     v = view_at(world, at, span, yaw=yaw, pitch=pitch, colours=colours, relief=min(max(relief, 0.0), 20.0), borders=borders,
-                rivers=rivers, kinds=tuple(kinds or map3d.KINDS))
+                rivers=rivers, kinds=tuple(kinds or map3d.KINDS), season=season,
+                extras=map3d.EXTRAS if extras is None else tuple(extras))
     parts = map3d.scene(world, v, width, height)
     x0, y0, x1, y1 = map3d.seen(world, v, width, height)
     near = [p for p in world.places() if p.kind in v.kinds and x0 <= p.x < x1 and y0 <= p.y < y1]
     res = {"campaign": world.doc.campaign, "map": [world.w, world.h], "middle": [int(v.x), int(v.y)], "tiles_across": v.span,
            "tiles_drawn": [x0, y0, x1, y1], "places_drawn": {k: sum(p.kind == k for p in near) for k in v.kinds},
            "drawn_as": "models" if v.span <= map3d.MODELS_UP_TO else "pins",
+           "season": v.season, "over_the_ground": list(v.extras) if v.span <= map3d.MODELS_UP_TO else [],
+           "about_that": "Which trees, rock and road stand where is worked out by the game as it runs: here they are like "
+                         "the game's, not the same.",
            "settlements": [p.town or p.name for p in near if p.kind == "settlement"][:60],
            "triangles": sum(len(p.tris) for p in parts), "notes": (world.notes + lib.notes)[:30]}
     if out and do_save:

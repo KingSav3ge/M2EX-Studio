@@ -36,6 +36,8 @@ class Part:
     sheet: np.ndarray           # per triangle: 0 the figure's picture, 1 the attachments'
     pictures: List[Optional[np.ndarray]] = field(default_factory=list)
     body: Optional[np.ndarray] = None       # the vertices to frame: without weapons and shields
+    lit: Optional[np.ndarray] = None        # the vertices' normals, when they are known
+    cover: Optional[np.ndarray] = None      # per vertex, 0 to 1: how much of what is behind it hides (drawn before it)
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +147,18 @@ class Skeletons:
                 return pack_mod.read_clip(recs[key], dat)
         return None
 
+    def standing(self, name: str):
+        """({bone: number}, 4x4 places of the bones) of a skeleton standing still, or None."""
+        sk = self.get(name)
+        if sk is None or not sk.bones:
+            return None
+        by = {e.word.lower(): e for e in sk.slots}
+        e = next((by[w] for w in ("stand_a_idle", *STANDS, "default") if w in by), None)
+        clip = self.clip(e.path) if e else None
+        if clip is None or clip.bones != len(sk.bones):
+            return None
+        return {b.name.lower(): k for k, b in enumerate(sk.bones)}, _worlds(sk, clip, 0)
+
     def pose(self, name: str, slot: str = "", at: float = 0.0, weapons: Sequence[str] = ()):
         """(bone names, 4x4 skinning matrices, clip path, root place, the body's own bones) of a skeleton in a slot's clip, at 0 to 1 of its
         length. weapons: skeletons of what is held; their bones go with the hand they start from."""
@@ -251,7 +265,8 @@ def bounds(parts: Sequence[Part]) -> Tuple[np.ndarray, np.ndarray]:
     return a.min(0), a.max(0)
 
 
-def _normals(v: np.ndarray, t: np.ndarray) -> np.ndarray:
+def normals(v: np.ndarray, t: np.ndarray) -> np.ndarray:
+    """The way each vertex faces."""
     face = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
     _u, same = np.unique(np.round(v, 4), axis=0, return_inverse=True)         # vertices split by a texture seam are one
     same = same.reshape(-1)
@@ -294,12 +309,12 @@ def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera
         if not len(p.tris):
             continue
         q = (p.verts - mid) @ turn.T
-        shade = 0.5 + 0.62 * np.clip(_normals(p.verts, p.tris) @ turn.T @ light, -0.35, 1)
+        shade = 0.5 + 0.62 * np.clip((normals(p.verts, p.tris) if p.lit is None else p.lit) @ turn.T @ light, -0.35, 1)
         xy = np.stack([w * (0.5 + c.x) + q[:, 0] * s, h * (0.5 + c.y) - q[:, 1] * s], 1)
         for k, pic in enumerate(p.pictures):
             t = p.tris[p.sheet == k]
             if len(t):
-                _fill(colour, depth, w, h, xy[t], q[t, 2], p.uv[t], shade[t], pic)
+                _fill(colour, depth, w, h, xy[t], q[t, 2], p.uv[t], shade[t], pic, None if p.cover is None else p.cover[t])
     pic = np.clip(colour, 0, 255).astype(np.uint8).reshape(h, w, 4)
     if smooth > 1:                                   # colours weighted by cover, so edges don't darken
         im = Image.fromarray(pic).convert("RGBa").resize((width, height), Image.BOX).convert("RGBA")
@@ -307,7 +322,7 @@ def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera
     return pic
 
 
-def _fill(colour, depth, w, h, xy, z, uv, shade, pic) -> None:
+def _fill(colour, depth, w, h, xy, z, uv, shade, pic, cover=None) -> None:
     x0, y0 = np.floor(xy.min(1)).astype(int).T
     x1, y1 = np.ceil(xy.max(1)).astype(int).T
     x0, y0, x1, y1 = np.clip(x0, 0, w), np.clip(y0, 0, h), np.clip(x1, 0, w), np.clip(y1, 0, h)
@@ -347,6 +362,9 @@ def _fill(colour, depth, w, h, xy, z, uv, shade, pic) -> None:
             i, b0, b1, b2, at, zz, rgba = (a[solid] for a in (i, b0, b1, b2, at, zz, rgba))
         rgba[:, :3] *= mix(shade)[:, None]
         rgba[:, 3] = 255
+        if cover is not None:
+            c = mix(cover)[:, None]
+            rgba[:, :3] = rgba[:, :3] * c + colour[at, :3] * (1 - c)
         np.maximum.at(depth, at, zz)
         top = zz == depth[at]
         colour[at[top]] = rgba[top]

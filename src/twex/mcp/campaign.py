@@ -208,17 +208,23 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                      a.get("out") if a.get("save") else None,
                                                      do_save=bool(a.get("save")), **_m(a))),
     "twex_places_map": ("The campaign map in 3D around a place: ground from heights, ground types and climates, rivers, "
-                           "borders, and the models of settlements, ports, forts, watchtowers and resources. at: a "
+                           "borders, the models of settlements, ports, forts, watchtowers and resources, and over it mountain "
+                           "rock, trees, roads with bridges, and characters (extras: only these; [] for none), in summer or "
+                           "winter. The game works out where trees, rock and roads go, so they are alike, not the same. at: a "
                            "settlement or region, port:NAME or x,y. span: tiles across (over 130, pins). yaw 0 has north up, "
                            "pitch 90 looks straight down. With out and save, a PNG to look at.",
                            sch({**CAMP, "at": S, "out": S, "span": N, "yaw": N, "pitch": N, "relief": N,
                                 "colours": {"type": "string", "enum": ["land", "regions", "owners"]},
                                 "borders": {"type": "boolean"}, "rivers": {"type": "boolean"},
-                                "kinds": {"type": "array", "items": PLACE}, "width": I, "height": I, **SAVE}, ("mod",)),
+                                "kinds": {"type": "array", "items": PLACE}, "width": I, "height": I,
+                                "season": {"type": "string", "enum": ["summer", "winter"]},
+                                "extras": {"type": "array", "items": {"type": "string", "enum": ["mountains", "trees", "roads",
+                                                                                                 "characters"]}},
+                                **SAVE}, ("mod",)),
                            lambda a: actions.map3d_picture(a["mod"], do_save=bool(a.get("save")),
                                                            **{k: a[k] for k in ("out", "at", "span", "yaw", "pitch", "relief",
                                                                                 "colours", "borders", "rivers", "kinds",
-                                                                                "width", "height") if k in a}, **_c(a))),
+                                                                                "width", "height", "season", "extras") if k in a}, **_c(a))),
     "twex_places_show": ("The places on the campaign map with the model each has: settlements, ports, forts, watchtowers, "
                          "resources, and scenery put there with twex_places_set; the bridge files; what is wrong with the "
                          "models that were set. own: only those with their own model. Reads only.",
