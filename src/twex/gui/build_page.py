@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QLineEdit, QPlainTextEdit, QTableWidget, QTableWidgetItem,
                                QTabWidget, QWidget)
 
@@ -104,6 +105,19 @@ class BuildPages:
                    _row("Folder", self.tpl_folder, stretch=False),
                    _row("Templates", self.tpl_names, self.tpl_optional,
                         self._button("Preview adding them", self.do_template_add), stretch=False))
+        self.tset_table = QTableWidget(0, 3)
+        self.tset_table.setHorizontalHeaderLabels(["Setting", "Value", "What the script says about it"])
+        self.tset_table.horizontalHeader().setStretchLastSection(True)
+        self.tset_table.setMinimumHeight(240)
+        self.tset_says = _note("")
+        self._tset = None
+        fill = _box("A template's settings",
+                    _note("The settings at the top of the first template named above: from the copy in the folder, or as it is "
+                          "shipped. Change the values, then add the template with them, or change the copy that is there. "
+                          "Lists are written [1, 2]. Longer data tables stay in the file."),
+                    _row(self._button("Show its settings", self.do_template_settings),
+                         self._button("Preview changing the copy in the folder", self.do_template_settings_save)),
+                    self.tset_says, self.tset_table)
         self.lint_path = PathField("dir", "A .nut file or a folder of them (such as GAME/script/modules)")
         self.lint_strict = QCheckBox("Strict names")
         self.lint_only = QComboBox()
@@ -114,7 +128,7 @@ class BuildPages:
                     _row("Scripts", self.lint_path, stretch=False),
                     _row("Checks", self.lint_only, self.lint_strict, self._button("Check", self.do_script_lint),
                          stretch=False))
-        return _scroll(look, add, lint)
+        return _scroll(look, add, fill, lint)
 
     def _tpl_fill(self, data) -> None:
         if not isinstance(data, dict) or "templates" not in data:
@@ -158,8 +172,61 @@ class BuildPages:
             if not folder or not names:
                 raise ValueError("Choose the game folder and at least one template.")
             opt, g = self.tpl_optional.isChecked(), self.tpl_game.currentData()
-            return (lambda: actions.script_template_add(folder, names, opt, False, g),
-                    lambda: actions.script_template_add(folder, names, opt, True, g))
+            new = self.changed_settings()
+            filled = {self._tset[0]: new} if new and self._tset[0] in names and self._tset[1] == g else None
+            return (lambda: actions.script_template_add(folder, names, opt, False, g, filled),
+                    lambda: actions.script_template_add(folder, names, opt, True, g, filled))
+        return self.act(build)
+
+    # -- a template's settings ------------------------------------------------------------------
+    def do_template_settings(self):
+        def build():
+            names = [x.strip() for x in self.tpl_names.text().split(",") if x.strip()]
+            if not names:
+                raise ValueError("Pick a template in the table first.")
+            name, folder, g = names[0], self.tpl_folder.text(), self.tpl_game.currentData()
+            self._tset_asked = (name, g)
+            return lambda: actions.script_settings(folder, name, game=g)
+
+        def fill(data):
+            from ..script.settings import write
+            self._tset = (*self._tset_asked, {})
+            self.tset_says.setText("The script says: " + data["says"] if data["says"] else data["note"])
+            self.tset_table.setRowCount(0)
+            for r in data["settings"]:
+                i = self.tset_table.rowCount()
+                self.tset_table.insertRow(i)
+                text = r["value"] if r["kind"] == "text" else write(r["kind"], r["value"])
+                self._tset[2][r["setting"]] = text
+                for j, v in enumerate((r["setting"], text, r["about"])):
+                    it = QTableWidgetItem(v)
+                    it.setToolTip(r["about"] or r["kind"])
+                    if j != 1:
+                        it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+                    self.tset_table.setItem(i, j, it)
+            self.tset_table.resizeColumnToContents(0)
+            self.tset_table.setColumnWidth(1, 220)
+        return self.act(build, fill)
+
+    def changed_settings(self) -> dict:
+        """{setting: the text typed} for the rows that differ from what was shown"""
+        out = {}
+        for r in range(self.tset_table.rowCount() if self._tset else 0):
+            key, new = self.tset_table.item(r, 0).text(), self.tset_table.item(r, 1).text()
+            if new != self._tset[2][key]:
+                out[key] = new
+        return out
+
+    def do_template_settings_save(self):
+        def build():
+            new = self.changed_settings()
+            if not new:
+                raise ValueError("Show a template's settings and change a value first.")
+            name, g, folder = self._tset[0], self._tset[1], self.tpl_folder.text()
+            if not folder:
+                raise ValueError("Choose the game folder.")
+            return (lambda: actions.script_settings(folder, name, new, False, g),
+                    lambda: actions.script_settings(folder, name, new, True, g))
         return self.act(build)
 
     def do_script_lint(self):

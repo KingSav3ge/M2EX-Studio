@@ -587,11 +587,12 @@ def script_template(name: str, source: bool = False, game: str = "m2ex") -> dict
 
 
 def script_template_add(folder, names: List[str], with_optional: bool = False, do_save: bool = False,
-                        game: str = "m2ex") -> dict:
+                        game: str = "m2ex", settings: Optional[Dict[str, Dict[str, object]]] = None) -> dict:
     """Add templates of one set (game: m2ex or rex), and every template they need, to FOLDER/script/<set>,
     with the loader in FOLDER/script/modules (FOLDER is the game folder: the game loads modules from
-    there). A dry run until do_save; a file already there with other contents is replaced, with a backup."""
-    from .script import templates
+    there). A dry run until do_save; a file already there with other contents is replaced, with a backup.
+    settings: {template: {setting: value}}, filled in on the way (see script_settings)."""
+    from .script import templates, settings as st
     folder = Path(folder)
     if not folder.is_dir():
         raise ValueError(f"{folder} is not a folder")
@@ -599,12 +600,59 @@ def script_template_add(folder, names: List[str], with_optional: bool = False, d
     files = templates.files_for(names, with_optional, g)
     mods = templates.closure(names, with_optional, g)
     asked = [templates._resolve(n, g) for n in names]
+    filled = {}
+    for name, values in (settings or {}).items():
+        n = templates._resolve(name, g)
+        rel = templates.catalogue(g)[n]["shared_file"] or f"script/{g}/{n}.nut"
+        if rel not in files:
+            raise ValueError(f"{n} isn't among the templates being added")
+        text, said = st.change(files[rel].decode("utf-8"), values)
+        files[rel], filled[n] = text.encode("utf-8"), said
     p = save.plan_files(folder, files, f"add {g} script templates: " + ", ".join(asked),
                         {rel: ("the loader that picks the set" if rel == templates.LOADER else
                                "asked for" if Path(rel).stem in asked else
                                "needed by the templates asked for") for rel in files})
-    return commit(p, do_save, {"game": g, "modules": mods, "notes": templates.notes_for(names, with_optional, folder, g),
+    return commit(p, do_save, {"game": g, "modules": mods, "settings": filled, "notes": templates.notes_for(names, with_optional, folder, g),
                                "check_with": f"twex script lint {folder / 'script' / g}"})
+
+
+def script_settings(folder, name: str, values: Optional[Dict[str, object]] = None, do_save: bool = False,
+                    game: str = "m2ex") -> dict:
+    """The settings at the top of a script as fields: a template's name, for the copy in the game folder or, when it isn't
+    there, as it is shipped; or any .nut under the folder. values {setting: value} changes them, and nothing else, in the
+    copy in the folder."""
+    from .script import settings as st, templates
+    folder = Path(folder) if folder else None
+    if name.lower().endswith(".nut"):
+        rel, own = name.replace("\\", "/"), None
+        if folder and Path(name).is_absolute():
+            try:
+                rel = Path(name).resolve().relative_to(folder.resolve()).as_posix()
+            except ValueError:
+                raise ValueError(f"{name} isn't in {folder}")
+    else:
+        g = templates._set(game)
+        n = templates._resolve(name, g)
+        rel = templates.catalogue(g)[n]["shared_file"] or f"script/{g}/{n}.nut"
+        own = templates.ROOT / rel
+    here = folder / rel if folder else None
+    there = here is not None and here.is_file()
+    if not there and (own is None or values):
+        raise ValueError(f"{rel} isn't in {folder or 'a folder'}" + ("; add the template first, with its settings if you like"
+                                                                    if own else ""))
+    data = (here if there else own).read_bytes()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{rel} isn't UTF-8 text")
+    if not values:
+        rows = st.rows(text)
+        return {"file": rel, "from": str(folder) if there else "the template as it is shipped",
+                "says": templates._header(text).get("settings", ""), "settings": rows,
+                "note": "" if rows else "It has no settings table that TWEX can show as fields; its data is further down in the file."}
+    new, said = st.change(text, values)
+    p = save.plan_files(folder, {rel: new.encode("utf-8")} if said else {}, f"settings of {Path(rel).stem}", {rel: "; ".join(said)})
+    return commit(p, do_save, {"file": rel, "said": said, "check_with": f"twex script lint {here}"})
 
 
 def script_lint(path, checks: Optional[List[str]] = None, strict: bool = False, limit: int = 200) -> dict:

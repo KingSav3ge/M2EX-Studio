@@ -356,6 +356,14 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex", help="which set (default m2ex)")
     q.add_argument("names", help="template names, comma separated")
     q.add_argument("--with-optional", action="store_true", help="also the templates they can use but don't need")
+    q.add_argument("--set", action="append", default=[], metavar="TEMPLATE:SETTING=VALUE",
+                   help="fill in a setting on the way; as often as needed")
+    save_arg(q)
+    q = script.add_parser("settings", help="the settings at the top of a script: list them, or change them with --set")
+    q.add_argument("folder", help="the game folder (a template that isn't there yet is shown as it is shipped)")
+    q.add_argument("name", help="a template's name, or a .nut under the folder")
+    q.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", help="as often as needed")
+    q.add_argument("--game", choices=["m2ex", "rex"], default="m2ex", help="which set (default m2ex)")
     save_arg(q)
     q = script.add_parser("lint", help="the templates' three Squirrel checkers (pitfalls, lint, freevars) on a "
                                        ".nut or a folder")
@@ -968,7 +976,17 @@ def _run(a):
         if c == "template":
             return actions.script_template(a.name, a.source, a.game), None, 0
         if c == "template-add":
-            return actions.script_template_add(a.folder, _csv(a.names), a.with_optional, a.save, a.game), _text_plan, 0
+            filled = {}
+            for x in a.set:
+                name, colon, rest = x.partition(":")
+                if not colon or "=" not in rest:
+                    raise ValueError(f"{x!r}: write TEMPLATE:SETTING=VALUE")
+                filled.setdefault(name, {}).update([rest.split("=", 1)])
+            return actions.script_template_add(a.folder, _csv(a.names), a.with_optional, a.save, a.game, filled), _text_plan, 0
+        if c == "settings":
+            if any("=" not in x for x in a.set):
+                raise ValueError("write --set SETTING=VALUE")
+            return actions.script_settings(a.folder, a.name, dict(x.split("=", 1) for x in a.set), a.save, a.game), None, 0
         if c == "lint":
             out = actions.script_lint(a.path, _csv(a.only) if a.only else None, a.strict, a.limit)
             return out, None, 0 if out["ok"] else 1

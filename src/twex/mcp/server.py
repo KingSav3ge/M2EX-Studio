@@ -789,14 +789,22 @@ TOOLS.update({
     "twex_script_template_add": ("Add script templates of one set (game m2ex or rex, default m2ex), and every "
                                  "template they need, to FOLDER/script/<set>, with the loader "
                                  "script/modules/00_compat.nut that picks the set (FOLDER is the game folder). "
-                                 "names: template names. Returns the plan with what to do next; writes only "
-                                 "with save.",
+                                 "names: template names. settings: {template: {setting: value}} to fill in "
+                                 "on the way (see twex_script_settings). Returns the plan with what to do next; "
+                                 "writes only with save.",
                                  _schema({"folder": _S, "names": {"type": "array", "items": _S},
-                                          "with_optional": _B, "save": _SAVE, "game": _GAME}, ("folder", "names")),
+                                          "with_optional": _B, "settings": _O, "save": _SAVE, "game": _GAME}, ("folder", "names")),
                                  lambda a: actions.script_template_add(a["folder"], list(a["names"]),
                                                                        bool(a.get("with_optional", False)),
                                                                        bool(a.get("save", False)),
-                                                                       a.get("game") or "m2ex")),
+                                                                       a.get("game") or "m2ex", a.get("settings"))),
+    "twex_script_settings": ("The settings at the top of a script as fields, with what the script says about each: a "
+                             "template's name (the copy in folder, the game folder, or as shipped when it isn't there), or "
+                             "any .nut under folder. values {setting: value} changes only those values, in the copy "
+                             "in folder. Dry run unless save.",
+                             _schema({"folder": _S, "name": _S, "values": _O, "game": _GAME, "save": _SAVE}, ("folder", "name")),
+                             lambda a: actions.script_settings(a["folder"], a["name"], a.get("values"), bool(a.get("save", False)),
+                                                               a.get("game") or "m2ex")),
     "twex_script_lint": ("The M2EX Script Templates' three Squirrel checkers on a .nut or a folder: pitfalls "
                          "('base' as a name, .find(, delete, ::campaign., UnitType.name, one-string "
                          "runScriptCommand, hoisting), lint (brackets, strings, undefined calls) and freevars "
@@ -922,7 +930,7 @@ TOOLS.update({
     "twex_engine_vm_check": ("Which virtual machine managers and SSH tools this computer has. Reads only.",
                              _schema({}, ()), lambda a: actions.engine_vm_check()),
 })
-WRITES |= {"twex_script_template_add", "twex_testpack_new", "twex_testpack_install", "twex_engine_mod_apply",
+WRITES |= {"twex_script_template_add", "twex_script_settings", "twex_testpack_new", "twex_testpack_install", "twex_engine_mod_apply",
            "twex_engine_edit_data", "twex_engine_trigger_add", "twex_engine_add", "twex_engine_branch_repo",
            "twex_engine_branch_new", "twex_engine_branch_checkout", "twex_engine_remote_build"}
 
