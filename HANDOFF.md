@@ -32,8 +32,15 @@ was read or used: the forms come from the feature lists, the file formats and th
   engines are left as `/`, because the scene's own names for them aren't in the mod.
 - Skipped: an OpenTWEMP preset. Its presets are small JSON files, but the format isn't described anywhere public, and
   OpenTWEMP keeps the presets, not the mod.
+- Fourth part: `anim/view3d.py` draws `.mesh` models with NumPy (no graphics card), `campaign/models.py` finds a unit's model,
+  textures, mount and pose, `campaign/mixparts.py` joins parts, `gui/models_page.py` is the tab. Facts it rests on: a body's
+  bones go by number, not by the names in the mesh's bone map (DLVA's heavy horse has a man's names in it); weapon and
+  shield bones go by name with the hand their weapon skeleton starts from; both texture sheets share one set of
+  coordinates, the figure's left of 0.5. All 2,369 `.mesh` files of the installed DLVA read and write back the same.
+- A mixed model's textures are stacked, so parts keep their pictures; sprites stay the first model's. Milkshape files
+  aren't merged: `mix` works on `.mesh`, and the engine's own converters make those.
 - Not in yet: Rome's `descr_beliefs.txt`.
-- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
+- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_campaign_models.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
   the game.
 
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files

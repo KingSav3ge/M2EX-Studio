@@ -1252,6 +1252,17 @@ from .campaign.api import (campaigns_list, campaigns_new, campaigns_rename, camp
                            radar_draw, regions_merge, rules_set, rules_show, settlements_edit, settlements_show)  # noqa: E402,F401
 
 
+def _models(name):
+    def f(*a, **k):
+        from .campaign import models              # needs NumPy, so only when it is used
+        return getattr(models, name)(*a, **k)
+    f.__name__ = name
+    return f
+
+
+models_show, models_cards, models_mix = _models("models_show"), _models("models_cards"), _models("models_mix")
+
+
 def crash_dump(path=None, mod=None, game=None) -> dict:
     """A crash minidump (.dmp): the exception, the module and offset it happened in, the loaded modules. Give the
     file, or a mod in a game folder for the newest dump in the game's reports folder."""

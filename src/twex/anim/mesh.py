@@ -122,6 +122,7 @@ class MeshList:
     materials: List[Material] = field(default_factory=list)
     sphere: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     source: str = ""
+    tracked: bool = False           # the list itself has an object number, as later tools write it
 
 
 # ---------------------------------------------------------------------------
@@ -370,7 +371,8 @@ def parse(data: bytes, source: str = "") -> MeshList:
     a = _In(data)
     out = MeshList(source=source)
     try:
-        a.obj("GenMeshList", *CLASS_BYTES["GenMeshList"])
+        out.tracked = a.d[a.p:a.p + 2] == b"\x01\x00"
+        a.obj("GenMeshList", int(out.tracked), CLASS_BYTES["GenMeshList"][1])
         out.meshes = a.vector("GenMeshPtr", lambda b: b.shared("GenMesh", _mesh_in))
         out.materials = a.vector("MaterialPtr", lambda b: b.shared("Material", _material_in))
         out.sphere = _sphere_in(a)
@@ -459,7 +461,7 @@ def _material_out(o: _Out, m: Material) -> None:
 
 def to_bytes(ml: MeshList) -> bytes:
     o = _Out()
-    o.obj("GenMeshList", *CLASS_BYTES["GenMeshList"])
+    o.obj("GenMeshList", int(ml.tracked), CLASS_BYTES["GenMeshList"][1])
     o.vector("GenMeshPtr", ml.meshes, lambda p, m: p.shared("GenMesh", m, _mesh_out))
     o.vector("MaterialPtr", ml.materials, lambda p, m: p.shared("Material", m, _material_out))
     _sphere_out(o, ml.sphere)

@@ -7,6 +7,7 @@ from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QMessageBox
     HAVE = True
 except ImportError:
@@ -160,6 +161,41 @@ class Page(unittest.TestCase):
         for do in (w.do_portraits, w.do_earth_fit, w.do_earth_picture):       # nothing filled in: said, not raised
             do()
             self.assertTrue(w.out.toPlainText().strip())
+
+    def test_unit_models(self):
+        try:
+            import numpy as np                      # noqa: F401
+        except ImportError:
+            self.skipTest("NumPy isn't installed")
+        w = self.win
+        for do in (w.do_model_show, w.do_model_cards, w.do_model_mix, w.do_model_png):     # nothing chosen: said, not raised
+            do()
+            self.assertTrue(w.out.toPlainText().strip())
+        from tests import test_campaign_models as cm
+        t = cm.Models("test_show")
+        t.setUp()
+        self.addCleanup(t.doCleanups)
+        w.mod.setText(str(t.root))
+        w.do_model_names()
+        self.assertEqual([w.mdl_what.itemText(i) for i in range(w.mdl_what.count())], ["Red Men", "Boat", "blue", "red"])
+        w.mdl_what.setCurrentText("Red Men")
+        w.do_model_show()
+        self.assertEqual(w.mdl_faction.currentText(), "milan")
+        self.assertIsNotNone(w.mdl_view.image)
+        self.assertEqual([w.mdl_parts.item(r, 0).text() for r in range(4)], ["Body", "Head", "shield0", ""])
+        w.mdl_parts.cellWidget(1, 1).setCurrentIndex(3)
+        self.assertEqual(w._mdl_how()["picks"], {"Head": "2"})
+        w.do_model_cards()
+        self.save()
+        self.assertTrue((t.root / "data/ui/units/milan/#Red_Men.tga").is_file())
+        w.mdl_parts.item(1, 2).setText("blue")
+        w.mdl_parts.item(2, 3).setCheckState(Qt.Checked)
+        self.assertEqual(w.mix_parts(), ({"blue": ["Head"]}, ["shield0"]))
+        w.mix_name.setText("both")
+        w.do_model_mix()
+        self.assertIn("ot proven", w.out.toPlainText())
+        self.save()
+        self.assertTrue((t.root / "data/unit_models/_Units/both/both_lod0.mesh").is_file())
 
 
 if __name__ == "__main__":

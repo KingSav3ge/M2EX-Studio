@@ -27,6 +27,10 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - The unit list for Feral Interactive's Medieval II unit card scene for Blender (`twex portraits list`).
 - Line the map up with the real world without the internet (`twex earth`): work out where the map lies from a few towns,
   and redraw a map picture with known corners to lie over it.
+- Unit models in 3D (`twex models`, and a **Unit models** tab to turn and zoom them): a unit in a faction's textures, in any
+  pose of its skeleton, on its mount, weapons in hand. Unit cards and info pictures are drawn from it for every owner that
+  lacks them. A new Medieval II battle model can be made from parts of several; TWEX says that it isn't proven in the game.
+- `.mesh` files whose first list has an object number are read and written back unchanged. Most of DLVA's are such files.
 - The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.
 - The unit, building, trait and ancillary forms say once that a text file is missing, not once for every text.

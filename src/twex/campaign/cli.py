@@ -1,5 +1,5 @@
 """The command line for the campaign editors: twex family, rules, forms, settlements, faction, regions,
-radar, effects, campaigns, portraits and earth.
+radar, effects, campaigns, portraits, earth and models.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -11,7 +11,7 @@ from ..cli_more import _json
 from . import formschema
 
 GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "radar", "effects", "campaigns",
-          "portraits", "earth")
+          "portraits", "earth", "models")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -143,6 +143,56 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--no-lines", action="store_true", help="without the map's borders and towns")
     q.add_argument("--out", required=True, help="the PNG to write")
 
+    mo = sub.add_parser("models", help="unit models in 3D: pictures of them, unit cards from them, new ones from parts").add_subparsers(
+        dest="models_cmd", required=True)
+    q = mo.add_parser("show", help="a unit or battle model in a faction's textures: its parts, poses and a picture")
+    mod_args(q, campaign=False)
+    q.add_argument("what", help="a unit's type or dictionary name, or a battle model")
+    q.add_argument("--faction", default="")
+    q.add_argument("--out", help="the PNG to write")
+    q.add_argument("--part", action="append", default=[], help="part=variation (name or number, or none); as often as needed")
+    q.add_argument("--weapons", choices=("primary", "secondary", "none"), default="primary", help="which are in hand")
+    q.add_argument("--pose", default="", help="a slot of its skeleton, such as stand_a_idle")
+    q.add_argument("--at", type=float, default=0.0, help="how far into the pose's clip, 0 to 1")
+    q.add_argument("--level", type=int, default=0, help="armour level, from 0")
+    q.add_argument("--lod", type=int, default=0, help="which of its files, from 0 (the nearest)")
+    q.add_argument("--mount", help="a mount of descr_mount.txt, or none (default: the unit's)")
+    for n, d in (("yaw", -25), ("pitch", 8), ("zoom", 1)):
+        q.add_argument(f"--{n}", type=float, default=d)
+    q.add_argument("--size", default="700x800", help="the picture's size, such as 700x800")
+    q.add_argument("--background", help="a colour (#76685A) or a picture; see-through without")
+    q = save_arg2(mo.add_parser("cards", help="draw unit cards and info pictures from the models, those that are missing"))
+    mod_args(q, campaign=False)
+    q.add_argument("--unit", action="append", help="only this unit (type or dictionary name); as often as needed")
+    q.add_argument("--faction")
+    q.add_argument("--only", choices=("card", "info"), help="only the cards, or only the info pictures")
+    q.add_argument("--overwrite", action="store_true", help="also draw the pictures that are there")
+    q.add_argument("--background", help="a colour (#76685A) or a picture for the info pictures")
+    q.add_argument("--weapons", choices=("primary", "secondary", "none"), default="primary")
+    q.add_argument("--yaw", type=float, default=-25)
+    q.add_argument("--pitch", type=float, default=4)
+    q.add_argument("--most", type=int, default=300, help="stop after this many pictures (default 300)")
+    q = save_arg2(mo.add_parser("mix", help="a new battle model from parts of several (Medieval II)"))
+    mod_args(q, campaign=False)
+    q.add_argument("name", help="the new model's name")
+    q.add_argument("model", help="the model or unit it starts from")
+    q.add_argument("--take", action="append", default=[], help="model:part,part - parts from another model; as often as needed")
+    q.add_argument("--drop", action="append", default=[], help="leave out this part of the first model")
+    q.add_argument("--faction", action="append", help="only for this faction (default: all the first model has)")
+    q.add_argument("--weapons-from", default="", help="the model whose skeletons and way of fighting it gets")
+    q.add_argument("--folder", default="", help="where its files go (default unit_models/_Units/<name>)")
+    q.add_argument("--out", help="a PNG of the result, also in a dry run")
+
+
+def _taken(texts):
+    out = {}
+    for t in texts:
+        model, colon, parts = t.partition(":")
+        if not colon or not parts.strip():
+            raise ValueError(f"{t!r}: write model:part,part, for example varangian_guard:shield0,primaryactive0")
+        out.setdefault(model.strip(), []).extend(p.strip() for p in parts.split(",") if p.strip())
+    return out
+
 
 def _pair(text):
     key, eq, value = text.partition("=")
@@ -199,6 +249,19 @@ def run(a):
             return actions.earth_fit(a.mod, a.towns, a.campaign, do_save=a.save)
         return actions.earth_picture(a.mod, a.picture, a.north, a.south, a.west, a.east, a.out, a.plain,
                                      not a.no_lines, a.town, a.campaign)
+    if a.cmd == "models":
+        if a.models_cmd == "show":
+            w, x, h = a.size.lower().partition("x")
+            if not x or not w.isdigit() or not h.isdigit():
+                raise ValueError("--size is width x height, for example 700x800")
+            picks = dict((k.strip(), v.strip()) for k, _e, v in (p.partition("=") for p in a.part))
+            return actions.models_show(a.mod, a.what, a.faction, a.out, picks, a.weapons, a.pose, a.at, a.level, a.lod,
+                                       a.mount, a.yaw, a.pitch, a.zoom, int(w), int(h), a.background, **at)
+        if a.models_cmd == "cards":
+            return actions.models_cards(a.mod, a.unit, a.faction, (a.only,) if a.only else ("card", "info"), a.overwrite,
+                                        a.background, a.yaw, a.pitch, a.weapons, a.most, do_save=a.save, **at)
+        return actions.models_mix(a.mod, a.name, a.model, _taken(a.take), a.drop, a.faction, a.weapons_from, a.folder,
+                                  a.out, do_save=a.save, **at)
     if a.cmd == "effects":
         return actions.effects_text(a.mod, a.kind, a.name, a.overwrite, do_save=a.save, **at)
     if a.cmd == "regions":

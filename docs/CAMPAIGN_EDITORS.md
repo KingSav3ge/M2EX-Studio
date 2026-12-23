@@ -183,6 +183,30 @@ reads: a line per unit and faction, with the model and textures from `battle_mod
 `<model>_lod0.dae` and the textures as `.dds`, in its `source_assets` folders. The pose is the first of each kind of unit
 (1 on foot, 200 mounted, 500 engines, 600 ships). Mounts and engines are left as `/`: their names are the scene's own.
 
+## Unit models in 3D: `twex models`
+
+    twex models show MOD "Feudal Knights" --faction france --out knight.png --yaw -25 --pitch 8
+    twex models cards MOD --faction england --save
+    twex models mix MOD great_helm_axemen billmen --take dismounted_english_knights:Head --take varangian_guard:primaryactive0,shield0 --drop Helmet --weapons-from varangian_guard --faction england --out new.png
+
+`show` draws a unit (its type or dictionary name) or a battle model in a faction's textures, standing in its skeleton's
+ready pose or in the one `--pose` names, on its mount, with its weapon in hand. It lists the parts the model is made of;
+`--part Head=2` or `--part shield0=none` chooses what is seen. The window's **Unit models** tab shows the same picture to turn
+and zoom. No graphics card is needed. Poses come from the packed animations; without them the model stands as it was
+made. Rome's `.cas` soldiers are drawn as they were made.
+
+`cards` draws the unit cards (48x64, see-through) and info pictures (160x210, or the size the faction's others have) that
+are missing, for every owner of every unit. `--unit` and `--faction` narrow it, `--overwrite` also replaces those that are
+there, `--background` takes a colour or a picture for the info pictures. It stops after 300 pictures unless `--most` says
+otherwise. Ships and siege engines are left out.
+
+`mix` makes a new Medieval II battle model: the first model, with parts taken from others or left out. It writes a `.mesh`
+for each distance, joins the models' textures into one sheet a side, and adds an entry to `battle_models.modeldb`. The
+models must have the same body skeleton. **The result is not proven game-ready.** Nobody has seen it in a battle, far away it
+still shows the first model's sprite, and seams between parts may show. Try it in a custom battle before you release it.
+A weapon of another kind needs `--weapons-from`, the model whose skeletons and way of fighting the new one gets. To use
+the model, name it in a unit's `soldier` and `armour_ug_models` lines.
+
 ## The real world: `twex earth`
 
     twex earth fit MOD London=51.51,-0.13 Rome=41.90,12.50 Cairo=30.04,31.24 --save

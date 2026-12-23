@@ -16,7 +16,8 @@ CAMP = {**MOD, "campaign": {"type": "string", "description": "Campaign folder na
 FORM = {"type": "string", "enum": list(formschema.FORMS)}
 WHERE_TEXT = ("where: {faction, region, level, kind: city or castle, has: building, without: building}, each a word or "
               "a list.")
-N = {"type": "number"}
+N, I = {"type": "number"}, {"type": "integer"}
+HAND = {"type": "string", "enum": ["primary", "secondary", "none"]}
 OPS = {"ops": {"type": "array", "items": {"type": "object"}}}
 
 
@@ -162,8 +163,43 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                            a["east"], a["out"], bool(a.get("plain")),
                                                            a.get("lines") is not False, a.get("towns"), a.get("campaign"),
                                                            bool(a.get("save")))),
+    "twex_models_show": ("A unit (type or dictionary name) or battle model in 3D in a faction's textures, posed, on its mount, "
+                         "weapons in hand: its parts and their variations, poses and files. With out and save, a PNG "
+                         "to look at. parts: {part: variation's name or number, or none}. pose: a slot of its "
+                         "skeleton. yaw, pitch in degrees (0, 0 is the front), zoom 1 fits it.",
+                         sch({**MOD, "what": S, "faction": S, "out": S, "parts": {"type": "object"}, "weapons": HAND, "pose": S,
+                              "at": N, "level": I, "lod": I, "mount": S, "yaw": N, "pitch": N, "zoom": N, "width": I,
+                              "height": I, "background": S, **SAVE}, ("mod", "what")),
+                         lambda a: actions.models_show(a["mod"], a["what"], picks=a.get("parts"), do_save=bool(a.get("save")),
+                                                       **{k: a[k] for k in ("faction", "out", "weapons", "pose", "at", "level",
+                                                                            "lod", "mount", "yaw", "pitch", "zoom", "width",
+                                                                            "height", "background") if k in a}, **_m(a))),
+    "twex_models_cards": ("Draw unit cards (48x64) and info pictures (160x210) from the units' own models in each owner's "
+                          "textures. Only missing ones unless overwrite. kinds: card, info. background: a colour "
+                          "(#76685A) or picture for info pictures. most: stop after this many (300). Dry run unless save.",
+                          sch({**MOD, "units": {"type": "array", "items": S}, "faction": S,
+                               "kinds": {"type": "array", "items": {"type": "string", "enum": ["card", "info"]}},
+                               "overwrite": {"type": "boolean"}, "background": S, "yaw": N, "pitch": N, "weapons": HAND,
+                               "most": I, **SAVE}, ("mod",)),
+                          lambda a: actions.models_cards(a["mod"], a.get("units"), do_save=bool(a.get("save")),
+                                                         **{k: a[k] for k in ("faction", "kinds", "overwrite", "background",
+                                                                              "yaw", "pitch", "weapons", "most") if k in a},
+                                                         **_m(a))),
+    "twex_models_mix": ("A new Medieval II battle model from parts of several: base (a unit or battle model) with the parts in "
+                        "take ({model: [parts]}, see twex_models_show) put in and those in drop left out. Writes .mesh "
+                        "files, joined textures and an entry in battle_models.modeldb. weapons_from: the model whose "
+                        "skeletons and way of fighting it gets. out: a PNG of it, with save. Not proven in the game: say "
+                        "so to the user. Dry run unless save.",
+                        sch({**MOD, "name": S, "base": S, "take": {"type": "object"}, "drop": {"type": "array", "items": S},
+                             "factions": {"type": "array", "items": S}, "weapons_from": S, "folder": S, "out": S, **SAVE},
+                            ("mod", "name", "base")),
+                        lambda a: actions.models_mix(a["mod"], a["name"], a["base"], a.get("take") or {}, a.get("drop") or (),
+                                                     a.get("factions"), a.get("weapons_from", ""), a.get("folder", ""),
+                                                     a.get("out") if a.get("save") else None,
+                                                     do_save=bool(a.get("save")), **_m(a))),
 }
 WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit", "twex_faction_rename",
           "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text",
           "twex_campaigns_new", "twex_campaigns_rename", "twex_campaigns_text", "twex_earth_fit",
-          "twex_earth_picture", "twex_portraits_list"}
+          "twex_earth_picture", "twex_portraits_list", "twex_models_show", "twex_models_cards",
+          "twex_models_mix"}

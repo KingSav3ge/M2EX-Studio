@@ -33,7 +33,7 @@ def _strat(m, campaign: Optional[str]):
     return c, p, (m.rel(p) if own else m.data_rel(p)), own
 
 
-def _commit(m, files: dict, label: str, said: List[str], own: bool, do_save: bool, extra: dict) -> dict:
+def _commit(m, files: dict, label: str, said: List[str], own: bool, do_save: bool, extra: dict, notes=()) -> dict:
     from ..actions import commit
     def why(rel):
         mine = [x[len(rel) + 2:] for x in said if x.startswith(rel + ": ")] or (said if len(files) == 1 else [])
@@ -41,6 +41,7 @@ def _commit(m, files: dict, label: str, said: List[str], own: bool, do_save: boo
     p = save.plan_files(m.root, files, label[:140], {r: why(r) for r in files})
     if not own:
         p.notes.append(ADOPTED)
+    p.notes += list(notes)
     return commit(p, do_save, {"changes": said, **extra})
 
 

@@ -54,6 +54,8 @@ class GeoObject:
     parent_h: Optional[List[int]] = None
     child: Optional[List[int]] = None
     faces: List[Tuple[int, int, int]] = field(default_factory=list)
+    material: int = 0
+    uvs: List[Tuple[float, float]] = field(default_factory=list)
 
 
 class _R:
@@ -109,11 +111,12 @@ def _object(r: _R, v: float, cls: int) -> GeoObject:
     fr = r.take(6 * nf)
     o.faces = [struct.unpack_from("<3H", fr, 6 * k) for k in range(nf)]
     if v >= _f32(2.22):
-        r.u("<i")
+        o.material = r.u("<i")
     if textured:
         if v < _f32(2.22):
-            r.u("<i")
-        r.take(8 * nv)
+            o.material = r.u("<i")
+        raw = r.take(8 * nv)
+        o.uvs = [struct.unpack_from("<2f", raw, 8 * k) for k in range(nv)]
     if cverts:
         r.take(nv * (4 if v >= _f32(3.02) else 3))
     if v >= _f32(2.11):
