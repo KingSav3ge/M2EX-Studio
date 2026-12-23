@@ -230,7 +230,7 @@ def main():
             if receipt.exists():
                 receipt.unlink()
         else:
-            record = {"version": "1.7.1", "root": str(ROOT),
+            record = {"version": "1.7.2", "root": str(ROOT),
                       "block_sha256": digest(block.encode()),
                       "files": {str(p): digest(data) for p, data in desired.items()}}
             atomic_write(receipt, (json.dumps(record, indent=2) + "\n").encode())

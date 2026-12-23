@@ -213,51 +213,6 @@ class Screen(UiBase):
         self.assertIn(b"  option hd\r\n", plan.changes[0].data)
 
 
-HUD_SD = """<sprite_definitions version="7">
-  <page file="stratpage_01.tga" w="1024" h="512">
-    <sprite name="STRAT_HUD_LEFT" x="0" y="0" w="281" h="181" alpha="1"/>
-    <sprite name="STRAT_HUD_MIDDLE" x="281" y="0" w="462" h="142" alpha="1"/>
-    <sprite name="STRAT_HUD_RIGHT" x="743" y="0" w="281" h="181" alpha="1"/>
-    <sprite name="END_TURN_BUTTON_IMAGE" x="0" y="200" w="31" h="34" alpha="1"/>
-    <sprite name="FACTION_LOGO_ENGLAND" x="40" y="200" w="34" h="38" alpha="1"/>
-  </page>
-</sprite_definitions>
-"""
-
-
-class Hud(UiBase):
-    def setUp(self):
-        super().setUp()
-        (self.root / "data/ui/strategy.sd.xml").write_bytes(HUD_SD.encode())
-        (self.root / "data/ui/southern_european/interface/stratpage_01.tga").write_bytes(
-            tga(1024, 512, (120, 100, 60, 255)))
-        self.md = ModData(self.root / "data")
-
-    def test_layout(self):
-        from twex.studio.edit import hudlayout
-        ps = {p.name: p for p in hudlayout.pieces(self.md, "FACTION_LOGO_ENGLAND")}
-        self.assertEqual(ps["left panel"].box, (0, 587, 281, 181))
-        self.assertEqual(ps["middle panel"].box, (281, 626, 462, 142))         # stands on the bottom
-        self.assertEqual(ps["right panel"].box, (743, 587, 281, 181))
-        self.assertEqual(ps["end turn"].box, (960, 588, 62, 68))               # the engine's place and size
-        self.assertEqual(ps["faction"].sprite, "FACTION_LOGO_ENGLAND")
-        self.assertIn("BUILD_BUTTON_IMAGE (ui/strategy.sd.xml)", hudlayout.missing(self.md))
-        self.assertEqual(hudlayout.piece_at(list(ps.values()), 990, 620).name, "end turn")
-        # a taller left panel moves the whole HUD up
-        sd = sprites.SpriteDefs.read(self.md, "ui/strategy.sd.xml")
-        sd.set_rect("STRAT_HUD_LEFT", 0, 0, 300, 221)
-        save.apply(sprites.plan_definitions(self.doc, sd))
-        ps = {p.name: p for p in hudlayout.pieces(ModData(self.root / "data"))}
-        self.assertEqual(ps["left panel"].box, (0, 547, 300, 221))
-        self.assertEqual(ps["middle panel"].box[:2], (300, 626))
-        self.assertEqual(ps["end turn"].box, (960, 548, 62, 68))
-        self.assertEqual(ps["radar (the campaign's small map)"].box, (0, 597, 250, 125))
-        im, _ = hudlayout.compose(ModData(self.root / "data"), "southern_european", screen=(1920, 1080))
-        self.assertEqual(im.size, (1920, 1080))
-        im, _ = hudlayout.compose(ModData(self.root / "data"), "southern_european")
-        self.assertEqual(im.getpixel((10, 700))[:3], (120, 100, 60))           # the left panel drawn
-
-
 class Window(UiBase):
     def test_interface_window(self):
         import os

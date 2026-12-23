@@ -2,6 +2,16 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWEX 1.3.3: a campaign HUD view of TWEX's own
+
+2026-12-23. Details in [HANDOFF.md](HANDOFF.md).
+
+- The map editor's campaign HUD view is new, written from scratch: the bottom panel, tabs, buttons, minimap and card slots
+  where M2EX puts them, for any culture, faction and screen size, from the mod's `.sd.xml` or older `.sd` sheets. The view
+  of 1.1.0 to 1.3.2 followed RMCE by Pfadfinder (Adam) too closely and is gone.
+- RMCE is credited for the versions that had it. Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+- The TWEX Agent is 1.7.2: its page on interface files no longer has the layout rules that came with the old view.
+
 ## TWEX 1.3.2: more false alarms fixed
 
 2026-12-22. Details in [HANDOFF.md](HANDOFF.md).

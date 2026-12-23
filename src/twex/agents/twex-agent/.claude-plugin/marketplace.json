@@ -11,7 +11,7 @@
       "name": "twex-agent",
       "source": "./plugins/twex-agent",
       "description": "The TWEX Agent, built on TWEX.",
-      "version": "1.7.1"
+      "version": "1.7.2"
     }
   ]
 }

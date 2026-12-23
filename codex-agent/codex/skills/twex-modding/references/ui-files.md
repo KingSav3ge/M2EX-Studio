@@ -2,7 +2,7 @@
 
 ## Facts both sources agree on
 
-- **Campaign and battle HUD positions are fixed in the engine.** A mod changes *what* is drawn, not *where*. Layout is 1024 x 768, stretched to the screen. The HUD's top = 768 minus `STRAT_HUD_LEFT`'s height (587 stock), so a taller or shorter left sprite moves the HUD. The panels (`STRAT_HUD_LEFT/_MIDDLE/_RIGHT`) sit side by side at their sprite widths; buttons keep engine places.
+- **Campaign and battle HUD positions are fixed in the engine.** A mod changes *what* is drawn, not *where*. The campaign HUD view on TWEX's Map page (Interface) shows where each part sits, for any culture and screen size.
 - **Sprite sheets (`*.sd.xml`)** hold `<sprite name x y w h [alpha]>` inside `<page file="x.tga" w h>`; x/y/w/h are **atlas coordinates on the TGA page**, not screen positions.
   - Medieval II / M2EX: `ui/strategy.sd.xml`, `ui/shared.sd.xml`, `ui/battle.sd.xml`. Pages in `ui/<culture>/interface/` or `ui/`.
   - Rome / REX (the UI editor's targets): `strat3.sd.xml`, `shared2.sd.xml`, `radar.sd.xml`; pages in `data/ui/<culture>/interface/`, falling back to `roman`.
@@ -39,4 +39,4 @@
 
 ## Sources and credit
 
-Adapted and summarised from the **UI editor** by Warrior_Queen (unlimited-fun-ship-it), CC BY-NC-SA 4.0 + source availability; **M2EX Studio** by Ian Cameron (KingSav3ge) (`edit/sprites.py`, `hudlayout.py`, `uiscreen.py`, GUIDE; HUD rules credited there to the RTW-M2TW Campaign Editor); AWiTW 0.9.2 patches. Unverified: compiled `.sd` files in Medieval II; `.spr` files are battle-model sprites, not UI.
+Adapted and summarised from the **UI editor** by Warrior_Queen (unlimited-fun-ship-it), CC BY-NC-SA 4.0 + source availability; **M2EX Studio** by Ian Cameron (KingSav3ge) (`edit/sprites.py`, `uiscreen.py`, GUIDE); AWiTW 0.9.2 patches. Unverified: compiled `.sd` files in Medieval II; `.spr` files are battle-model sprites, not UI.

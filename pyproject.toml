@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "twex-studio"
-version = "1.3.2"
+version = "1.3.3"
 description = "Total War Extended: Engine & Mod Building Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
 readme = "README.md"
 requires-python = ">=3.10"
