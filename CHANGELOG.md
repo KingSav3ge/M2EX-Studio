@@ -51,6 +51,10 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - With your own copy of IWTE, a separate program by wilddog and Makanyane that TWEX neither includes nor downloads
   (`twex iwte`): look at a battle map in TWEX's 3D view, or open a copy of it in IWTE and bring the changes back with a preview,
   a backup and undo.
+- A **Saves** page. With your own copy of Med2 Save Parser, a separate program by Myarta / Grommit that TWEX neither includes nor
+  downloads (`twex saves tool`): what is inside a Medieval II or M2EX campaign save, with links to the mod's files; what changed
+  between two saves; an edited copy, after TWEX has shown every value that differs; and the check group `antitraits`. No edited
+  save has been loaded in the game yet.
 - Pictures resized, recoloured and converted, one or a whole folder (`twex texture change`), and sounds cut to a part of
   themselves (`twex sound trim`).
 - `twex check` reads a `battle_models.modeldb` that is written on one line. It reported every unit's model as missing.

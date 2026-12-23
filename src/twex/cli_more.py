@@ -145,7 +145,8 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("ops", help="JSON or @file: a list of operations")
 
     # saves ------------------------------------------------------------------------------------------
-    sv = sub.add_parser("saves", help="savegames: what a save's header says").add_subparsers(dest="saves_cmd",
+    sv = sub.add_parser("saves", help="savegames: a save's header; and with your own copy of Med2 Save Parser what is in it, two "
+                                             "compared, an edited copy").add_subparsers(dest="saves_cmd",
                                                                                            required=True)
     q = sv.add_parser("info", help="one save's header: mod, campaign, written fully, loads in this build")
     q.add_argument("path")
@@ -153,6 +154,34 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("folder")
     q.add_argument("--mod", default="")
     q.add_argument("--limit", type=int, default=200)
+    q = sv.add_parser("tool", help="where your Med2 Save Parser (m2sav, by Myarta / Grommit; a separate program) is")
+    q.add_argument("--folder", help="remember this folder; none forgets it")
+    from .savetool import EDITS, VIEWS
+    q = sv.add_parser("show", help="what is inside a Medieval II or M2EX save")
+    q.add_argument("path")
+    q.add_argument("what", nargs="?", default="overview", choices=VIEWS)
+    q.add_argument("--faction", default="")
+    q.add_argument("--match", default="", help="only rows with this in them")
+    q.add_argument("--notes", action="store_true", help="with problems: the small ones too")
+    q.add_argument("--mod", help="the mod's folder, if the save isn't in its saves folder")
+    q.add_argument("--limit", type=int, default=300)
+    q = sv.add_parser("compare", help="what happened between two saves of one campaign")
+    q.add_argument("old")
+    q.add_argument("new")
+    q.add_argument("--faction", default="", help="whose traits, buildings and governors (default: the player's)")
+    q.add_argument("--all", action="store_true", help="every faction's")
+    q.add_argument("--mod")
+    q = save_arg2(sv.add_parser("edit", help="an edited copy of a save, compared with the old one first"))
+    q.add_argument("path")
+    q.add_argument("out", help="the new save: a new file, not in a saves folder")
+    q.add_argument("--edit", action="append", default=[], help="such as \"set-treasury england 50000\"; again for more. "
+                   + "; ".join(f"{k} {v}" for k, v in EDITS.items()))
+    q.add_argument("--list", dest="edit_list", help="a text file with one edit on each line")
+    q.add_argument("--mod")
+    q = sv.add_parser("antitraits", help="trait definitions that run into the AntiTraits faults")
+    q.add_argument("mod")
+    q = sv.add_parser("viewer", help="open your Med2 Save Parser's own window (needs .NET 10)")
+    q.add_argument("path", nargs="?")
 
     # releases ---------------------------------------------------------------------------------------
     rl = sub.add_parser("release", help="manifests, what changed, hotfixes, release zips, the new-campaign rule"
@@ -317,6 +346,19 @@ def run(a):
     if c == "saves":
         if a.saves_cmd == "info":
             return actions.saves_info(a.path)
+        if a.saves_cmd == "tool":
+            return actions.saves_tool(a.folder)
+        if a.saves_cmd == "show":
+            return actions.saves_show(a.path, a.what, a.faction, a.match, a.mod, a.notes, a.limit)
+        if a.saves_cmd == "compare":
+            return actions.saves_compare(a.old, a.new, a.faction, a.all, a.mod)
+        if a.saves_cmd == "edit":
+            from .savetool import read_list
+            return actions.saves_edit(a.path, a.edit + (read_list(a.edit_list) if a.edit_list else []), a.out, a.mod, a.save)
+        if a.saves_cmd == "antitraits":
+            return actions.saves_antitraits(a.mod)
+        if a.saves_cmd == "viewer":
+            return actions.saves_viewer(a.path)
         return actions.saves_list(a.folder, a.mod, a.limit)
     if c == "release":
         k = a.release_cmd

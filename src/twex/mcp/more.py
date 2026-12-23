@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Callable, Dict, Tuple
 
 from .. import actions
+from ..savetool import EDITS
 
 S = {"type": "string"}
 B = {"type": "boolean"}
@@ -162,6 +163,28 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
     "twex_saves_list": ("Every save under a folder, newest first, by mod and campaign, with the half-written ones and "
                         "the ones this build refuses. Reads only.", sch({"folder": S, "mod": S, "limit": I}, ("folder",)),
                         lambda a: actions.saves_list(a["folder"], a.get("mod", ""), int(a.get("limit", 200)))),
+    "twex_saves_tool": ("Where the user's own copy of Med2 Save Parser is (m2sav, by Myarta / Grommit: a separate program, not part of "
+                        "TWEX, never downloaded by it). folder: remember the folder the user named; none forgets it.",
+                        sch({"folder": S}), lambda a: actions.saves_tool(a.get("folder"))),
+    "twex_saves_show": ("What is inside a Medieval II or M2EX campaign save, through the user's Med2 Save Parser. what: overview, problems, "
+                        "factions, characters, settlements, armies or diplomacy. mod: its folder, when the save isn't in its saves folder. "
+                        "Reads only.", sch({"path": S, "what": S, "faction": S, "match": S, "mod": S, "notes": B, "limit": I}, ("path",)),
+                        lambda a: actions.saves_show(a["path"], a.get("what") or "overview", a.get("faction", ""), a.get("match", ""),
+                                                     a.get("mod"), bool(a.get("notes")), int(a.get("limit", 100)))),
+    "twex_saves_compare": ("What happened between two saves of one campaign, through the user's Med2 Save Parser: factions, diplomacy, "
+                           "characters, settlements. faction or all: whose details. Reads only.",
+                           sch({"old": S, "new": S, "faction": S, "all": B, "mod": S}, ("old", "new")),
+                           lambda a: actions.saves_compare(a["old"], a["new"], a.get("faction", ""), bool(a.get("all")), a.get("mod"))),
+    "twex_saves_edit": ("An edited copy of a campaign save, through the user's Med2 Save Parser. edits: a list of lines, all or none: "
+                        + "; ".join(f"{k} {v}" for k, v in EDITS.items()) + ". Names with spaces in double quotes. out: a new .sav, never over "
+                        "a file or in a saves folder. Shows every value that differs from the old save; writes out only with save. Not yet "
+                        "tried in the game.", sch({"path": S, "edits": {"type": "array", "items": S}, "out": S, "mod": S, **SAVE},
+                                                  ("path", "edits", "out")),
+                        lambda a: actions.saves_edit(a["path"], list(a["edits"]), a["out"], a.get("mod"), bool(a.get("save")))),
+    "twex_saves_antitraits": ("A mod's trait definitions that run into the AntiTraits faults, by line, through the user's Med2 Save Parser. "
+                              "Reads only.", sch({"mod": S}, ("mod",)), lambda a: actions.saves_antitraits(a["mod"])),
+    "twex_saves_viewer": ("Open the window of the user's Med2 Save Parser on their screen, with a save if given. Needs .NET 10. Only says what it would start unless run.",
+                          sch({"path": S, "run": B}), lambda a: actions.saves_viewer(a.get("path"), bool(a.get("run")))),
     # release
     "twex_release_diff": ("What changed between two versions of a mod (folders), file by file, and whether each change "
                           "needs a new campaign or a saved game picks it up. Reads only.",
@@ -247,7 +270,7 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                               "run them. Reads only.", sch({"engine_source": S}, ("engine_source",)),
                               lambda a: actions.tools_converters(a["engine_source"])),
 }
-WRITES = {"twex_sound_trim", "twex_texture_change", "twex_iwte_open", "twex_iwte_bring",
+WRITES = {"twex_saves_edit", "twex_saves_viewer", "twex_sound_trim", "twex_texture_change", "twex_iwte_open", "twex_iwte_bring",
           "twex_sound_unpack", "twex_sound_pack_build", "twex_texture_to_texture", "twex_texture_to_dds",
           "twex_lang_export", "twex_lang_import", "twex_battles_categories_edit", "twex_release_hotfix",
           "twex_release_package", "twex_release_manifest", "twex_cfg_set", "twex_cfg_preset", "twex_cfg_new",

@@ -62,6 +62,9 @@ was read or used: the forms come from the feature lists, the file formats and th
   `anim/glb.py` (its models for TWEX's viewer), `texture/change.py`, `sound/trim.py`, `gui/battlemap_page.py`. IWTE's version is
   only in its file name; before 25_02_beta_2 it takes no task. Tried with IWTE_v26_08_A: a village and two large cities drawn, and
   its window opened with a copy. Nothing was saved in IWTE's own window yet: bringing changes back is tested with changed copies.
+- Ninth part: `savetool.py` (starting the user's own Med2 Save Parser, by Myarta / Grommit) and `gui/saves_page.py`. An edited save is
+  checked by comparing every decoded value before and after, since its own listing leaves some out. Tried with version 1.0.0 on
+  copies of saves. No edited save has been loaded in the game yet.
 - All 497 sets of the game are complete. 125 of DLVA's building sets are copies of `SE_masons_guild` that still describe and name
   that model, so their own `.world` files are never used. Nothing was changed.
 - Not in yet: Rome's `descr_beliefs.txt`.

@@ -103,6 +103,8 @@ CLI_TO_WINDOW.update({
     "battles list": "do_battles_list", "battles categories": "do_battles_categories",
     "battles categories-edit": "do_battles_categories_edit",
     "saves info": "do_saves_info", "saves list": "do_saves_list",
+    "saves tool": "do_saves_tool", "saves show": "do_saves_show", "saves compare": "do_saves_compare", "saves edit": "do_saves_edit",
+    "saves antitraits": "do_saves_antitraits", "saves viewer": "do_saves_viewer",
     "release manifest": "do_release_manifest", "release diff": "do_release_diff",
     "release hotfix": "do_release_hotfix", "release package": "do_release_package",
     "release verify": "do_release_verify",

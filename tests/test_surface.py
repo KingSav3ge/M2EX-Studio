@@ -173,7 +173,7 @@ class Mcp(Base):
         for name, t in listed.items():
             self.assertEqual(t["annotations"]["readOnlyHint"], name not in WRITES, name)
             if name in ("twex_engine_build", "twex_load_test", "twex_engine_branch_repo", "twex_engine_branch_new",
-                        "twex_engine_branch_checkout", "twex_engine_remote_build", "twex_tools_run"):   # these run programs, only with run
+                        "twex_engine_branch_checkout", "twex_engine_remote_build", "twex_tools_run", "twex_saves_viewer"):   # these run programs, only with run
                 self.assertIn("run", t["inputSchema"]["properties"], name)
             elif name in WRITES and name not in ("twex_undo", "twex_copy_mod"):
                 self.assertIn("save", t["inputSchema"]["properties"], name)

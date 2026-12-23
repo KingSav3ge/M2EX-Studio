@@ -1,6 +1,6 @@
-"""Three pages of the window for what 1.1.0 added, built from one table of
-forms: Sounds, textures and text; Battles, saves and release; Settings,
-crashes and engine tools. Each form is a box with its fields and a button;
+"""Four pages of the window for what 1.1.0 added, built from one table of
+forms: Sounds, textures and text; Battles and release; Settings,
+crashes and engine tools; Saves. Each form is a box with its fields and a button;
 results go to the main window's results pane, and anything that writes is a
 preview the window's Save button writes (with a backup).
 
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QTab
 
 from .. import actions
 from .battlemap_page import BattleMapPages
+from .saves_page import SavePages
 
 # kind: dir, file, save, text, choice:a|b|c, check, json, int
 F = Tuple[str, str, str, str]          # (key, label, kind, default)
@@ -141,9 +142,9 @@ FORMS: List[tuple] = [
                    lambda: actions.battles_categories_edit(a["mod"], json.loads(v["ops"]), a["base_data"],
                                                            do_save=True))),
     # -- saves ----------------------------------------------------------------------------------------------
-    ("do_saves_info", 1, "Saves", "One save", "Its header: mod, campaign, fully written, loads in this engine build.",
+    ("do_saves_info", 3, "Header and list", "One save", "Its header, which TWEX reads itself: mod, campaign, fully written, loads in this engine build.",
      [("path", "Save", "file", "")], False, lambda v, a: lambda: actions.saves_info(v["path"])),
-    ("do_saves_list", 1, "Saves", "A saves folder", "Every save, by mod and campaign, newest first.",
+    ("do_saves_list", 3, "Header and list", "A saves folder", "Every save, by mod and campaign, newest first.",
      [("folder", "Folder", "dir", ""), ("mod", "Only this mod", "text", "")], False,
      lambda v, a: lambda: actions.saves_list(v["folder"], v["mod"])),
     # -- release --------------------------------------------------------------------------------------------
@@ -222,16 +223,18 @@ FORMS: List[tuple] = [
     ("do_tools_converters", 2, "Engine tools", "Model and texture converters", "The engine's REX-to-M2EX converters.",
      [("engine", "Engine checkout", "dir", "")], False, lambda v, a: lambda: actions.tools_converters(v["engine"])),
 ]
-PAGES = ("Sounds, textures and text", "Battles, saves and release", "Settings, crashes and engine tools")
+PAGES = ("Sounds, textures and text", "Battles and release", "Settings, crashes and engine tools", "Saves")
 PAGE_INTROS = (
     "Sounds, music and voices (the events, the samples, the packs); .texture files; the mod's other languages.",
-    "Historical, custom and multiplayer battles; what a savegame's header says; releases, hotfixes and which "
+    "Historical, custom and multiplayer battles; releases, hotfixes and which "
     "changes need a new campaign.",
     "The game's .cfg settings and logging set-ups; crash dumps; every file the engine reads; the engine's own "
-    "tools.")
+    "tools.",
+    "Campaign saves: which mod and build made one, and with your own copy of Med2 Save Parser by Myarta / Grommit what "
+    "is in it, what changed between two, and an edited copy.")
 
 
-class MorePages(BattleMapPages):
+class MorePages(BattleMapPages, SavePages):
     """Mixed into MainWindow."""
 
     def _more_tab(self, page: int) -> QWidget:
@@ -269,6 +272,8 @@ class MorePages(BattleMapPages):
             tabs.addTab(_scroll(*boxes), tab)
         if page == 1:
             tabs.insertTab(1, self._battlemap_tab(), "Battle maps")
+        if page == 3:
+            return self._saves_tab(tabs)
         return tabs
 
     def _more_values(self, meth: str) -> dict:

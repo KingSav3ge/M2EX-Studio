@@ -610,6 +610,7 @@ class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, CampaignPag
             return
         data = self._last if isinstance(self._last, dict) else {}
         question = ("Unpack these files? Files already in the folder are never replaced." if "skipped_existing" in data
+                    else "Write the new save? The old one stays as it is." if "untried" in data
                     else "Write the plan shown below? Every file it replaces is backed up first and the History "
                          "page can undo it.")
         if QMessageBox.question(self, "Save", question) != QMessageBox.Yes:

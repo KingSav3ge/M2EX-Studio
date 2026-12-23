@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 225 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 231 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -154,6 +154,8 @@ TWEX 1.3 serves 225 `twex_*` tools and, when numpy and Pillow are installed, the
 | A battle map with the user's own IWTE (a separate program, never downloaded): find it, see one, open one on the user's screen, bring it back | `twex_iwte_status` (`iwte status`, `iwte works`), `twex_iwte_view` (`iwte view`), `twex_iwte_open` (`iwte open`), `twex_iwte_bring` (`iwte bring`) | exe; mod, base_data, world, out, yaw, pitch, zoom, width, height, seconds; save; folder |
 | Resize, recolour or convert pictures; cut a sound | `twex_texture_change` (`texture change`), `twex_sound_trim` (`sound trim`) | path, out, to, width, height, scale, fit, tint, strength, swap, near, hue, saturation, brightness, contrast, kind, match, root, save; start, end, fade_in, fade_out |
 | Saved games: one header, a folder | `twex_saves_info` (`saves info`), `twex_saves_list` (`saves list`) | path; folder, mod, limit |
+| Inside a Medieval II save, with the user's own Med2 Save Parser (by Myarta / Grommit; a separate program, never downloaded): find it, read, compare two, open its window, check a mod's AntiTraits | `twex_saves_tool` (`saves tool`), `twex_saves_show` (`saves show`), `twex_saves_compare` (`saves compare`), `twex_saves_viewer` (`saves viewer`), `twex_saves_antitraits` (`saves antitraits`) | folder; path, what, faction, match, notes; old, new; mod |
+| An edited copy of a save: list the edits, look at every value that differs, then write a new file. Never in a saves folder; the user copies it there | `twex_saves_edit` (`saves edit`) | path, edits, out, save |
 | Releases: manifest, diff two versions (does it need a new campaign), hotfix, package, verify | `twex_release_manifest` (`release manifest`), `twex_release_diff` (`release diff`), `twex_release_hotfix` (`release hotfix`), `twex_release_package` (`release package`), `twex_release_verify` (`release verify`) | mod, out, exclude, save; old, new; only, name; manifest |
 | Engine settings (.cfg): read and check, every option, set, presets, a new mod .cfg, rescan | `twex_cfg_read` (`cfg read`), `twex_cfg_options` (`cfg options`), `twex_cfg_set` (`cfg set`), `twex_cfg_presets` (`cfg presets`), `twex_cfg_preset` (`cfg preset`), `twex_cfg_new` (`cfg new`), `twex_cfg_catalogue` (`cfg catalogue`) | path, game, game_folder; query, limit; values, force, save; preset; mod; engine_source |
 | Crash dumps (.dmp) | `twex_crash_dump` (`crash-dump`) | path, mod, game |

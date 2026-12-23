@@ -325,6 +325,29 @@ The window's **Battle maps** tab shows it to turn and zoom; a huge city takes ab
 copies the set to a scratch folder and starts IWTE's window with it. Save there in the same folder, over the copy or under another
 name, then `bring` puts what changed into the mod as a plan, with a backup and undo, under the names the set had.
 
+## Saves: `twex saves`
+
+    twex saves info FILE.sav
+    twex saves tool --folder C:/tools/m2sav
+    twex saves show FILE.sav settlements --faction england
+    twex saves compare OLD.sav NEW.sav
+    twex saves edit FILE.sav EDITED.sav --edit "set-treasury england 50000" --edit 'set-age "Henry Plantagenet" 40 --alive' --save
+    twex saves antitraits MOD
+
+`info` and `list` read a save's header, and need nothing else. The rest needs your own copy of Med2 Save Parser (m2sav), a separate
+program by Myarta / Grommit, from https://github.com/grommit/m2sav-release/releases. TWEX doesn't include or download it. It reads
+saves of Medieval II and M2EX, not Rome's.
+
+`show` takes `overview`, `problems`, `factions`, `characters`, `settlements`, `armies` or `diplomacy`, and gives the line of the mod's
+files a thing comes from where there is one. If the save isn't in its mod's `saves` folder, name the mod with `--mod`; without the
+mod's files many names are numbers.
+
+`edit` never touches the save it starts from. The new save is made in a scratch folder first, and TWEX compares every value in it with
+the old one and lists what differs. Only with `--save` is it written, to a new file. TWEX refuses a file that is there already and
+any `saves` folder: copy it there yourself. All edits are made, or none. **No save edited this way has been loaded in the game yet.**
+
+The check group `antitraits` runs with `twex check` when the program is there.
+
 ## Pictures and sounds
 
     twex texture change data/ui/units/england --scale 2 --save

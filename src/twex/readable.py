@@ -134,7 +134,14 @@ def _text_plan(d: dict) -> str:
             lines.append(f"  {c['action']:<7} {c['file']}  ({c['bytes']:,} bytes){'  - ' + c['why'] if c['why'] else ''}")
             lines += linediff.text(c.get("lines") or {})
         lines += ["  note: " + n for n in p["notes"]]
-    if d.get("saved"):
+    if d.get("changed"):                                                    # an edited save: every value that differs
+        lines += ["", f"What differs from the old save ({d['changed']}):"]
+        lines += [f"  {x['of'] or x['record']}: {x['field']}  {x['before'] if x['before'] is not None else '(not there)'} -> "
+                  f"{x['after'] if x['after'] is not None else '(gone)'}" for x in d["changes"][:60]]
+        lines += [f"  and {d['changed'] - 60} more"] if d["changed"] > 60 else []
+    if d.get("saved") and "undo" not in d:
+        lines += ["", "Saved. " + d.get("note", "")]
+    elif d.get("saved"):
         lines += ["", f"Saved as history entry {d['history_entry']}. To take it back: {d['undo']}"]
     elif d.get("note"):
         lines += ["", d["note"]]

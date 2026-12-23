@@ -1638,6 +1638,12 @@ def _battlemap(c: Context) -> None:
     worldfiles.run(c)
 
 
+@rule("antitraits", games=("m2ex",))
+def _antitraits(c: Context) -> None:
+    from .. import savetool
+    savetool.check(c)
+
+
 @rule("cfg")
 def _cfg(c: Context) -> None:
     from ..settings import check as cfg_check

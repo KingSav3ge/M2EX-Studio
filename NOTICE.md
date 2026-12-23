@@ -176,5 +176,9 @@ work by Argantonio and KnightErrant. It is a separate program under its own term
 change it, and holds none of its code: `battles/iwte.py` starts the copy a user already has, with a task file TWEX writes from
 IWTE's published documentation.
 
+Med2 Save Parser (m2sav, https://github.com/grommit/m2sav-release/releases) is by Myarta / Grommit. It is a separate program under
+its own terms. TWEX doesn't include it, download it or load any part of it: `savetool.py` starts the copy a user already has and
+reads what it prints. The comparison of two saves shown before an edit is TWEX's own.
+
 Medieval II: Total War and Rome: Total War are the property of their owners. This is an
 unofficial fan tool, not affiliated with Creative Assembly, SEGA or Feral Interactive.

@@ -1293,6 +1293,8 @@ from .texture.api import to_dds as texture_to_dds, to_texture as texture_to_text
 from .lang.api import lang_compare, lang_export, lang_import, lang_overview  # noqa: E402,F401
 from .battles.api import battles_categories, battles_categories_edit, battles_list  # noqa: E402,F401
 from .saves import saves_info, saves_list  # noqa: E402,F401
+from .savetool import (savetool_status as saves_tool, saves_antitraits, saves_compare, saves_edit, saves_show,  # noqa: E402,F401
+                       saves_viewer)
 from .release.api import (release_diff, release_hotfix, release_manifest, release_package,  # noqa: E402,F401
                           release_verify)
 from .settings.api import (cfg_catalogue, cfg_new, cfg_options, cfg_preset, cfg_presets, cfg_read,  # noqa: E402,F401
