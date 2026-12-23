@@ -94,7 +94,10 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWEX is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.2** ([CHANGELOG 1.3.2](CHANGELOG.md#twex-132-more-false-alarms-fixed)): more false alarms
+> **Status: version 1.3.3** ([CHANGELOG 1.3.3](CHANGELOG.md#twex-133-a-campaign-hud-view-of-twexs-own)): the map
+> editor's campaign HUD view is TWEX's own now, written from scratch.
+>
+> 1.3.2 ([CHANGELOG 1.3.2](CHANGELOG.md#twex-132-more-false-alarms-fixed)): more false alarms
 > fixed, found on the plain games' own files: lakes and other sea colours, Rome's campaign characters, `ui_panels on`,
 > and scripts that try one engine call and fall back to another.
 >
@@ -207,7 +210,11 @@ editor; and on REX and M2EX themselves, by Pannoniae and the REX/M2EX team, whos
 generated script API TWEX reads for facts. Several check rules and the crash diagnosis in
 `triage` come from the development notes **Rovdyr** wrote for **A World in Total War**,
 rewritten in TWEX's words, as did the first helpers of the **TWEX Agent** by Ian Cameron, which
-TWEX ships. [NOTICE.md](NOTICE.md) lists every source, its licence, and each file carried in.
+TWEX ships.
+
+The map editor's campaign HUD view in 1.1.0 to 1.3.2 (replaced by TWEX's own in 1.3.3): Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+
+[NOTICE.md](NOTICE.md) lists every source, its licence, and each file carried in.
 `twex about`, the MCP server and the window's About tab show the same credits.
 
 Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Interactive.
@@ -222,7 +229,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | **How TWEX's own runs went**: every command, MCP tool call and window action recorded as ok, problems found, refused or crashed, with its time and error; and for each fully checked mod its open issues, what is new, back or solved since the check before | `stats [MOD] [--days N]`; Settings, crashes and engine tools > TWEX's runs | Tested; run on DLVA and AWiTW |
 | **Automatic fixes** behind a dry run, backup and undo | `fix`, `history`, `undo` | Tested |
 | **Triage**: checks, the game's last log and crash report, the last error before the crash, the three likeliest causes with a test for each, and what to do first | `triage`, `log` | Tested; the log reader is ported from M2EX Studio |
-| **The TWEX Agent for Claude Code** (twex-agent 1.7.1 by KingSav3ge / Ian Cameron): the Foreman twex-modder, five supervisors and the AI lead, and twenty-five helpers ([the team](#the-twex-agent-team)), its skill, commands and edit guard, all working through twex | `agents list`, `agents install`, `agents plugin` | Its self-test passes against 1.1.0, and `tests/test_agent_sync.py` fails if its tool map and TWEX's commands and tools drift apart; not yet run in a real Claude Code session |
+| **The TWEX Agent for Claude Code** (twex-agent 1.7.2 by KingSav3ge / Ian Cameron): the Foreman twex-modder, five supervisors and the AI lead, and twenty-five helpers ([the team](#the-twex-agent-team)), its skill, commands and edit guard, all working through twex | `agents list`, `agents install`, `agents plugin` | Its self-test passes against 1.1.0, and `tests/test_agent_sync.py` fails if its tool map and TWEX's commands and tools drift apart; not yet run in a real Claude Code session |
 | **Edit a campaign** with operations as data; only the lines concerned change | `strat ops`, `strat edit` | Tested on both games |
 | **New mod** for M2EX or REX, optionally with a campaign copied in and a first script | `new mod`, `copy` | Tested |
 | **Scripting**: events and conditions per engine, what one engine lacks, the Squirrel API, text script to Squirrel or Lua, a first module or plugin | `script ...` | Tested; the converter is Warrior_Queen's, carried unchanged |
@@ -426,7 +433,7 @@ repository with the Python you run it with; the Windows bundle carries its own P
 
 ## The TWEX Agent team
 
-The TWEX Agent (twex-agent 1.7.1) is a Claude Code plugin that ships inside TWEX. It works the way a
+The TWEX Agent (twex-agent 1.7.2) is a Claude Code plugin that ships inside TWEX. It works the way a
 crew does: the Foreman takes the job, hands each part to the supervisor for that area, and each
 supervisor runs its helpers. Every one of them works only through TWEX's tools, so every change has a
 preview, a backup and an undo.

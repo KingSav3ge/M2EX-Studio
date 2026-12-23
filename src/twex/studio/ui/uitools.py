@@ -15,9 +15,10 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDialog, QDia
                                QSlider, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QTextBrowser, QVBoxLayout, QWidget)
 
-from ..edit import describe, factionlook, hudlayout, sprites, uiassets, uiscreen, uitext
+from ..edit import describe, factionlook, sprites, uiassets, uiscreen, uitext
 from ..edit.mapdoc import MapDoc, StudioError
 from ..game.moddata import ModData
+from .campaign_hud_tab import CampaignHudTab
 from .create import pixmap
 
 IMAGES = "Pictures (*.png *.tga *.jpg *.jpeg *.bmp *.dds)"
@@ -114,7 +115,7 @@ class InterfaceDialog(QDialog):
         lay.addWidget(self.tabs, 1)
         self._pictures_tab()
         self._sprites_tab()
-        self._hud_tab()
+        self.tabs.addTab(CampaignHudTab(doc, self.select_sprite), "Campaign HUD")
         self._factions_tab()
         self._text_tab()
         self._screen_tab()
@@ -460,182 +461,6 @@ class InterfaceDialog(QDialog):
             if plan:
                 self.review(plan, "Recolour a sprite", then=self._show_sprite)
 
-    # -- the campaign HUD ----------------------------------------------------
-    def _hud_tab(self) -> None:
-        w = QWidget()
-        lay = QHBoxLayout(w)
-        left = QVBoxLayout()
-        top = QHBoxLayout()
-        self.h_culture = QComboBox()
-        self.h_culture.addItems(self.md.names_of("cultures") or ["southern_european"])
-        self.h_faction = QComboBox()
-        info = self.md.faction_info()
-        self.h_faction.addItems([f for f in info if not f.endswith("_shadow")])
-        self.h_screen = QComboBox()
-        for label, size in (("1024 x 768 (the layout)", (1024, 768)), ("1280 x 1024", (1280, 1024)),
-                            ("1600 x 900", (1600, 900)), ("1920 x 1080", (1920, 1080)),
-                            ("2560 x 1440", (2560, 1440))):
-            self.h_screen.addItem(label, size)
-        for lab, wd in (("Culture", self.h_culture), ("Faction", self.h_faction), ("Screen", self.h_screen)):
-            top.addWidget(QLabel(lab))
-            top.addWidget(wd, 1)
-        left.addLayout(top)
-        self.h_view = HudView(self)
-        left.addWidget(self.h_view, 1)
-        self.h_hover = QLabel("Point at a piece to see what it is; click to pick it.")
-        left.addWidget(self.h_hover)
-        lay.addLayout(left, 3)
-        right = QVBoxLayout()
-        self.h_info = QTextBrowser()
-        right.addWidget(self.h_info, 1)
-        for label, fn in (("Replace its picture...", self._hud_replace), ("Recolour...", self._hud_recolour),
-                          ("Its place and size on its sheet...", self._hud_on_sheet)):
-            b = QPushButton(label)
-            b.clicked.connect(fn)
-            right.addWidget(b)
-        hl = QFormLayout()
-        self.h_height = QSpinBox()
-        self.h_height.setRange(40, 760)
-        hl.addRow("Left panel's height (moves the whole HUD)", self.h_height)
-        right.addLayout(hl)
-        b = QPushButton("Use this height")
-        b.clicked.connect(self._hud_height)
-        right.addWidget(b)
-        b = QPushButton("Save the HUD as PNG...")
-        b.clicked.connect(self._hud_png)
-        right.addWidget(b)
-        note = QLabel("The HUD as the game draws it: laid out on 1024 x 768 and stretched to the screen. The "
-                      "buttons' places are the engine's; the panels' widths, the left panel's height (which "
-                      "sets where the whole HUD starts) and every picture are the mod's. Places from the "
-                      "RTW-M2TW Campaign Editor, which took them from the M2EX engine.")
-        note.setWordWrap(True)
-        right.addWidget(note)
-        lay.addLayout(right, 1)
-        self.tabs.addTab(w, "Campaign HUD")
-        self.h_pieces: List = []
-        self.h_pick = None
-        for wd in (self.h_culture, self.h_faction, self.h_screen):
-            wd.currentIndexChanged.connect(lambda *_: self._hud_draw())
-        self._hud_draw()
-
-    def _hud_logo(self) -> Optional[str]:
-        f = self.h_faction.currentText()
-        if getattr(self, "fl", None) is not None and f in self.fl.factions():
-            return self.fl.look(f).values.get("logo_index")
-        return None
-
-    def _hud_draw(self) -> None:
-        cdir = self.doc.mod.campaign_dir(self.doc.campaign) if getattr(self.doc, "campaign", "") else None
-        try:
-            im, self.h_pieces = hudlayout.compose(self.md, self.h_culture.currentText(), self._hud_logo(),
-                                                  self.h_screen.currentData(), cdir,
-                                                  self.h_pick.name if self.h_pick else None)
-        except Exception as exc:
-            self.h_view.setText(f"The HUD can't be drawn: {exc}")
-            return
-        self.h_image = im
-        self.h_view.set_image(to_pixmap(im), self.h_screen.currentData())
-        miss = hudlayout.missing(self.md)
-        left = next((p for p in self.h_pieces if p.name == "left panel"), None)
-        if left is not None:
-            self.h_height.blockSignals(True)
-            self.h_height.setValue(left.box[3])
-            self.h_height.blockSignals(False)
-        if miss:
-            self.h_hover.setText("Not in this mod's sheets: " + ", ".join(miss[:6]))
-
-    def hud_hover(self, x: float, y: float) -> None:
-        p = hudlayout.piece_at(self.h_pieces, x, y)
-        self.h_hover.setText(f"{p.name}" + (f" - {p.sprite}" if p.sprite else "") if p else
-                             f"({int(x)}, {int(y)}) on 1024 x 768")
-
-    def hud_click(self, x: float, y: float) -> None:
-        self.h_pick = hudlayout.piece_at(self.h_pieces, x, y)
-        p = self.h_pick
-        if p is None:
-            self.h_info.setPlainText("")
-        else:
-            lines = [f"<b>{p.name}</b>", f"On screen (1024 x 768): {p.box[2]} x {p.box[3]} at {p.box[0]}, "
-                                         f"{p.box[1]}"]
-            if p.sprite:
-                sd = self._try(sprites.SpriteDefs.read, self.md, hudlayout.SHEETS[p.sheet])
-                sp = sd.find(p.sprite) if sd else None
-                if sp is not None:
-                    lines += [f"Sprite {sp.name} in {hudlayout.SHEETS[p.sheet]}",
-                              f"Cut from {sp.page.file}: {sp.w} x {sp.h} at {sp.x}, {sp.y}"]
-                    if p.kind == "sprite" and (sp.w, sp.h) != p.box[2:]:
-                        lines.append("The game stretches it to its place's size.")
-            else:
-                lines.append("Drawn by the game itself (not a sprite).")
-            self.h_info.setHtml("<br>".join(lines))
-        self._hud_draw()
-
-    def _hud_sprite(self):
-        p = self.h_pick
-        if p is None or not p.sprite:
-            QMessageBox.information(self, "Campaign HUD", "Pick a piece that is a sprite first.")
-            return None, None
-        sd = self._try(sprites.SpriteDefs.read, self.md, hudlayout.SHEETS[p.sheet])
-        return sd, p.sprite
-
-    def _hud_replace(self) -> None:
-        sd, name = self._hud_sprite()
-        if sd is None:
-            return
-        path, _ = QFileDialog.getOpenFileName(self, "Your picture", "", IMAGES)
-        if not path:
-            return
-        mode = fit_mode(self)
-        if mode:
-            plan = self._try(sprites.plan_sprite_picture, self.doc, sd, name, self.h_culture.currentText(),
-                             image_bytes=Path(path).read_bytes(), mode=mode)
-            if plan:
-                self.review(plan, "Replace a HUD piece", then=self._hud_draw)
-
-    def _hud_recolour(self) -> None:
-        sd, name = self._hud_sprite()
-        if sd is None:
-            return
-        sp = sd.find(name)
-        rel = sprites.page_path(self.md, sp.page.file, self.h_culture.currentText())
-        if rel is None:
-            return
-        dlg = RecolourDialog(self, sprites.crop(self.md, rel, sp))
-        if dlg.exec():
-            plan = self._try(sprites.plan_sprite_picture, self.doc, sd, name, self.h_culture.currentText(),
-                             **dlg.ops())
-            if plan:
-                self.review(plan, "Recolour a HUD piece", then=self._hud_draw)
-
-    def _hud_on_sheet(self) -> None:
-        sd, name = self._hud_sprite()
-        if sd is not None:
-            self.s_culture.setCurrentText(self.h_culture.currentText())
-            self.select_sprite(sd.rel, name)
-
-    def _hud_height(self) -> None:
-        sd = self._try(sprites.SpriteDefs.read, self.md, hudlayout.SHEETS["strategy"])
-        sp = sd.find("STRAT_HUD_LEFT") if sd else None
-        if sp is None:
-            QMessageBox.warning(self, "Campaign HUD", "No STRAT_HUD_LEFT sprite in ui/strategy.sd.xml.")
-            return
-        h = self.h_height.value()
-        if h == sp.h:
-            return
-        if QMessageBox.question(self, "Campaign HUD",
-                                f"Make STRAT_HUD_LEFT {h} high instead of {sp.h}? It is then cut from "
-                                f"{sp.page.file} at {sp.x}, {sp.y}, {sp.w} x {h} - draw that part of the page to "
-                                f"match (Interface sprites), and the whole HUD starts at {768 - h} instead of "
-                                f"{768 - sp.h}.") != QMessageBox.Yes:
-            return
-        if self._try(sd.set_rect, sp.name, sp.x, sp.y, sp.w, h) is None and sd.find(sp.name).h == h:
-            self.review(sprites.plan_definitions(self.doc, sd), "HUD height", then=self._hud_draw)
-
-    def _hud_png(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save the HUD", "campaign_hud.png", "PNG (*.png)")
-        if path and getattr(self, "h_image", None) is not None:
-            self.h_image.save(path, format="PNG")
-
     # -- factions ------------------------------------------------------------
     def _factions_tab(self) -> None:
         w = QWidget()
@@ -960,50 +785,3 @@ class InterfaceDialog(QDialog):
 
     def reject(self) -> None:
         self.close()
-
-
-class HudView(QLabel):
-    """The composed HUD, scaled to fit; tells the dialog what's under the mouse."""
-
-    def __init__(self, dialog):
-        super().__init__("")
-        self.dialog = dialog
-        self.setMouseTracking(True)
-        self.setAlignment(Qt.AlignCenter)
-        self.setMinimumSize(640, 480)
-        self._pm = None
-        self._screen = (1024, 768)
-
-    def set_image(self, pm: QPixmap, screen) -> None:
-        self._pm, self._screen = pm, screen
-        self._fit()
-
-    def resizeEvent(self, ev) -> None:
-        super().resizeEvent(ev)
-        self._fit()
-
-    def _fit(self) -> None:
-        if self._pm is not None:
-            self.setPixmap(self._pm.scaled(self.width(), self.height(), Qt.KeepAspectRatio,
-                                           Qt.SmoothTransformation))
-
-    def _layout_point(self, pos):
-        pm = self.pixmap()
-        if pm is None or pm.isNull():
-            return None
-        ox = (self.width() - pm.width()) / 2
-        oy = (self.height() - pm.height()) / 2
-        fx, fy = (pos.x() - ox) / pm.width(), (pos.y() - oy) / pm.height()
-        if not (0 <= fx < 1 and 0 <= fy < 1):
-            return None
-        return fx * 1024, fy * 768
-
-    def mouseMoveEvent(self, ev) -> None:
-        pt = self._layout_point(ev.position())
-        if pt:
-            self.dialog.hud_hover(*pt)
-
-    def mousePressEvent(self, ev) -> None:
-        pt = self._layout_point(ev.position())
-        if pt:
-            self.dialog.hud_click(*pt)

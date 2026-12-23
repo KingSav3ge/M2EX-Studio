@@ -3,6 +3,16 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-23 — Claude — TWEX 1.3.3: the campaign HUD view replaced
+
+Only this change, on top of 1.3.2.
+
+- `studio/edit/hudlayout.py` followed RMCE, whose licence doesn't allow use in a competing tool. It is gone.
+- The campaign HUD view is `studio/edit/campaign_hud.py` and `studio/ui/campaign_hud_tab.py`, written by a session that
+  hadn't seen RMCE or the view it replaces, from facts in the engine source. Rendered with DLVA's and AWiTW's sheets;
+  not yet compared with the running game.
+- The TWEX Agent goes to 1.7.2 (Claude and Codex): the old view's layout numbers are out of `ui-files.md`.
+
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files
 
 Ian asked for the false alarms in that day's checks to be fixed. Found on two test mods that add almost nothing to the

@@ -75,6 +75,8 @@ class Characters(unittest.TestCase):
         app = QApplication.instance() or QApplication([])
         from twex.studio.ui.characters import CharactersPanel
         p = CharactersPanel()
+        import shiboken6
+        self.addCleanup(lambda: (app.processEvents(), shiboken6.delete(p)))        # before the application goes: Qt can crash otherwise
         p.set_doc(self.doc)
         self.assertEqual(p.tree.topLevelItemCount(), 1)
         p.tree.setCurrentItem(p.tree.topLevelItem(0))
