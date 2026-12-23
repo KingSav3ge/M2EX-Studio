@@ -1285,6 +1285,10 @@ from .anim.api_more import (anim_blender_addon, anim_blender_export, anim_blende
 from .sound.api import (sound_event, sound_events, sound_find, sound_overview, sound_pack_build,  # noqa: E402,F401
                         sound_pack_extract, sound_pack_list, sound_voicelines)
 from .texture.api import info as texture_info, scan as texture_scan  # noqa: E402,F401
+from .sound.trim import sound_trim  # noqa: E402,F401
+from .texture.change import change as texture_change  # noqa: E402,F401
+from .battles.iwte import iwte_bring, iwte_open, iwte_status, iwte_view, iwte_works  # noqa: E402,F401
+from .battles.worldfiles import battles_maps  # noqa: E402,F401
 from .texture.api import to_dds as texture_to_dds, to_texture as texture_to_texture  # noqa: E402,F401
 from .lang.api import lang_compare, lang_export, lang_import, lang_overview  # noqa: E402,F401
 from .battles.api import battles_categories, battles_categories_edit, battles_list  # noqa: E402,F401

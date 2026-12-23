@@ -301,3 +301,40 @@ Some of these changes can only be proven in the game. This makes a small mod for
 unpacked data: a mixed battle model, a place with its own model, a renamed faction, two joined regions, a copied campaign and
 a larger map. Each has a `WHAT-TO-LOOK-FOR.txt` with boxes to fill in. TWEX doesn't put them in the game or start it. They
 hold the game's own files, so don't pass them on. The window has it on the **Test packs** page.
+
+## Battle maps: `twex battles maps` and `twex iwte`
+
+    twex battles maps MOD --base-data GAME [--all] [--match village]
+    twex check MOD --base-data GAME --only battlemap
+
+Medieval II only; reading only. A settlement, fort or building in battle is a set of files. The `.worldpkgdesc` says what it is
+for (culture, type) and which `.world` it is. The `.world` names its `.worldterrain`, `.worldpathfinding`, `.worldvegetation` and
+`.animinstances`, and the `.worldcollision` lies beside it. TWEX lists the sets, says which file is missing in the mod and the
+game, and reports `.world` files nothing names, sets that are copies with the old contents, missing textures, and cultures without
+maps of their own (`package_mapping` in `descr_cultures.txt` lends them another culture's).
+
+    twex iwte status --exe C:/tools/IWTE_v26_08_A
+    twex iwte view MOD settlements/north_european/settlements/village/north_european_village_a.world --out village.png
+    twex iwte open MOD settlements/.../x.world --save
+    twex iwte bring MOD --save
+
+This part needs your own copy of IWTE, a separate program by wilddog and Makanyane, from
+https://github.com/makanyane/IWTE or https://www.twcenter.net/resources/iwte.2741/. TWEX doesn't include or download it. It needs
+version 25_02_beta_2 or newer. `view` lets IWTE turn the model into one TWEX can draw, in a scratch folder that is deleted again.
+The window's **Battle maps** tab shows it to turn and zoom; a huge city takes about half a minute, and Stop ends it. `open`
+copies the set to a scratch folder and starts IWTE's window with it. Save there in the same folder, over the copy or under another
+name, then `bring` puts what changed into the mod as a plan, with a backup and undo, under the names the set had.
+
+## Pictures and sounds
+
+    twex texture change data/ui/units/england --scale 2 --save
+    twex texture change knight_england.texture --swap "#A01010 #1030A0" --near 90 --out knight_france.texture --save
+    twex texture change picture.png --to texture --width 1024 --height 1024 --fit crop --save
+    twex sound trim data/sounds/music/battle.mp3 --start 12.5 --end -3 --save
+
+`texture change` works on one picture or a folder of them: `.texture`, `.dds`, `.tga`, `.png`, `.jpg`. `--swap` gives everything
+like the first colour the second, light and dark kept; raise `--near` when too little changes. `--tint`, `--hue`,
+`--saturation`, `--brightness` and `--contrast` work on the whole picture. How see-through it is stays as it was. `sound trim`
+cuts `.wav` and `.mp3`; an mp3 isn't encoded again, so nothing is lost. Without times it says how long the sound is. Fades need a
+plain `.wav`. A sound the game plays from a pack has to be packed again. Both write over the file, with a backup, unless you
+give `--out`.

@@ -14,7 +14,6 @@ from dataclasses import replace
 import io
 from pathlib import Path
 import re
-import struct
 from types import SimpleNamespace
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -22,6 +21,7 @@ import numpy as np
 
 from ..anim import mesh as mm
 from ..texture import fmt
+from ..texture.change import dds
 from .models import Library, _pick
 
 NOT_READY = ("Not proven game-ready: TWEX checked the files, but nobody has seen this model in a battle. Seams at neck, wrists and waist may show. Look at it in "
@@ -239,28 +239,6 @@ def stack(pics: Sequence[Optional[np.ndarray]]) -> np.ndarray:
             out[k * h:(k + 1) * h] = np.stack([np.asarray(Image.fromarray(p[..., c]).resize((w, h), Image.LANCZOS))
                                                for c in range(4)], -1)
     return out
-
-
-def dds(pic: np.ndarray, kind: str = "DXT5") -> bytes:
-    """A block-compressed DDS with all its smaller sizes."""
-    from PIL import Image
-    h, w = pic.shape[:2]
-    levels, a = [], pic.astype(np.float32)
-    while True:
-        lh, lw = a.shape[:2]
-        block = np.pad(a, ((0, -lh % 4), (0, -lw % 4), (0, 0)), "edge")
-        b = io.BytesIO()
-        Image.fromarray(np.clip(block + 0.5, 0, 255).astype(np.uint8)).save(b, "DDS", pixel_format=kind)
-        levels.append(b.getvalue()[128:])
-        if lh == lw == 1:
-            break
-        if lh > 1:
-            a = (a[0::2] + a[1::2]) / 2
-        if lw > 1:
-            a = (a[:, 0::2] + a[:, 1::2]) / 2
-    head = struct.pack("<4s7I", b"DDS ", 124, 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000, h, w, len(levels[0]), 0, len(levels))
-    head += bytes(44) + struct.pack("<2I4s5I", 32, 0x4, kind.encode(), 0, 0, 0, 0, 0) + struct.pack("<5I", 0x401008, 0, 0, 0, 0)
-    return head + b"".join(levels)
 
 
 # ---------------------------------------------------------------------------

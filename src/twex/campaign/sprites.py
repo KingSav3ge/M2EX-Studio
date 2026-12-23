@@ -226,7 +226,7 @@ def packed(cuts) -> Tuple[Sprite, List[np.ndarray]]:
 
 def for_model(lib: Library, w: Worn, mount: str = "", factions: Optional[List[str]] = None, folder: str = "unit_sprites", step=None):
     """({path under data: bytes}, {faction: its .spr}): factions that share a texture share a sprite."""
-    from .mixparts import dds
+    from ..texture.change import dds
     if not w.lods:
         raise ValueError(f"{w.name} names no model file")
     only = {f.lower() for f in factions or ()}

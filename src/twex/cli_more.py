@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import actions
 
-GROUPS = ("sound", "texture", "lang", "battles", "saves", "release", "cfg", "crash-dump", "files", "tools")
+GROUPS = ("sound", "texture", "lang", "battles", "iwte", "saves", "release", "cfg", "crash-dump", "files", "tools")
 GAMES = ["m2ex", "rex"]
 
 
@@ -57,6 +57,15 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--source", help="a folder laid out as data/sounds/... (default: the mod)")
     q.add_argument("--match", default="")
 
+    q = save_arg2(sd.add_parser("trim", help="cut a .wav or .mp3 to a part of itself; without times: how long it is"))
+    q.add_argument("path")
+    q.add_argument("--start", type=float, default=0, help="seconds")
+    q.add_argument("--end", type=float, help="seconds; below 0 counts from the end")
+    q.add_argument("--fade-in", type=float, default=0)
+    q.add_argument("--fade-out", type=float, default=0)
+    q.add_argument("--out", help="write here instead of over the sound (which is backed up)")
+    q.add_argument("--root", help="the folder the plan writes under (default: the mod above data/)")
+
     # textures ---------------------------------------------------------------------------------------
     tx = sub.add_parser("texture", help=".texture files: read, convert to and from .dds, scan").add_subparsers(
         dest="texture_cmd", required=True)
@@ -68,6 +77,25 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
         q.add_argument("path")
         q.add_argument("--out", help="a folder to write into (default: beside each file)")
         q.add_argument("--root", help="the folder the plan writes under (default: the mod above data/)")
+    q = save_arg2(tx.add_parser("change", help="resize, recolour or convert pictures (a file or a folder)"))
+    q.add_argument("path")
+    q.add_argument("--out", help="a file or a folder to write to (default: the picture itself, with a backup)")
+    q.add_argument("--to", default="", choices=["", "texture", "dds", "tga", "png", "jpg"], help="the kind of file to make")
+    q.add_argument("--width", type=int)
+    q.add_argument("--height", type=int)
+    q.add_argument("--scale", type=float, default=0, help="0.5 is half the size")
+    q.add_argument("--fit", default="stretch", choices=["stretch", "crop", "pad"], help="when the shape changes")
+    q.add_argument("--tint", default="", help="everything in one colour, such as #8A2B1C, by its lightness")
+    q.add_argument("--strength", type=float, default=1, help="of the tint, 0 to 1")
+    q.add_argument("--swap", default="", help='one colour for another: "#A01010 #1030A0"')
+    q.add_argument("--near", type=float, default=40, help="how far from the first colour still counts, 0 to 441")
+    q.add_argument("--hue", type=float, default=0, help="turn every colour by this many degrees")
+    q.add_argument("--saturation", type=float, default=1)
+    q.add_argument("--brightness", type=float, default=1)
+    q.add_argument("--contrast", type=float, default=1)
+    q.add_argument("--kind", default="auto", choices=["auto", "DXT1", "DXT3", "DXT5", "plain"], help="inside a .dds or .texture")
+    q.add_argument("--match", default="", help="in a folder: only names with this in them")
+    q.add_argument("--root", help="the folder the plan writes under (default: the mod above data/)")
     q = tx.add_parser("scan", help="every .texture and .dds under a folder, with the problems the engine has")
     q.add_argument("path")
     q.add_argument("--limit", type=int, default=300)
@@ -91,6 +119,26 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     # battles ----------------------------------------------------------------------------------------
     bt = sub.add_parser("battles", help="historical and custom battles; multiplayer battle categories"
                         ).add_subparsers(dest="battles_cmd", required=True)
+    q = m(bt.add_parser("maps", help="Medieval II's settlement battle maps (.world): is each set of files complete?"))
+    q.add_argument("--match", default="")
+    q.add_argument("--all", action="store_true", help="the game's own too")
+    q.add_argument("--limit", type=int, default=300)
+    iw = sub.add_parser("iwte", help="battle maps with your own copy of IWTE (a separate program): see one, open one, bring it back"
+                        ).add_subparsers(dest="iwte_cmd", required=True)
+    q = iw.add_parser("status", help="where your IWTE is and whether TWEX can use it")
+    q.add_argument("--exe", help="remember this IWTE .exe (or its folder); none forgets it")
+    q = m(iw.add_parser("view", help="a .world as a picture"))
+    q.add_argument("world", help="its path in data, such as settlements/.../x.world")
+    q.add_argument("--out", help="the .png to write")
+    for k, d in (("yaw", -35), ("pitch", 35), ("zoom", 1), ("seconds", 180)):
+        q.add_argument("--" + k, type=float, default=d)
+    q.add_argument("--width", type=int, default=1200)
+    q.add_argument("--height", type=int, default=800)
+    q = save_arg2(m(iw.add_parser("open", help="IWTE's own window with a copy of the set (with --save; else says what it would do)")))
+    q.add_argument("world")
+    iw.add_parser("works", help="the copies opened in IWTE and what changed in them")
+    q = save_arg2(m(iw.add_parser("bring", help="bring what changed in IWTE into the mod")))
+    q.add_argument("--folder", default="", help="which copy (default: this mod's newest)")
     m(bt.add_parser("list", help="the historical and custom battles (descr_battle.txt)"))
     m(bt.add_parser("categories", help="descr_custom_battle_categories.txt as the engine reads it"))
     q = save_arg2(m(bt.add_parser("categories-edit", help="change the custom battle categories with operations")))
@@ -216,6 +264,8 @@ def run(a):
             return actions.sound_pack_list(a.path, a.match, a.limit)
         if k == "unpack":
             return actions.sound_pack_extract(a.path, a.dest, a.match, a.limit, a.save)
+        if k == "trim":
+            return actions.sound_trim(a.path, a.start, a.end, a.out, a.fade_in, a.fade_out, a.root, a.save)
         if k == "pack-build":
             return actions.sound_pack_build(a.mod, a.pack, a.source, bd, g, a.match, a.save)
     if c == "texture":
@@ -224,6 +274,9 @@ def run(a):
             return actions.texture_info(a.path)
         if k == "to-texture":
             return actions.texture_to_texture(a.path, a.out, a.root, a.save)
+        if k == "change":
+            return actions.texture_change(a.path, a.out, a.to, a.width, a.height, a.scale, a.fit, a.tint, a.strength, a.swap, a.near,
+                                          a.hue, a.saturation, a.brightness, a.contrast, a.kind, a.match, a.root, a.save)
         if k == "to-dds":
             return actions.texture_to_dds(a.path, a.out, a.root, a.save)
         if k == "scan":
@@ -238,10 +291,24 @@ def run(a):
             return actions.lang_export(a.mod, a.language, a.out, a.only_missing, bd, a.save)
         if k == "import":
             return actions.lang_import(a.mod, a.language, a.sheet, bd, a.save)
+    if c == "iwte":
+        k = a.iwte_cmd
+        if k == "status":
+            return actions.iwte_status(a.exe)
+        if k == "view":
+            return actions.iwte_view(a.mod, a.world, a.out, a.yaw, a.pitch, a.zoom, a.width, a.height, a.seconds, bd, g)
+        if k == "open":
+            return actions.iwte_open(a.mod, a.world, bd, g, a.save)
+        if k == "works":
+            return actions.iwte_works()
+        if k == "bring":
+            return actions.iwte_bring(a.mod, a.folder, bd, g, a.save)
     if c == "battles":
         k = a.battles_cmd
         if k == "list":
             return actions.battles_list(a.mod, bd)
+        if k == "maps":
+            return actions.battles_maps(a.mod, bd, g, a.match, a.all, a.limit)
         if k == "categories":
             return actions.battles_categories(a.mod, bd)
         if k == "categories-edit":

@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 218 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 225 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -150,6 +150,9 @@ TWEX 1.3 serves 218 `twex_*` tools and, when numpy and Pillow are installed, the
 | .texture files: read, DDS to .texture, .texture to DDS, scan a folder | `twex_texture_info` (`texture info`), `twex_texture_to_texture` (`texture to-texture`), `twex_texture_to_dds` (`texture to-dds`), `twex_texture_scan` (`texture scan`) | path; out, root, save; limit |
 | Text and languages: overview, missing keys, export a sheet, import a translation | `twex_lang_overview` (`lang overview`), `twex_lang_compare` (`lang compare`), `twex_lang_export` (`lang export`), `twex_lang_import` (`lang import`) | mod, base_data, game, language, file, limit; out, only_missing, save; sheet, save |
 | Historic and custom battles, battle unit categories | `twex_battles_list` (`battles list`), `twex_battles_categories` (`battles categories`), `twex_battles_categories_edit` (`battles categories-edit`) | mod, base_data, game; ops: add_category remove_category add_unit remove_unit set_setup, save |
+| Medieval II's battle maps: is each set of .world files complete | `twex_battles_maps` (`battles maps`) | mod, base_data, match, all, limit |
+| A battle map with the user's own IWTE (a separate program, never downloaded): find it, see one, open one on the user's screen, bring it back | `twex_iwte_status` (`iwte status`, `iwte works`), `twex_iwte_view` (`iwte view`), `twex_iwte_open` (`iwte open`), `twex_iwte_bring` (`iwte bring`) | exe; mod, base_data, world, out, yaw, pitch, zoom, width, height, seconds; save; folder |
+| Resize, recolour or convert pictures; cut a sound | `twex_texture_change` (`texture change`), `twex_sound_trim` (`sound trim`) | path, out, to, width, height, scale, fit, tint, strength, swap, near, hue, saturation, brightness, contrast, kind, match, root, save; start, end, fade_in, fade_out |
 | Saved games: one header, a folder | `twex_saves_info` (`saves info`), `twex_saves_list` (`saves list`) | path; folder, mod, limit |
 | Releases: manifest, diff two versions (does it need a new campaign), hotfix, package, verify | `twex_release_manifest` (`release manifest`), `twex_release_diff` (`release diff`), `twex_release_hotfix` (`release hotfix`), `twex_release_package` (`release package`), `twex_release_verify` (`release verify`) | mod, out, exclude, save; old, new; only, name; manifest |
 | Engine settings (.cfg): read and check, every option, set, presets, a new mod .cfg, rescan | `twex_cfg_read` (`cfg read`), `twex_cfg_options` (`cfg options`), `twex_cfg_set` (`cfg set`), `twex_cfg_presets` (`cfg presets`), `twex_cfg_preset` (`cfg preset`), `twex_cfg_new` (`cfg new`), `twex_cfg_catalogue` (`cfg catalogue`) | path, game, game_folder; query, limit; values, force, save; preset; mod; engine_source |

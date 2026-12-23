@@ -169,5 +169,12 @@ copied, and match the engine's tables. `anim/mesh.py`, `anim/casgeo.py`, `anim/s
 project's own code; the engine repository's own `.mesh` and `.cas` scripts were run locally as a check
 on TWEX's output and are not shipped. No community format notes were used for 1.1.
 
+## Separate programs TWEX can start
+
+IWTE (https://github.com/makanyane/IWTE, https://www.twcenter.net/resources/iwte.2741/) is by wilddog and Makanyane, building on
+work by Argantonio and KnightErrant. It is a separate program under its own terms. TWEX doesn't include it, download it or
+change it, and holds none of its code: `battles/iwte.py` starts the copy a user already has, with a task file TWEX writes from
+IWTE's published documentation.
+
 Medieval II: Total War and Rome: Total War are the property of their owners. This is an
 unofficial fan tool, not affiliated with Creative Assembly, SEGA or Feral Interactive.

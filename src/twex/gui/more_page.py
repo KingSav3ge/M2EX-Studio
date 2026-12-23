@@ -14,6 +14,7 @@ from typing import Callable, Dict, List, Tuple
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QTabWidget, QWidget
 
 from .. import actions
+from .battlemap_page import BattleMapPages
 
 # kind: dir, file, save, text, choice:a|b|c, check, json, int
 F = Tuple[str, str, str, str]          # (key, label, kind, default)
@@ -22,6 +23,32 @@ F = Tuple[str, str, str, str]          # (key, label, kind, default)
 def _opt(d: dict, k: str, default=None):
     v = d.get(k)
     return default if v in ("", None) else v
+
+
+def _numbers(v: dict, keys) -> dict:
+    out = {}
+    for k in keys:
+        if v.get(k):
+            try:
+                out[k] = float(v[k].replace(",", "."))
+            except ValueError:
+                raise ValueError(f"{v[k]} isn't a number") from None
+    return out
+
+
+def _trim(v: dict) -> dict:
+    return {"path": v["path"], "out": _opt(v, "out"), **_numbers(v, ("start", "end", "fade_in", "fade_out"))}
+
+
+def _change(v: dict) -> dict:
+    n = _numbers(v, ("width", "height", "scale", "near", "hue", "saturation", "brightness", "contrast"))
+    n.update({k: int(n[k]) for k in ("width", "height") if k in n})
+    return {"path": v["path"], "out": _opt(v, "out"), "to": "" if v["to"] == "same kind" else v["to"], "fit": v["fit"], "tint": v["tint"],
+            "swap": v["swap"], "match": v["match"], **n}
+
+
+def _both(fn, kw: dict):
+    return lambda: fn(**kw), lambda: fn(do_save=True, **kw)
 
 
 # (method, page, tab, title, note, fields, uses_mod, function(values, mod args) -> fn or (fn, save fn))
@@ -55,6 +82,11 @@ FORMS: List[tuple] = [
      lambda v, a: (lambda: actions.sound_pack_build(a["mod"], v["pack"], None, a["base_data"], a["game"]),
                    lambda: actions.sound_pack_build(a["mod"], v["pack"], None, a["base_data"], a["game"],
                                                     do_save=True))),
+    ("do_sound_trim", 0, "Sounds", "Cut a sound", "Keeps what lies between two times of a .wav or .mp3; an mp3 isn't encoded again. "
+     "Without times it says how long the sound is. Fades are for plain .wav files.",
+     [("path", "Sound", "file", ""), ("start", "From second", "text", ""), ("end", "To second (below 0: from the end)", "text", ""),
+      ("fade_in", "Fade in, seconds", "text", ""), ("fade_out", "Fade out, seconds", "text", ""),
+      ("out", "Save as (optional, else in its place)", "save", "")], False, lambda v, a: _both(actions.sound_trim, _trim(v))),
     # -- textures -------------------------------------------------------------------------------------------
     ("do_texture_info", 0, "Textures", "Look at a texture", "A .texture's header and picture, or a .dds or .tga.",
      [("path", "File", "file", "")], False, lambda v, a: lambda: actions.texture_info(v["path"])),
@@ -66,6 +98,16 @@ FORMS: List[tuple] = [
      [("path", "File or folder", "file", ""), ("out", "Into folder (optional)", "dir", "")], False,
      lambda v, a: (lambda: actions.texture_to_dds(v["path"], _opt(v, "out")),
                    lambda: actions.texture_to_dds(v["path"], _opt(v, "out"), do_save=True))),
+    ("do_texture_change", 0, "Textures", "Resize, recolour or convert", "One picture or a folder of them: .texture, .dds, .tga, .png, "
+     ".jpg. Fill in only what should change. Pictures are changed in place, with a backup, unless you give another folder.",
+     [("path", "Picture or folder", "file", ""), ("out", "Into folder (optional)", "dir", ""),
+      ("to", "Make it a", "choice:same kind|texture|dds|tga|png|jpg", ""), ("width", "Width", "text", ""), ("height", "Height", "text", ""),
+      ("scale", "Or times (0.5 is half)", "text", ""), ("fit", "If the shape changes", "choice:stretch|crop|pad", ""),
+      ("tint", "All in one colour, such as #8A2B1C", "text", ""), ("swap", "One colour for another, #from #to", "text", ""),
+      ("near", "How near counts (40)", "text", ""), ("hue", "Turn the colours, degrees", "text", ""),
+      ("saturation", "Colour strength (1)", "text", ""), ("brightness", "Brightness (1)", "text", ""),
+      ("contrast", "Contrast (1)", "text", ""), ("match", "Only names with", "text", "")], False,
+     lambda v, a: _both(actions.texture_change, _change(v))),
     ("do_texture_scan", 0, "Textures", "Scan a folder", "Every .texture and .dds under a folder, with what the engine "
      "has to work around.", [("path", "Folder", "dir", "")], False, lambda v, a: lambda: actions.texture_scan(v["path"])),
     # -- languages ------------------------------------------------------------------------------------------
@@ -189,7 +231,7 @@ PAGE_INTROS = (
     "tools.")
 
 
-class MorePages:
+class MorePages(BattleMapPages):
     """Mixed into MainWindow."""
 
     def _more_tab(self, page: int) -> QWidget:
@@ -225,6 +267,8 @@ class MorePages:
                 boxes.append(_box(title, _note(note + (" Uses the mod at the top." if uses_mod else "")), lay,
                                   _row(self._button("Go", getattr(self, meth)))))
             tabs.addTab(_scroll(*boxes), tab)
+        if page == 1:
+            tabs.insertTab(1, self._battlemap_tab(), "Battle maps")
         return tabs
 
     def _more_values(self, meth: str) -> dict:

@@ -13,6 +13,7 @@ from .. import actions
 S = {"type": "string"}
 B = {"type": "boolean"}
 I = {"type": "integer"}
+N = {"type": "number"}
 G = {"type": "string", "enum": ["m2ex", "rex"]}
 MOD = {"mod": {"type": "string", "description": "The mod folder, the one with data inside it."},
        "base_data": {"type": "string", "description": "The game folder (or a parent mod) for files the mod lacks."},
@@ -64,6 +65,13 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                               lambda a: actions.sound_pack_build(a["mod"], a["pack"], a.get("source"),
                                                                  match=a.get("match", ""), do_save=bool(a.get("save")),
                                                                  **_m(a))),
+    "twex_sound_trim": ("Cut a .wav or .mp3 to start..end seconds (an end below 0 counts from the end), with fades for plain wavs; "
+                        "an mp3 isn't encoded again. Without times: how long it is. Writes over it, with a backup, unless out. Dry "
+                        "run unless save.", sch({"path": S, "start": N, "end": N, "fade_in": N, "fade_out": N, "out": S, "root": S,
+                                                 **SAVE}, ("path",)),
+                        lambda a: actions.sound_trim(a["path"], a.get("start") or 0, a.get("end"), a.get("out"),
+                                                     a.get("fade_in") or 0, a.get("fade_out") or 0, a.get("root"),
+                                                     bool(a.get("save")))),
     # textures
     "twex_texture_info": ("A .texture's header (version, extension, alpha flag) and picture (size, format, mipmaps), "
                           "with what the engine will do about it; or a .dds/.tga's own header. Reads only.",
@@ -80,6 +88,17 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                           "multiple of 4, no mipmaps, wrong header, too big). Reads only.",
                           sch({"path": S, "limit": I}, ("path",)),
                           lambda a: actions.texture_scan(a["path"], int(a.get("limit", 300)))),
+    "twex_texture_change": ("Resize (width, height or scale; fit stretch, crop or pad), recolour (tint #RRGGBB with strength; swap "
+                            "'#from #to' with near; hue in degrees; saturation, brightness, contrast) or convert (to texture, dds, "
+                            "tga, png, jpg) one picture or a folder of them. Writes over the picture, with a backup, unless out. "
+                            "Dry run unless save.",
+                            sch({"path": S, "out": S, "to": {"type": "string", "enum": ["texture", "dds", "tga", "png", "jpg"]},
+                                 "width": I, "height": I, "scale": N, "fit": {"type": "string", "enum": ["stretch", "crop", "pad"]},
+                                 "tint": S, "strength": N, "swap": S, "near": N, "hue": N, "saturation": N, "brightness": N,
+                                 "contrast": N, "kind": {"type": "string", "enum": ["auto", "DXT1", "DXT3", "DXT5", "plain"]},
+                                 "match": S, "root": S, **SAVE}, ("path",)),
+                            lambda a: actions.texture_change(do_save=bool(a.get("save")),
+                                                             **{k: v for k, v in a.items() if k != "save" and v is not None})),
     # languages
     "twex_lang_overview": ("The languages a mod ships (data/text/<language>/) and how much of English each has. A key "
                            "a translation lacks shows in English. Reads only.", sch(MOD, ("mod",)),
@@ -100,6 +119,26 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                          lambda a: actions.lang_import(a["mod"], a["language"], a["sheet"], a.get("base_data"),
                                                        bool(a.get("save")))),
     # battles
+    "twex_battles_maps": ("Medieval II's settlement battle maps: each .worldpkgdesc with its .world and the files that belong to it, "
+                          "whether the set is complete, and cultures without maps. all: the game's own too. Reads only.",
+                          sch({**MOD, "match": S, "all": B, "limit": I}, ("mod",)),
+                          lambda a: actions.battles_maps(a["mod"], match=a.get("match", ""), everything=bool(a.get("all")),
+                                                         limit=int(a.get("limit", 300)), **_m(a))),
+    "twex_iwte_status": ("Where the user's own copy of IWTE (a separate program by wilddog and Makanyane; not part of TWEX, never "
+                         "downloaded by it) is, whether TWEX can use it, and the copies opened in it. exe: remember this one.",
+                         sch({"exe": S}), lambda a: {**actions.iwte_status(a.get("exe")), **actions.iwte_works()}),
+    "twex_iwte_view": ("A battle map model (.world) as a PNG, through a hidden run of the user's IWTE in a scratch folder. The mod "
+                       "isn't touched.", sch({**MOD, "world": S, "out": S, "yaw": N, "pitch": N, "zoom": N, "width": I, "height": I,
+                                              "seconds": N}, ("mod", "world")),
+                       lambda a: actions.iwte_view(a["mod"], a["world"], a.get("out"), a.get("yaw", -35), a.get("pitch", 35),
+                                                   a.get("zoom", 1), int(a.get("width", 1200)), int(a.get("height", 800)),
+                                                   a.get("seconds", 180), **_m(a))),
+    "twex_iwte_open": ("Start IWTE's own window, on the user's screen, with a copy of a .world set in a scratch folder. Only says "
+                       "what it would do unless save.", sch({**MOD, "world": S, **SAVE}, ("mod", "world")),
+                       lambda a: actions.iwte_open(a["mod"], a["world"], do_save=bool(a.get("save")), **_m(a))),
+    "twex_iwte_bring": ("Bring the files changed in IWTE from that copy into the mod. Dry run unless save.",
+                        sch({**MOD, "folder": S, **SAVE}, ("mod",)),
+                        lambda a: actions.iwte_bring(a["mod"], a.get("folder", ""), do_save=bool(a.get("save")), **_m(a))),
     "twex_battles_list": ("The historical and custom battles (descr_battle.txt under world/maps/battle) with their "
                           "factions and unit counts. Reads only.", sch(MOD, ("mod",)),
                           lambda a: actions.battles_list(a["mod"], a.get("base_data"))),
@@ -208,7 +247,8 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                               "run them. Reads only.", sch({"engine_source": S}, ("engine_source",)),
                               lambda a: actions.tools_converters(a["engine_source"])),
 }
-WRITES = {"twex_sound_unpack", "twex_sound_pack_build", "twex_texture_to_texture", "twex_texture_to_dds",
+WRITES = {"twex_sound_trim", "twex_texture_change", "twex_iwte_open", "twex_iwte_bring",
+          "twex_sound_unpack", "twex_sound_pack_build", "twex_texture_to_texture", "twex_texture_to_dds",
           "twex_lang_export", "twex_lang_import", "twex_battles_categories_edit", "twex_release_hotfix",
           "twex_release_package", "twex_release_manifest", "twex_cfg_set", "twex_cfg_preset", "twex_cfg_new",
           "twex_cfg_catalogue", "twex_files_rescan", "twex_tools_run"}

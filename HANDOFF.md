@@ -58,9 +58,15 @@ was read or used: the forms come from the feature lists, the file formats and th
 - `testkit.py` needs a game folder with unpacked data. All six were built from an installed Medieval II and `twex check` found
   no fault that the game's own files don't have. None has been started in the game: that is the next step for whoever plays.
 - 24 of the 1,560 battle models of the installed DLVA name a sprite that isn't there. Nothing was changed.
+- Eighth part: `battles/worldfiles.py` (which files belong to a battle map), `battles/iwte.py` (starting the user's own IWTE),
+  `anim/glb.py` (its models for TWEX's viewer), `texture/change.py`, `sound/trim.py`, `gui/battlemap_page.py`. IWTE's version is
+  only in its file name; before 25_02_beta_2 it takes no task. Tried with IWTE_v26_08_A: a village and two large cities drawn, and
+  its window opened with a copy. Nothing was saved in IWTE's own window yet: bringing changes back is tested with changed copies.
+- All 497 sets of the game are complete. 125 of DLVA's building sets are copies of `SE_masons_guild` that still describe and name
+  that model, so their own `.world` files are never used. Nothing was changed.
 - Not in yet: Rome's `descr_beliefs.txt`.
 - Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_campaign_models.py, tests/test_campaign_map3d.py,
-  tests/test_campaign_scenery.py, tests/test_script_settings.py, tests/test_campaign_testkit.py, tests/test_gui_campaign.py,
+  tests/test_campaign_scenery.py, tests/test_script_settings.py, tests/test_campaign_testkit.py, tests/test_battlemaps.py, tests/test_gui_campaign.py,
   tests/studio/test_dataedit.py. Nothing was tried in the game.
 
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files

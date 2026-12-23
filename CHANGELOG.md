@@ -46,6 +46,13 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - Script templates: their settings as fields to fill in (`twex script settings`, and a box on the Script templates page), with
   each one's meaning and shipped value. Only the values change in the script.
 - Small test mods for what only the game can prove (`twex testpack kit`), each with a list of what to look for.
+- Medieval II's battle maps (`twex battles maps`, a **Battle maps** tab and the check group `battlemap`): is every settlement's
+  set of `.world` files complete, which culture has no maps, and which sets are copies still pointing at the model they came from.
+- With your own copy of IWTE, a separate program by wilddog and Makanyane that TWEX neither includes nor downloads
+  (`twex iwte`): look at a battle map in TWEX's 3D view, or open a copy of it in IWTE and bring the changes back with a preview,
+  a backup and undo.
+- Pictures resized, recoloured and converted, one or a whole folder (`twex texture change`), and sounds cut to a part of
+  themselves (`twex sound trim`).
 - `twex check` reads a `battle_models.modeldb` that is written on one line. It reported every unit's model as missing.
 - A map edit in a mod without a names file of its own no longer leaves an empty one, which would have hidden the game's
   names of regions and settlements.

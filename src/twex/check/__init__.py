@@ -1632,6 +1632,12 @@ def _battles(c: Context) -> None:
     battles_check.run(c)
 
 
+@rule("battlemap", games=("m2ex",))
+def _battlemap(c: Context) -> None:
+    from ..battles import worldfiles
+    worldfiles.run(c)
+
+
 @rule("cfg")
 def _cfg(c: Context) -> None:
     from ..settings import check as cfg_check

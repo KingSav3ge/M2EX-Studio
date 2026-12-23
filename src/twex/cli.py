@@ -95,7 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     q = sub.add_parser("check", help="what is wrong with a mod: every finding with file, line and fix")
     mod_args(q)
     q.add_argument("--only", nargs="+", metavar="GROUP",
-                   help="rule groups: strat factions units models buildings refs map script files ai ex anim sound texture lang battles cfg build")
+                   help="rule groups: strat factions units models buildings refs map script files ai ex anim sound texture lang battles battlemap cfg build")
     q.add_argument("--limit", type=int, default=300)
     q.add_argument("--baseline", metavar="OTHER_MOD",
                    help="a known-good copy (such as the last version that started): findings it has too are "
