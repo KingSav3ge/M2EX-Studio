@@ -20,6 +20,7 @@ class ModelView(QWidget):
     """Shows picture(width, height, camera, sharp) as an RGBA array. Drag turns it, the wheel zooms, a drag with the
     right button moves it, a double click puts it back."""
     failed = Signal(str)
+    empty = "Choose a unit or model and press Show it"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -66,7 +67,7 @@ class ModelView(QWidget):
         p.fillRect(self.rect(), QColor(72, 82, 78))
         if self.image is None:
             p.setPen(QColor(220, 220, 210))
-            p.drawText(self.rect(), Qt.AlignCenter, "Choose a unit or model and press Show it")
+            p.drawText(self.rect(), Qt.AlignCenter, self.empty)
             return
         if self.make is not None and self.image.size() == self.size():
             p.drawImage(0, 0, self.image)

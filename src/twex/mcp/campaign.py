@@ -18,6 +18,8 @@ WHERE_TEXT = ("where: {faction, region, level, kind: city or castle, has: buildi
               "a list.")
 N, I = {"type": "number"}, {"type": "integer"}
 HAND = {"type": "string", "enum": ["primary", "secondary", "none"]}
+PLACE = {"type": "string", "enum": ["settlement", "port", "fort", "watchtower", "resource"]}
+SHAPE = {"size": N, "turn": N, "lift": N, "picture": S}
 OPS = {"ops": {"type": "array", "items": {"type": "object"}}}
 
 
@@ -163,7 +165,7 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                            a["east"], a["out"], bool(a.get("plain")),
                                                            a.get("lines") is not False, a.get("towns"), a.get("campaign"),
                                                            bool(a.get("save")))),
-    "twex_models_show": ("A unit (type or dictionary name) or battle model in 3D in a faction's textures, posed, on its mount, "
+    "twex_models_show": ("A unit (type or dictionary name), battle model or campaign map model (.cas path) in 3D in a faction's textures, posed, on its mount, "
                          "weapons in hand: its parts and their variations, poses and files. With out and save, a PNG "
                          "to look at. parts: {part: variation's name or number, or none}. pose: a slot of its "
                          "skeleton. yaw, pitch in degrees (0, 0 is the front), zoom 1 fits it.",
@@ -197,9 +199,48 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                      a.get("factions"), a.get("weapons_from", ""), a.get("folder", ""),
                                                      a.get("out") if a.get("save") else None,
                                                      do_save=bool(a.get("save")), **_m(a))),
+    "twex_places_map": ("The campaign map in 3D around a place: ground from heights, ground types and climates, rivers, "
+                           "borders, and the models of settlements, ports, forts, watchtowers and resources. at: a "
+                           "settlement or region, port:NAME or x,y. span: tiles across (over 130, pins). yaw 0 has north up, "
+                           "pitch 90 looks straight down. With out and save, a PNG to look at.",
+                           sch({**CAMP, "at": S, "out": S, "span": N, "yaw": N, "pitch": N, "relief": N,
+                                "colours": {"type": "string", "enum": ["land", "regions", "owners"]},
+                                "borders": {"type": "boolean"}, "rivers": {"type": "boolean"},
+                                "kinds": {"type": "array", "items": PLACE}, "width": I, "height": I, **SAVE}, ("mod",)),
+                           lambda a: actions.map3d_picture(a["mod"], do_save=bool(a.get("save")),
+                                                           **{k: a[k] for k in ("out", "at", "span", "yaw", "pitch", "relief",
+                                                                                "colours", "borders", "rivers", "kinds",
+                                                                                "width", "height") if k in a}, **_c(a))),
+    "twex_places_show": ("The places on the campaign map with the model each has: settlements, ports, forts, watchtowers, "
+                         "resources, and scenery put there with twex_places_set; the bridge files; what is wrong with the "
+                         "models that were set. own: only those with their own model. Reads only.",
+                         sch({**CAMP, "kind": {"type": "string", "enum": ["settlement", "port", "fort", "watchtower",
+                                                                         "resource", "scenery"]}, "find": S,
+                              "own": {"type": "boolean"}, "limit": I}, ("mod",)),
+                         lambda a: actions.places_show(a["mod"], **{k: a[k] for k in ("kind", "find", "own", "limit") if k in a},
+                                                       **_c(a))),
+    "twex_places_set": ("Give one place its own campaign map model with a Squirrel script the game runs. place: settlement or "
+                        "region, port:NAME, tile x,y, or scenery:x,y for empty ground. model: a .cas on the disk or in the "
+                        "mod or game. second: a fort's walls or a port's dock. also: over the game's model, not in its place. "
+                        "size, turn, lift, picture change a copy. Not proven in the game: say so. Dry run unless save.",
+                        sch({**CAMP, "place": S, "model": S, "second": S, "also": {"type": "boolean"}, "name": S, **SHAPE, **SAVE},
+                            ("mod", "place", "model")),
+                        lambda a: actions.places_set(a["mod"], a["place"], a["model"], do_save=bool(a.get("save")),
+                                                     **{k: a[k] for k in ("second", "also", "name", *SHAPE) if k in a}, **_c(a))),
+    "twex_places_clear": ("Give a place, or with all every place, the game's own model back and take away the copied models "
+                          "nothing uses. Dry run unless save.",
+                          sch({**CAMP, "place": S, "all": {"type": "boolean"}, **SAVE}, ("mod",)),
+                          lambda a: actions.places_clear(a["mod"], a.get("place"), bool(a.get("all")),
+                                                         do_save=bool(a.get("save")), **_c(a))),
+    "twex_places_bridge": ("Another campaign map model for every bridge of a kind (dirt, stone, highway: the road that crosses "
+                           "it). The game has no way to change one bridge; for one, set scenery on its tile. Dry run unless save.",
+                           sch({**MOD, "kind": {"type": "string", "enum": ["dirt", "stone", "highway"]}, "model": S, **SHAPE,
+                                **SAVE}, ("mod", "kind", "model")),
+                           lambda a: actions.places_bridge(a["mod"], a["kind"], a["model"], do_save=bool(a.get("save")),
+                                                           **{k: a[k] for k in SHAPE if k in a}, **_m(a))),
 }
 WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit", "twex_faction_rename",
           "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text",
           "twex_campaigns_new", "twex_campaigns_rename", "twex_campaigns_text", "twex_earth_fit",
           "twex_earth_picture", "twex_portraits_list", "twex_models_show", "twex_models_cards",
-          "twex_models_mix"}
+          "twex_models_mix", "twex_places_map", "twex_places_set", "twex_places_clear", "twex_places_bridge"}

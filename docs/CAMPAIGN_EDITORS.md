@@ -207,6 +207,42 @@ still shows the first model's sprite, and seams between parts may show. Try it i
 A weapon of another kind needs `--weapons-from`, the model whose skeletons and way of fighting the new one gets. To use
 the model, name it in a unit's `soldier` and `armour_ug_models` lines.
 
+## The campaign map in 3D: `twex places map`
+
+    twex places map MOD Venice --across 24 --out venice.png
+    twex places map MOD --across 400 --colours owners --pitch 65 --out europe.png
+
+Draws the map around a settlement or region, `port:NAME`, or a tile `x,y`: the ground from the map's heights, ground types
+and climates, with rivers, borders, and the models of the settlements, ports, forts, watchtowers and resources there at the
+start of the campaign. Wider than 130 tiles, places are pins. `--colours` also takes `regions` and `owners`, `--relief 3`
+makes hills three times as high, `--only port` leaves the rest out. In the window, the **Map in 3D** tab shows it: drag to
+move, right button to turn and tilt, wheel to go nearer, click a place to choose it.
+
+It is not the game's picture. The mountains' rock, trees, roads and snow aren't drawn, nor are characters. TWEX draws
+without a graphics card, so a view that moves is coarse and sharpens when it stops.
+
+## A model for one place: `twex places`
+
+    twex places show MOD --kind port --find venice
+    twex places set MOD Venice C:/models/san_marco.cas --size 1.2 --turn 90 --save
+    twex places set MOD port:Venice data/models_strat/residences/my_port.cas --second data/models_strat/residences/my_dock.cas
+    twex places set MOD scenery:210,96 C:/models/lighthouse.cas --save
+    twex places clear MOD Venice --save
+    twex places bridge MOD stone C:/models/rialto.cas --save
+
+The game chooses these models by culture and level. `set` gives one place its own, whatever its level later: M2EX and REX
+scripts can do that, so TWEX writes `twex_places.nut` into the mod, which sets the models each time the campaign map opens.
+`--also` draws the model over the game's instead of in its place. A model from the disk, or one that is changed by `--size`,
+`--turn`, `--lift` or `--picture`, is copied with its pictures to `data/models_strat/own`; `clear` takes the copy away again.
+A model that moves can't be resized or turned. `show` lists the places, and says when a settlement no longer stands where
+its model is.
+
+Bridges have no such call. There is one model for each kind of road, `dirt`, `stone` and `highway`, for the whole map, and
+`bridge` replaces it. For a single bridge, set scenery on its tile; the two are drawn together.
+
+**Not proven in the game yet.** Look at the place on the campaign map, and in `system.log.txt` for lines that start with
+`[TWEX PLACES]`. `twex models show MOD data/models_strat/....cas --out model.png` draws a campaign map model by itself.
+
 ## The real world: `twex earth`
 
     twex earth fit MOD London=51.51,-0.13 Rome=41.90,12.50 Cairo=30.04,31.24 --save

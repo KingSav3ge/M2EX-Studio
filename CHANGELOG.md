@@ -30,6 +30,11 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - Unit models in 3D (`twex models`, and a **Unit models** tab to turn and zoom them): a unit in a faction's textures, in any
   pose of its skeleton, on its mount, weapons in hand. Unit cards and info pictures are drawn from it for every owner that
   lacks them. A new Medieval II battle model can be made from parts of several; TWEX says that it isn't proven in the game.
+- The campaign map in 3D (`twex places map`, and a **Map in 3D** tab to move, turn and zoom it): the ground from heights, ground
+  types and climates, rivers, borders, owners, and the models of settlements, ports, forts, watchtowers and resources.
+- A campaign map model of its own for one settlement, port, fort, watchtower or resource, or scenery on empty ground
+  (`twex places`), through a script TWEX writes for M2EX and REX; and other models for the map's bridges. Not proven in
+  the game yet.
 - `.mesh` files whose first list has an object number are read and written back unchanged. Most of DLVA's are such files.
 - The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.

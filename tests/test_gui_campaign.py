@@ -197,6 +197,66 @@ class Page(unittest.TestCase):
         self.save()
         self.assertTrue((t.root / "data/unit_models/_Units/both/both_lod0.mesh").is_file())
 
+    def test_map_in_3d(self):
+        try:
+            from tests import test_campaign_map3d as t3
+        except ImportError:
+            t3 = None
+        if t3 is None or t3.np is None:
+            self.skipTest("NumPy isn't installed")
+        from PySide6.QtCore import QEvent, QPointF
+        from PySide6.QtGui import QMouseEvent
+        w = self.win
+        for do in (w.do_map3d_picture, w.do_place_set, w.do_place_clear, w.do_place_bridge):      # nothing chosen: said, not raised
+            do()
+            self.assertTrue(w.out.toPlainText().strip())
+        t = t3.Map3d("test_place")
+        t.setUp()
+        self.addCleanup(t.doCleanups)
+        w.mod.setText(str(t.root))
+        w.m3_at.setText("Atown")
+        w.do_map3d_show()
+        v = w.m3_view
+        self.assertIsNotNone(v.image, w.out.toPlainText())
+        self.assertEqual((v.view.x, v.view.y), (3, 20))
+        v.view.span = 12
+        v.resize(480, 480)
+        self.assertEqual((v.width(), v.height()), (480, 480))
+
+        def mouse(kind, x, y, button=Qt.LeftButton):
+            getattr(v, {"down": "mousePressEvent", "to": "mouseMoveEvent", "up": "mouseReleaseEvent"}[kind])(QMouseEvent(
+                {"down": QEvent.MouseButtonPress, "to": QEvent.MouseMove, "up": QEvent.MouseButtonRelease}[kind],
+                QPointF(x, y), QPointF(x, y), button if kind != "to" else Qt.NoButton, Qt.NoButton if kind == "up" else button, Qt.NoModifier))
+        mouse("down", 240, 236)
+        mouse("up", 240, 236)
+        self.assertEqual(w.pl_place.text(), "settlement:3,20")
+        mouse("down", 200, 100)
+        mouse("to", 120, 100)
+        mouse("up", 120, 100)
+        self.assertAlmostEqual(v.view.x, 5, 2)                      # 80 of 480 pixels of 12 tiles, to the east
+        self.assertEqual(w.pl_place.text(), "settlement:3,20")
+        mouse("down", 100, 100, Qt.RightButton)
+        mouse("to", 150, 100, Qt.RightButton)
+        mouse("up", 150, 100, Qt.RightButton)
+        self.assertEqual(v.view.yaw, 20)
+        w.pl_model.setText(str(t.disk / "big tower.cas"))
+        w.pl_size.setValue(0.5)
+        w.do_place_set()
+        self.assertIn(("settlement", 3, 20), v.world.own)               # on the map before it is saved
+        self.save()
+        self.assertTrue((t.root / "script/modules/twex_places.nut").is_file())
+        w.do_places_show()
+        self.assertIn("settlement_a_province", w.out.toPlainText())
+        w.do_place_clear()
+        self.save()
+        self.assertFalse((t.root / "script/modules/twex_places.nut").exists())
+        w.do_place_bridge()
+        self.save()
+        self.assertTrue((t.root / "data/terrain/aerial_map/bridges/bridge_dirt.cas").is_file())
+        w.m3_png.setText(str(t.tmp / "map.png"))
+        w.do_map3d_picture()
+        self.assertTrue((t.tmp / "map.png").is_file(), w.out.toPlainText())
+
 
 if __name__ == "__main__":
     unittest.main()

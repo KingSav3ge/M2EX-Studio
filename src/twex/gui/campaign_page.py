@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QInputDialo
 
 from .. import actions
 from ..campaign import family as fam, formschema, rules, settlements as sett
+from .map3d_page import Map3dPages
 from .models_page import ModelPages
 
 RULE_COLS = ("Section", "Setting", "Value now", "New value", "Default", "Range", "What it does")
@@ -82,7 +83,7 @@ class _Pick(QStyledItemDelegate):
             super().setModelData(editor, model, index)
 
 
-class CampaignPages(ModelPages):
+class CampaignPages(ModelPages, Map3dPages):
     """Mixed into MainWindow."""
 
     def _ced_tab(self) -> QWidget:
@@ -94,6 +95,7 @@ class CampaignPages(ModelPages):
         tabs.addTab(self._ced_tools(), "Factions, regions, radar")
         tabs.addTab(self._ced_more(), "Campaigns, cards, real map")
         tabs.addTab(self._ced_models(), "Unit models")
+        tabs.addTab(self._ced_map3d(), "Map in 3D")
         self.ced_tabs = tabs
         return tabs
 

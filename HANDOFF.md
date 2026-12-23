@@ -39,8 +39,15 @@ was read or used: the forms come from the feature lists, the file formats and th
   coordinates, the figure's left of 0.5. All 2,369 `.mesh` files of the installed DLVA read and write back the same.
 - A mixed model's textures are stacked, so parts keep their pictures; sprites stay the first model's. Milkshape files
   aren't merged: `mix` works on `.mesh`, and the engine's own converters make those.
+- Fifth part: `campaign/map3d.py` (the map drawn with `anim/view3d.py`), `campaign/places.py` (own models), `anim/casgeo.py`
+  (`place`, `retexture`, `materials`), `gui/map3d_page.py`. One tile is one unit; heights are drawn at 0.0006 of a metre in
+  Medieval II and 0.0003 in Rome; a port turns to the sea tile beside it. Not drawn: the mountains' rock, trees, roads, snow.
+- `twex_places.nut` is both the script and the list, a row a place with the map's size, because scripts can't ask for the
+  campaign's name. The engines don't save these models, so it sets them again at `campaignMapLoaded`. There is no call for one
+  bridge: `places bridge` replaces the file for all bridges over a kind of road.
 - Not in yet: Rome's `descr_beliefs.txt`.
-- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_campaign_models.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
+- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_campaign_models.py, tests/test_campaign_map3d.py,
+  tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
   the game.
 
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files

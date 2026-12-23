@@ -1252,15 +1252,17 @@ from .campaign.api import (campaigns_list, campaigns_new, campaigns_rename, camp
                            radar_draw, regions_merge, rules_set, rules_show, settlements_edit, settlements_show)  # noqa: E402,F401
 
 
-def _models(name):
+def _models(name, module="models"):
     def f(*a, **k):
-        from .campaign import models              # needs NumPy, so only when it is used
-        return getattr(models, name)(*a, **k)
+        from importlib import import_module      # needs NumPy, so only when it is used
+        return getattr(import_module(f".campaign.{module}", __package__), name)(*a, **k)
     f.__name__ = name
     return f
 
 
 models_show, models_cards, models_mix = _models("models_show"), _models("models_cards"), _models("models_mix")
+places_show, places_set, places_clear, places_bridge, map3d_picture = (
+    _models(n, "places") for n in ("places_show", "places_set", "places_clear", "places_bridge", "map3d_picture"))
 
 
 def crash_dump(path=None, mod=None, game=None) -> dict:

@@ -3,7 +3,7 @@
 A .cas that is a model rather than a clip carries, besides its animation chunk
 (the node hierarchy and its base pose), lists of geometry. TWEX reads them from
 the layout the engine's cas loader expects (src/core/cas_loader, read for
-facts; no code is copied), to draw the model, never to change it:
+facts; no code is copied), to draw the model, and to size, turn, lift or retexture one that stands still:
 
 * rigid (chunk class 1): each object hangs on one node;
 * flexi (2): each vertex names its own node;
@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import struct
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import cas as cas_mod
 from . import mesh as mesh_mod
@@ -56,6 +56,7 @@ class GeoObject:
     faces: List[Tuple[int, int, int]] = field(default_factory=list)
     material: int = 0
     uvs: List[Tuple[float, float]] = field(default_factory=list)
+    at: Tuple[int, int, int] = (-1, 0, 0)       # its chunk, and where its positions and normals start in it
 
 
 class _R:
@@ -100,6 +101,7 @@ def _object(r: _R, v: float, cls: int) -> GeoObject:
     textured, cverts = r.u("<BB")
     if cls == FLEXI:
         o.vert_node = r.many("i", nv)
+    places = r.p
     raw = r.take(12 * nv)
     o.positions = [struct.unpack_from("<3f", raw, 12 * k) for k in range(nv)]
     if cls == WEIGHTED:
@@ -107,6 +109,7 @@ def _object(r: _R, v: float, cls: int) -> GeoObject:
         if v >= _f32(3.09):
             o.parent_h = r.many("i", nv)
             o.child = r.many("i", nv)
+    o.at = (-1, places, r.p)
     r.take(12 * nv)                                  # normals
     fr = r.take(6 * nf)
     o.faces = [struct.unpack_from("<3H", fr, 6 * k) for k in range(nf)]
@@ -136,7 +139,7 @@ def objects(a: cas_mod.CasAnim) -> List[GeoObject]:
     out: List[GeoObject] = []
     if v < _f32(2.13):
         return out
-    for c in a.chunks:
+    for k, c in enumerate(a.chunks):
         if c.cls not in KIND or not c.raw:
             continue
         r = _R(c.raw, 8, len(c.raw))
@@ -145,6 +148,7 @@ def objects(a: cas_mod.CasAnim) -> List[GeoObject]:
             raise GeoError(f"bad object count {n}")
         for _ in range(n):
             out.append(_object(r, v, c.cls))
+            out[-1].at = (k, *out[-1].at[1:])
     return out
 
 
@@ -201,6 +205,110 @@ def posed(a: cas_mod.CasAnim, frame: float = 0.0, clip: Optional[cas_mod.CasAnim
                     verts.append(mesh_mod.apply(m(o.node), p))
         tris += [(start + a_, start + b, start + c) for a_, b, c in o.faces]
     return verts, tris
+
+
+# ---------------------------------------------------------------------------
+# materials, and a standing model's size, turn and height
+
+MATERIALS = 5
+
+
+def _materials(a: cas_mod.CasAnim):
+    """(chunk number, [(texture name or None, where its text starts, its length with the closing 0, a picture held in the
+    file itself as .tga bytes or None)])"""
+    for k, c in enumerate(a.chunks):
+        if c.cls != MATERIALS or not c.raw:
+            continue
+        r, out = _R(c.raw, 8, len(c.raw)), []
+        n = r.u("<i")
+        if not 0 <= n <= 4096:
+            raise GeoError(f"bad material count {n}")
+        for _ in range(n):
+            pics, first = r.u("<i"), None
+            if not 0 <= pics <= 4096:
+                raise GeoError(f"bad texture count {pics}")
+            if pics > 1:
+                r.take(8)                                   # when its moving picture starts, and what happens at its end
+            for _t in range(pics):
+                if pics > 1:
+                    r.take(4)
+                inside = r.u("<B")
+                start = r.p
+                stop = c.raw.find(b"\0", start)
+                if stop < 0:
+                    raise GeoError("a texture name has no end")
+                r.take(stop + 1 - start)
+                first = first or (c.raw[start:stop].decode("latin-1"), start, stop + 1 - start,
+                                  _tga_inside(r) if inside else None)
+                if inside and first[1] != start:
+                    _tga_inside(r)
+            out.append(first or (None, r.p, 0, None))
+            r.take(57)                                      # opacity, four colours, sharpness, one-sided
+        return k, out
+    return None, []
+
+
+def _tga_inside(r: _R) -> bytes:
+    start = r.p
+    head = r.take(18)
+    if head[1] or head[2] not in (2, 3) or head[16] not in (8, 24, 32):
+        raise GeoError("the file holds a picture of a kind TWEX doesn't read")
+    w, h = struct.unpack_from("<HH", head, 12)
+    r.take(head[0] + w * h * head[16] // 8)
+    return r.d[start:r.p]
+
+
+def pictures_inside(a: cas_mod.CasAnim) -> Dict[int, bytes]:
+    """Material number -> the .tga the model file itself holds for it."""
+    return {k: m[3] for k, m in enumerate(_materials(a)[1]) if m[3] is not None}
+
+
+def materials(a: cas_mod.CasAnim) -> List[Optional[str]]:
+    """The first texture of every material, as the file names it: from the model's own folder."""
+    return [m[0] for m in _materials(a)[1]]
+
+
+def retexture(a: cas_mod.CasAnim, names: Dict[int, str]) -> None:
+    """Give materials (by number) another texture name."""
+    k, have = _materials(a)
+    if k is None:
+        raise GeoError("the model has no materials")
+    raw = bytearray(a.chunks[k].raw)
+    for i in sorted(names, reverse=True):
+        if not 0 <= i < len(have) or have[i][0] is None:
+            raise GeoError(f"material {i} has no texture to replace")
+        _old, start, n, held = have[i]
+        if held is not None:
+            raise GeoError(f"material {i} has its picture inside the model file, which TWEX doesn't replace")
+        raw[start:start + n] = names[i].encode("latin-1") + b"\0"
+    struct.pack_into("<I", raw, 0, len(raw))
+    a.chunks[k] = cas_mod.Chunk(MATERIALS, bytes(raw))
+    a._orig = b""
+
+
+def place(a: cas_mod.CasAnim, size: float = 1.0, turn: float = 0.0, lift: float = 0.0) -> None:
+    """Size a standing model, turn it (degrees, seen from above, clockwise) and lift it, by moving its vertices."""
+    import math
+    if any(n.rkeys or n.tkeys for n in a.nodes):
+        raise GeoError("the model moves by itself, so TWEX doesn't change its size, turn or height")
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    worlds = node_worlds(a, 0.0)
+    raws: Dict[int, bytearray] = {}
+    for o in objects(a):
+        if o.kind != "rigid":
+            raise GeoError("the model has skinned parts, so TWEX doesn't change its size, turn or height")
+        raw = raws.setdefault(o.at[0], bytearray(a.chunks[o.at[0]].raw))
+        w = worlds[o.node] if 0 <= o.node < len(worlds) else (1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0, 0)
+        off = (w[3], w[7], w[11])                           # with no keys a node only moves its parts
+        for k, p in enumerate(o.positions):
+            x, y, z = (size * (p[i] + off[i]) for i in range(3))
+            x, z = c * x + s * z, c * z - s * x
+            struct.pack_into("<3f", raw, o.at[1] + 12 * k, x - off[0], y + lift - off[1], z - off[2])
+            x, y, z = struct.unpack_from("<3f", raw, o.at[2] + 12 * k)
+            struct.pack_into("<3f", raw, o.at[2] + 12 * k, c * x + s * z, y, c * z - s * x)
+    for k, raw in raws.items():
+        a.chunks[k] = cas_mod.Chunk(a.chunks[k].cls, bytes(raw))
+    a._orig = b""
 
 
 def make_chunk(objs: Sequence[GeoObject], cls: int = FLEXI, version: float = 3.22) -> cas_mod.Chunk:

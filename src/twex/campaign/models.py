@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import io
 import re
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -92,7 +93,9 @@ class Library:
             return None
         if rel not in self._pics:
             short = re.sub(r"^data/", "", rel.replace("\\", "/"), flags=re.I)
-            p = next((q for q in (self.m.find(short + e) for e in ("", ".dds")) if q), None)
+            full = Path(rel) if Path(rel).is_absolute() else None           # a model on the disk, not in the mod yet
+            look = (lambda q: (Path(q) if Path(q).is_file() else None)) if full else self.m.find
+            p = next((q for q in (look(short + e) for e in ("", ".dds")) if q), None)
             pic = None
             if p is None:
                 self.note(f"{rel} isn't there")
@@ -100,7 +103,13 @@ class Library:
                 try:
                     pic = v3.picture(p)
                 except Exception as e:
-                    self.note(f"{rel} can't be read: {e}")
+                    q = look(re.sub(r"\.\w+$", ".dds", short))              # the engine takes a .dds beside it too
+                    try:
+                        pic = v3.picture(q) if q and q != p else None
+                    except Exception:
+                        pic = None
+                    if pic is None:
+                        self.note(f"{rel} can't be read: {e}")
             self._pics[rel] = pic
             self._read.append(rel)
             if len(self._read) > 60:                            # a sheet is 4 MB, and a big mod has thousands
@@ -109,8 +118,8 @@ class Library:
 
     def mesh(self, rel: str):
         if rel not in self._mesh:
-            p = self.m.find(re.sub(r"^data/", "", rel.replace("\\", "/"), flags=re.I))
-            if p is None:
+            p = Path(rel) if Path(rel).is_absolute() else self.m.find(re.sub(r"^data/", "", rel.replace("\\", "/"), flags=re.I))
+            if p is None or not p.is_file():
                 raise ValueError(f"{rel} isn't in the mod or the game")
             if rel.lower().endswith(".cas"):
                 from ..anim import cas
@@ -190,6 +199,29 @@ def _cas_part(a, picture) -> v3.Part:
     v, t = np.array(verts, dtype=float).reshape(-1, 3), np.array(tris, dtype=int).reshape(-1, 3)
     return v3.Part(v, np.array(uv, dtype=float).reshape(-1, 2), t, np.zeros(len(t), int), [picture],
                    np.unique(t))
+
+
+def cas_model(lib: "Library", rel: str, a=None) -> v3.Part:
+    """A campaign map model (.cas) with the pictures its materials name, without the faction's symbol over it.
+    a: the model as changed, when it isn't the file's."""
+    from ..anim import casgeo
+    a = a or lib.mesh(rel)
+    try:
+        names, objs = casgeo.materials(a), casgeo.objects(a)
+        verts, tris = casgeo.posed(a)
+    except casgeo.GeoError as e:
+        raise ValueError(f"{rel}: {e}")
+    folder = rel.replace("\\", "/").rpartition("/")[0]
+    pics = [lib.picture(f"{folder}/{n.replace(chr(92), '/').strip('/')}") if n and "." in n else None for n in names] or [None]
+    for k, data in casgeo.pictures_inside(a).items():
+        pics[k] = v3.decoded(data)
+    uv = [t for o in objs for t in (o.uvs or [(0.0, 0.0)] * len(o.positions))]
+    keep = [o.name.lower() != "symbol" for o in objs for _f in o.faces]
+    sheet = [o.material if 0 <= o.material < len(pics) else 0 for o in objs for _f in o.faces]
+    v, t = np.array(verts, dtype=float).reshape(-1, 3), np.array(tris, dtype=int).reshape(-1, 3)
+    keep = np.array(keep, dtype=bool)
+    t = t[keep]
+    return v3.Part(v, np.array(uv, dtype=float).reshape(-1, 2), t, np.array(sheet, dtype=int)[keep], pics, np.unique(t))
 
 
 # ---------------------------------------------------------------------------
@@ -388,14 +420,39 @@ def factions(m) -> Tuple[List[str], Dict[str, str]]:
     return list(info), {f: c for f, (c, _r) in info.items()}
 
 
+def _show_cas(lib: Library, rel: str, out, yaw, pitch, zoom, width, height, background, do_save) -> dict:
+    part = cas_model(lib, rel)
+    from ..anim import casgeo
+    a = lib.mesh(rel)
+    lo, hi = v3.bounds([part])
+    res = {"model": rel, "parts": {o.name: [o.kind] for o in casgeo.objects(a)}, "triangles": len(part.tris),
+           "textures": casgeo.materials(a), "size_in_tiles": [round(float(x), 2) for x in hi - lo],
+           "moves": any(n.rkeys or n.tkeys for n in a.nodes), "notes": lib.notes}
+    if out and do_save:
+        from .api import _write_out
+        pic = shoot([part], (width, height), _camera(yaw, pitch, zoom), background=_background(background))
+        res["wrote"] = _write_out(out, png(pic))
+    return res
+
+
+def png(pic: np.ndarray) -> bytes:
+    from PIL import Image
+    b = io.BytesIO()
+    Image.fromarray(pic).save(b, "PNG")
+    return b.getvalue()
+
+
 def models_show(mod, what: str, faction: str = "", out=None, picks: Optional[Dict[str, object]] = None, weapons: str = "primary",
                 pose: str = "", at: float = 0.0, level: int = 0, lod: int = 0, mount: Optional[str] = None,
                 yaw: float = -25, pitch: float = 8, zoom: float = 1, width: int = 700, height: int = 800, background=None,
                 base_data=None, game=None, do_save: bool = True) -> dict:
     """A unit (type or dictionary name) or battle model in a faction's textures: what it is made of, and its picture as a
-    PNG when out is given. picks: {part: variation's name or number, or none}. pose: a slot of its skeleton. mount: one
-    of descr_mount.txt, or none; a unit's own unless given."""
+    PNG when out is given. what may also be a campaign map model, data/models_strat/....cas. picks: {part: variation's
+    name or number, or none}. pose: a slot of its skeleton. mount: one of descr_mount.txt, or none; a unit's own unless
+    given."""
     lib = library(mod, base_data, game)
+    if what.strip().lower().endswith(".cas"):
+        return _show_cas(lib, what.strip(), out, yaw, pitch, zoom, width, height, background, do_save)
     w, u = look_up(lib, what, level)
     f = faction or (u.owners[0] if u and u.owners else "") or next(iter(w.figure), "")
     ride = (u.mount if u else "") if mount is None else "" if mount.lower() == "none" else mount

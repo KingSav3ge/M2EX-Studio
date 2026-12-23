@@ -43,11 +43,15 @@ class Part:
 
 def picture(path) -> np.ndarray:
     """A .texture, .dds, .tga or .png as height x width x RGBA."""
-    from PIL import Image
     from ..texture import fmt
     data = Path(path).read_bytes()
     if str(path).lower().endswith(".texture"):
         data = fmt.unwrap(data)
+    return decoded(data)
+
+
+def decoded(data: bytes) -> np.ndarray:
+    from PIL import Image
     with Image.open(io.BytesIO(data)) as im:
         return np.asarray(im.convert("RGBA"))
 
@@ -258,23 +262,32 @@ def _normals(v: np.ndarray, t: np.ndarray) -> np.ndarray:
     return n[same]
 
 
+def turning(c: Camera) -> np.ndarray:
+    """The 3x3 matrix from the model's axes to the picture's: right, up, towards us."""
+    a, b = np.radians(c.yaw), np.radians(c.pitch)
+    return np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]]) @ np.array(
+        [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) @ np.diag([-1.0, 1.0, 1.0])
+    # the game's axes are left-handed: seen from the front, a man's right hand is on our left
+
+
 def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera] = None, smooth: int = 2,
-         frame: Optional[Tuple[np.ndarray, np.ndarray]] = None) -> np.ndarray:
+         frame: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+         fixed: Optional[Tuple[np.ndarray, float]] = None) -> np.ndarray:
     """The parts as a height x width x RGBA picture, see-through where there is nothing. frame: what to fit, lowest and
-    highest corner; the parts themselves unless given."""
+    highest corner; the parts themselves unless given. fixed: instead, the point in the middle and pixels per unit."""
     from PIL import Image
     c = camera or Camera()
     w, h = width * smooth, height * smooth
     colour, depth = np.zeros((h * w, 4), np.float32), np.full(h * w, -np.inf, np.float32)
-    a, b = np.radians(c.yaw), np.radians(c.pitch)
-    turn = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]]) @ np.array(
-        [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) @ np.diag([-1.0, 1.0, 1.0])
-    # the game's axes are left-handed: seen from the front, a man's right hand is on our left
-    lo, hi = frame or bounds(parts)
-    mid = (lo + hi) / 2
-    box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - mid
-    size = np.abs(box @ turn.T).max(0) * 2
-    s = 0.94 * c.zoom * min(w / max(size[0], 1e-6), h / max(size[1], 1e-6))
+    turn = turning(c)
+    if fixed is not None:
+        mid, s = np.asarray(fixed[0], dtype=float), fixed[1] * smooth
+    else:
+        lo, hi = frame or bounds(parts)
+        mid = (lo + hi) / 2
+        box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - mid
+        size = np.abs(box @ turn.T).max(0) * 2
+        s = 0.94 * c.zoom * min(w / max(size[0], 1e-6), h / max(size[1], 1e-6))
     light = np.array([-0.45, 0.65, 0.62])
     light /= np.linalg.norm(light)
     for p in parts:

@@ -1,5 +1,5 @@
 """The command line for the campaign editors: twex family, rules, forms, settlements, faction, regions,
-radar, effects, campaigns, portraits, earth and models.
+radar, effects, campaigns, portraits, earth, models and places.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -11,7 +11,7 @@ from ..cli_more import _json
 from . import formschema
 
 GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "radar", "effects", "campaigns",
-          "portraits", "earth", "models")
+          "portraits", "earth", "models", "places")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -147,7 +147,7 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
         dest="models_cmd", required=True)
     q = mo.add_parser("show", help="a unit or battle model in a faction's textures: its parts, poses and a picture")
     mod_args(q, campaign=False)
-    q.add_argument("what", help="a unit's type or dictionary name, or a battle model")
+    q.add_argument("what", help="a unit's type or dictionary name, a battle model, or a campaign map model (.cas)")
     q.add_argument("--faction", default="")
     q.add_argument("--out", help="the PNG to write")
     q.add_argument("--part", action="append", default=[], help="part=variation (name or number, or none); as often as needed")
@@ -182,6 +182,60 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--weapons-from", default="", help="the model whose skeletons and way of fighting it gets")
     q.add_argument("--folder", default="", help="where its files go (default unit_models/_Units/<name>)")
     q.add_argument("--out", help="a PNG of the result, also in a dry run")
+
+    pl = sub.add_parser("places", help="the campaign map in 3D, and models of their own for single places and bridges").add_subparsers(
+        dest="places_cmd", required=True)
+    q = pl.add_parser("show", help="settlements, ports, forts, watchtowers and resources with their models")
+    mod_args(q)
+    q.add_argument("--kind", choices=("settlement", "port", "fort", "watchtower", "resource", "scenery"))
+    q.add_argument("--find", help="only places with this in their name, owner or model")
+    q.add_argument("--own", action="store_true", help="only those with a model of their own")
+    q.add_argument("--limit", type=int, default=200)
+    q = pl.add_parser("map", help="a picture of the campaign map in 3D, with the models that stand on it")
+    mod_args(q)
+    q.add_argument("at", nargs="?", default="", help="the middle: a settlement or region, port:NAME, or a tile x,y")
+    q.add_argument("--out", help="the PNG to write")
+    q.add_argument("--across", type=float, default=40, help="how many tiles across (default 40)")
+    q.add_argument("--yaw", type=float, default=0, help="degrees; 0 has north at the top")
+    q.add_argument("--pitch", type=float, default=48, help="degrees; 90 is straight down")
+    q.add_argument("--colours", choices=("land", "regions", "owners"), default="land")
+    q.add_argument("--relief", type=float, default=1, help="how many times the game's height")
+    q.add_argument("--no-borders", action="store_true")
+    q.add_argument("--no-rivers", action="store_true")
+    q.add_argument("--only", action="append", choices=("settlement", "port", "fort", "watchtower", "resource"),
+                   help="only places of this kind; as often as needed")
+    q.add_argument("--size", default="1200x800", help="the picture's size, such as 1200x800")
+    q = save_arg2(pl.add_parser("set", help="give one place its own model"))
+    mod_args(q)
+    q.add_argument("place", help="a settlement or region, port:NAME, a tile x,y, or scenery:x,y for empty ground")
+    q.add_argument("model", help="a .cas on the disk, or data/models_strat/... in the mod or the game")
+    q.add_argument("--second", help="a fort's walls or a port's dock (default: the game's)")
+    q.add_argument("--also", action="store_true", help="draw it over the game's model, not in its place")
+    q.add_argument("--name", default="", help="the copy's name")
+    _shaped(q)
+    q = save_arg2(pl.add_parser("clear", help="give a place, or all of them, the game's model back"))
+    mod_args(q)
+    q.add_argument("place", nargs="?")
+    q.add_argument("--all", action="store_true")
+    q = save_arg2(pl.add_parser("bridge", help="another model for every bridge of a kind"))
+    mod_args(q, campaign=False)
+    q.add_argument("kind", choices=("dirt", "stone", "highway"))
+    q.add_argument("model", help="a .cas on the disk, or one in the mod or the game")
+    _shaped(q)
+
+
+def _shaped(q):
+    q.add_argument("--size", type=float, default=1.0, help="how many times its size")
+    q.add_argument("--turn", type=float, default=0.0, help="degrees, clockwise from above")
+    q.add_argument("--lift", type=float, default=0.0, help="tiles up, or down below 0")
+    q.add_argument("--picture", help="a picture for it instead of its own textures")
+
+
+def _wide(text):
+    w, x, h = text.lower().partition("x")
+    if not x or not w.isdigit() or not h.isdigit():
+        raise ValueError("--size is width x height, for example 700x800")
+    return int(w), int(h)
 
 
 def _taken(texts):
@@ -251,17 +305,29 @@ def run(a):
                                      not a.no_lines, a.town, a.campaign)
     if a.cmd == "models":
         if a.models_cmd == "show":
-            w, x, h = a.size.lower().partition("x")
-            if not x or not w.isdigit() or not h.isdigit():
-                raise ValueError("--size is width x height, for example 700x800")
+            w, h = _wide(a.size)
             picks = dict((k.strip(), v.strip()) for k, _e, v in (p.partition("=") for p in a.part))
             return actions.models_show(a.mod, a.what, a.faction, a.out, picks, a.weapons, a.pose, a.at, a.level, a.lod,
-                                       a.mount, a.yaw, a.pitch, a.zoom, int(w), int(h), a.background, **at)
+                                       a.mount, a.yaw, a.pitch, a.zoom, w, h, a.background, **at)
         if a.models_cmd == "cards":
             return actions.models_cards(a.mod, a.unit, a.faction, (a.only,) if a.only else ("card", "info"), a.overwrite,
                                         a.background, a.yaw, a.pitch, a.weapons, a.most, do_save=a.save, **at)
         return actions.models_mix(a.mod, a.name, a.model, _taken(a.take), a.drop, a.faction, a.weapons_from, a.folder,
                                   a.out, do_save=a.save, **at)
+    if a.cmd == "places":
+        if a.places_cmd == "map":
+            w, h = _wide(a.size)
+            return actions.map3d_picture(a.mod, a.out, a.at, a.across, a.yaw, a.pitch, a.colours, a.relief, not a.no_borders,
+                                         not a.no_rivers, a.only, w, h, campaign=a.campaign, **at)
+        if a.places_cmd == "show":
+            return actions.places_show(a.mod, a.kind, a.find, a.own, a.limit, campaign=a.campaign, **at)
+        if a.places_cmd == "clear":
+            return actions.places_clear(a.mod, a.place, a.all, campaign=a.campaign, do_save=a.save, **at)
+        shape = dict(size=a.size, turn=a.turn, lift=a.lift, picture=a.picture)
+        if a.places_cmd == "bridge":
+            return actions.places_bridge(a.mod, a.kind, a.model, do_save=a.save, **shape, **at)
+        return actions.places_set(a.mod, a.place, a.model, a.second, a.also, a.name, campaign=a.campaign, do_save=a.save,
+                                  **shape, **at)
     if a.cmd == "effects":
         return actions.effects_text(a.mod, a.kind, a.name, a.overwrite, do_save=a.save, **at)
     if a.cmd == "regions":

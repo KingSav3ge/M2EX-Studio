@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 209 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 214 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -54,6 +54,10 @@ TWEX 1.3 serves 209 `twex_*` tools and, when numpy and Pillow are installed, the
 | A unit or battle model in 3D: its parts, poses, a picture | `twex_models_show` (`models show`) | what, faction, out, parts, pose, yaw, pitch |
 | Unit cards and info pictures drawn from the units' models | `twex_models_cards` (`models cards`) | units, faction, kinds, overwrite; dry run first |
 | A new battle model from parts of several (not proven in the game: say so) | `twex_models_mix` (`models mix`) | name, base, take, drop, weapons_from; dry run first |
+| The campaign map in 3D around a place, as a picture to look at | `twex_places_map` (`places map`) | at, span, yaw, pitch, colours, relief, out |
+| Places on the campaign map and their models | `twex_places_show` (`places show`) | kind, find, own |
+| A model of its own for one settlement, port, fort, watchtower or resource, or scenery (not proven in the game: say so) | `twex_places_set`, `twex_places_clear` (`places set`, `places clear`) | place, model, second, also, size, turn, lift, picture; dry run first |
+| Another model for every bridge of a kind | `twex_places_bridge` (`places bridge`) | kind: dirt, stone, highway; model; dry run first |
 | Line the map up with the real world, offline | `twex_earth_fit` (`earth fit`), `twex_earth_picture` (`earth picture`) | towns (London=51.51,-0.13), save; picture, north, south, west, east, plain, out |
 | Map, provinces, heights, armies, resources, forts, diplomacy | `studio_open`, then `studio_*` edits, `studio_plan_save`, `studio_save` (`map edit`, `map info`, `map render`, `map tools`) | mod, campaign; area, tile, fields |
 | Copy a mod / new mod | `twex_copy_mod` (`copy`), `twex_new_mod` (`new mod`) | from_campaign, script |
