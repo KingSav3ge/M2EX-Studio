@@ -1,4 +1,4 @@
-"""The two test mods of fixtures.py with the files twex check follows
+"""The two test mods of fixtures.py with the files twit check follows
 references through: factions, cultures, buildings, unit names, and Rome's
 model file."""
 import codecs

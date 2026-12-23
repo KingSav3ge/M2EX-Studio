@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.mcp.server import Server  # noqa: E402
+from twit.studio.mcp.server import Server  # noqa: E402
 
 STRAT_REL = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"
 
@@ -198,12 +198,12 @@ class CampaignTools(unittest.TestCase):
 
 
 def objects_here(t, x, y):
-    from twex.studio.edit import objects
+    from twit.studio.edit import objects
     return objects.objects_at(t.s.doc, x, y)
 
 
 def marker_keys():
-    from twex.studio.game import vocab
+    from twit.studio.game import vocab
     return (vocab.SETTLEMENT_KEY, vocab.PORT_KEY)
 
 

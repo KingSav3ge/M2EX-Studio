@@ -1,0 +1,277 @@
+---
+name: twit-modding
+description: How to mod Medieval II on the M2EX engine and Rome on the REX engine end to end with TWIT - data files and their cross-references, descr_strat and the campaign map, units and battle_models.modeldb, Squirrel/Quirrel scripts and the engine's API, converting campaign_script.txt, engine builds and patches, crash triage from system.log.txt, testing levels, hotfix packaging, UI files, and which TWIT tool does each job. Use for any M2EX, REX, Medieval II or Rome Total War modding or tooling task, including work on DLVA, AWiTW or TWIT itself.
+---
+
+# M2EX / REX modding with TWIT
+
+This skill is the working knowledge behind the twit-modder agent and its specialists. Read this
+page first, then only the reference the job needs.
+
+## The rules that hold for every job
+
+- TWIT first (MCP tools `twit_*`; the `twit` CLI gives the same JSON). Writes return a plan
+  until called again with `save: true`; every save is backed up; `twit_undo` takes it back.
+- Work on a copy (`twit_copy_mod`) unless the user named the mod to change.
+- Always pass `base_data`. A mod replaces base files whole, never merges them; base files live
+  in `data/packs/*.pack` (Medieval II) or `.pak` (Rome): unpack the text once with
+  `twit_archive_extract` (match `*.txt,*.xml`) and pass that folder. `files_not_found` in a check
+  means those rules did not run.
+- Pass `game` (`m2ex` or `rex`) when detection is empty. `twit_games` lists the differences.
+- The engine source is private. Never copy it anywhere; name files or functions at most.
+- Keep evidence levels distinct, and never call a fix done that has not run in the game.
+- Copy `system.log.txt` before relaunching: the game rewrites it at every start. For a thin
+  log, set `level = * trace` in the `[log]` section of the mod's `.cfg`, then set it back.
+
+## TWIT tool map (1.3)
+
+TWEX 1.3 serves 186 `twit_*` tools and, when numpy and Pillow are installed, the map editor's 35
+`studio_*` tools, all from one MCP server (`twit mcp`). The CLI gives the same JSON.
+
+| Job | MCP tool (CLI) | Key inputs |
+|---|---|---|
+| Version, credits | `twit_about` (`about`) | |
+| Which game, and why | `twit_detect_game` (`detect`) | mod, base_data |
+| M2EX vs REX differences | `twit_games` (`games`) | |
+| Check a mod | `twit_check` (`check`) | mod, base_data, only: strat factions units buildings models refs map script files ai ex anim sound texture lang battles cfg; baseline marks findings a known-good copy has too |
+| Apply automatic fixes | `twit_fix` (`fix`) | mod, codes (or ["all"]), save |
+| One report: checks + log + crash + suspects | `twit_triage` (`triage`) | mod, base_data, log, baseline (a known-good copy) |
+| What changed since it last worked | `twit_mod_diff` (`mod-diff`) | old, new, base_data: files, units, regions, settlements, factions, characters, each change with was and now; old alone compares the mod with its last good start |
+| The last good start | `twit_last_good` (`last-good`) | mod, take (only when the user says this version works); kept by TWIT when a start reaches the campaign map, and triage's default baseline |
+| How TWIT's own runs went, and a mod's open, new and solved issues | `twit_stats` (`stats`) | mod, days, limit; from the run log in TWIT's settings folder. "crashed" is a bug in TWIT: report it |
+| Read system.log.txt | `twit_log` (`log`) | log, worst |
+| Campaign start summary | `twit_campaign` (`campaign`) | mod |
+| Edit descr_strat | `twit_strat_ops` (`strat ops`), then `twit_strat_edit` (`strat edit`) | ops (JSON list), adopt, save |
+| Map, provinces, heights, armies, resources, forts, diplomacy | `studio_open`, then `studio_*` edits, `studio_plan_save`, `studio_save` (`map edit`, `map info`, `map render`, `map tools`) | mod, campaign; area, tile, fields |
+| Copy a mod / new mod | `twit_copy_mod` (`copy`), `twit_new_mod` (`new mod`) | from_campaign, script |
+| Read or unpack archives | `twit_archive_list`, `twit_archive_extract` (`archive list`, `archive extract`) | archives, dest, match, save |
+| Build an archive | `twit_archive_build` (`archive build`) | folder, out, format: pack3 pack4 pak0 pak1, compress (default on: LZO1X blocks in pack3, zstd in pack4 when Python has it; CLI `--store` turns it off), save |
+| Compile a strings `.txt` into `.strings.bin` | `twit_strings_build` (`archive strings-build`) | file, out, style: auto hashed enumerated, save; the engine reads a `.bin` only where there is no `.txt` of that name |
+| Compiled text `.strings.bin` to `.txt` | `twit_strings_bin` (`archive strings`) | file, out, save |
+| Rome sprite sheets (`.sd.xml`; old binary `.sd`/`.rsd` too) | `twit_ui_sprites`, `twit_ui_edit_sprites`, `twit_ui_sd_to_xml` (`ui sprites`, `ui set-sprites`, `ui sd-to-xml`) | file, edits, out, save |
+| Rome menu layouts (`.lnt`) | `twit_ui_layout`, `twit_ui_edit_layout` (`ui layout`, `ui set-layout`) | file, edits, save |
+| Porting between engines | `twit_port_report` (`port-report`) | to: m2ex/rex |
+| Script events/conditions/commands | `twit_script_vocab` (`script events`, `script conditions`, `script commands`), `twit_script_compare` (`script compare`) | game, query |
+| Squirrel API | `twit_script_api` (`script api`), `twit_script_api_diff` (`script api-diff`) | query, owner, api_file, engine_source |
+| Convert campaign scripts | `twit_script_convert` (`script convert`, `script profiles`) | src, game, out or mod+save |
+| New script / check scripts | `twit_script_new` (`script new`), `twit_script_check` (`script check`) | name, kind: module/plugin |
+| Ian's script templates (67 for M2EX, 61 for REX) | `twit_script_templates` (`script templates`), `twit_script_template` (`script template`), `twit_script_template_add` (`script template-add`) | game (m2ex or rex, default m2ex) on all three; query; name, source (also docs: load_modules, ui_main_patch, edct_patterns, notes, guide); folder (the game folder: modules go in script/<set>, the loader in script/modules), names, with_optional, save |
+| The templates' Squirrel checkers | `twit_script_lint` (`script lint`) | path, checks: pitfalls lint freevars, strict |
+| Feature use in a mod (testing hub) | `twit_feature_scan` (`features`) | mod, used_only |
+| Test packs (testing hub format) | `twit_testpack_new`, `twit_testpack_check`, `twit_testpack_list`, `twit_testpack_install`, `twit_testpack_report` (`testpack new`, `testpack check`, `testpack list`, `testpack install`, `testpack report`) | folder, id, engine, install: overlay/modfolder, features, tests; pack, dest, game_dir, result; install saves with undo; the report is text for the user to paste |
+| Balance and what-ifs | `twit_sim_run`, `twit_sim_batch`, `twit_sim_diff`, `twit_sim_config` (`sim run`, `sim batch`, `sim diff`, `sim config`) | turns, runs, overrides, against, config.parts (CLI `--without`, `--with`); with the part `cai` on (default), M2EX factions go to war by their campaign AI labels; `cai_scale` (off) is the other reading, which scales the simulator's odds by each label: use one, not both |
+| Test data (baselines) | `twit_sim_baseline`, `twit_sim_baseline_compare` (`sim baseline`, `sim baseline-compare`) | runs, turns, checkpoints, label, jobs; `--sheet` writes a CSV for numbers from a real campaign of the same start |
+| Engine build readiness | `twit_engine_doctor`, `twit_engine_source`, `twit_engine_plan` (`engine doctor`, `engine source`, `engine plan`) | source, game, config |
+| Run a build | `twit_engine_build` (`engine build --run`) | source, game, config, method: build.py or msbuild, run |
+| Installed engine build | `twit_engine_status`, `twit_engine_install` (`engine status`, `engine install`) | game_dir, package, save |
+| Event drafts for a mod (Build Tool modding) | `twit_engine_mod_catalog`, `twit_engine_mod_validate`, `twit_engine_mod_render`, `twit_engine_mod_apply` (`engine mod-catalog`, `engine mod-validate`, `engine mod-render`, `engine mod-apply`) | kind: hooks actions events conditions; draft (JSON), port, format: campaign squirrel lua, mod, campaign, save |
+| Add to the engine source | `twit_engine_add` (`engine add`) | kind: condition edb-condition script-command squirrel-api event, draft, repo (bare branch repository), branch, ports, save (commits to the local branch, never pushes) |
+| Data edits and trait or ancillary triggers | `twit_engine_edit_data` (`engine edit-data`), `twit_engine_trigger_add` (`engine trigger-add`) | mod, operations (replace, insert_before, insert_after, append, ensure_line, create, replace_bytes); draft, port, save |
+| Engine branches | `twit_engine_branches`, `twit_engine_branch_repo`, `twit_engine_branch_new`, `twit_engine_branch_checkout` (`engine branches`, `engine branch-repo`, `engine branch-new`, `engine branch-checkout`) | repo, source, name, start, dest, run |
+| Build on a Windows machine over SSH | `twit_engine_remote_build` (`engine remote-build`), `twit_engine_vm_check` (`engine vm-check`) | source, host, branch, config, game, method, run |
+| Does the game load? | `twit_load_test` (`test-load --run`) | game_dir, cases: menu campaign battle, mod, runner |
+| Saves and undo | `twit_history`, `twit_undo` (`history`, `undo`) | folder, entry |
+| Campaign AI: what is there, who uses it | `twit_ai_overview` (`ai overview`), `twit_ai_cai_label` (`ai label`) | mod, base_data, engine_source |
+| Campaign AI: what a label decides | `twit_ai_cai_explain` (`ai explain`), `twit_ai_cai_survey` (`ai survey`), `twit_ai_cai_compare` (`ai compare`) | label or preset+knobs or profile; situation; a, b |
+| Campaign AI presets, profiles for factions | `twit_ai_presets` (`ai presets`), `twit_ai_cai_build` (`ai build`), `twit_ai_assign` (`ai assign`) | name, preset, knobs, rules, factions, personas, save |
+| Change campaign AI labels and globals | `twit_ai_cai_edit` (`ai edit`), `twit_ai_cai_copy` (`ai copy`), `twit_ai_cai_remove` (`ai remove`), `twit_ai_cai_globals` (`ai globals`), `twit_ai_cai_new` (`ai new`), `twit_ai_cai_import_retail` (`ai import-retail`) | label, ops, values, save |
+| Share AI between mods | `twit_ai_profile_export` (`ai profile-export`), `twit_ai_profile_import` (`ai profile-import`) | label, out, personas_of; profile, as_name, remap, assign |
+| Battle AI settings | `twit_ai_bai_settings` (`ai bai-settings`), `twit_ai_bai_show` (`ai bai`), `twit_ai_bai_set` (`ai bai-set`) | values, preset, knobs, fill_difficulties, save |
+| Battle AI profiles | `twit_ai_bai_profile_export` (`ai bai-profile-export`), `twit_ai_bai_profile_apply` (`ai bai-profile-apply`) | out, with_formations; profile |
+| Battle formations, per faction | `twit_ai_formations` (`ai formations`), `twit_ai_formations_edit` (`ai formations-edit`) | faction; ops: factions priority purposes copy remove |
+| AI switches in descr_ex.txt | `twit_ai_descr_ex` (`ai descr-ex`) | mod |
+| What the engine's switch files hold, from its own parsers | `twit_ex_catalogue` (`ex catalogue`) | game, engine_source, save |
+| Read the switch files: what the engine really uses | `twit_ex_switches` (`ex switches`) | mod, file: descr_caps_ex.txt or descr_ex.txt, engine_source |
+| Change switches / start a switch file | `twit_ex_switch_set` (`ex switch-set`), `twit_ex_switch_new` (`ex switch-new`) | values {key: value, null = off}, force, save |
+| Unit additions: overview, one unit, who uses a line | `twit_ex_units` (`ex units`) | mod, unit, feature |
+| Change units: lines, attributes, spacing, dismount, replenish, soldiers | `twit_ex_units_edit` (`ex units-edit`) | unit, ops (JSON list), save |
+| REX senates | `twit_ex_senate` (`ex senate`), `twit_ex_senate_edit` (`ex senate-edit`) | senate; ops on a block path, add_senate, save |
+| Event counters: set where, read where, never set | `twit_ex_counters` (`ex counters`) | mod, campaign, counter |
+| Recruitment pools and capability words | `twit_ex_pools` (`ex pools`) | mod, campaign |
+| Engine's current script API (Squirrel and Lua) | `twit_ex_api_sync` (`ex api-sync`), `twit_ex_api` (`ex api`), `twit_ex_api_events` (`ex api-events`) | engine_source, save; game, query, lua |
+| Check scripts against the current API | `twit_ex_script_check` (`ex script-check`) | mod, game |
+| EOP (M2TWEOP) mod on M2EX/REX: Lua calls missing or ignored, newer events, launcher settings, EOP units | `twit_ex_eop` (`ex eop`) | mod, game |
+| EOP Lua to a draft Squirrel module, per engine | `twit_ex_eop_convert` (`ex eop-convert`) | src (.lua or mod), game, out or mod, save |
+| Engine facts: campaign-script names per engine, from the source, with builds lacking each | `twit_ex_facts` (`ex facts`) | query, game, kind |
+| Builds the team runs and what each lacks; a mod against one build | `twit_ex_builds` (`ex builds`), `twit_ex_build_check` (`ex build-check`) | build; mod, build or game_folder |
+| Real limits per engine (army size, factions, record tables) | `twit_ex_limits` (`ex limits`) | query, game |
+| Refresh the engine facts from a checkout | (`ex facts-scan`) | engine_source, save |
+| Battle animations: route, files, packs | `twit_anim_overview` (`anim overview`) | mod, base_data |
+| Skeleton types, one type, who plays a .cas | `twit_anim_types` (`anim types`), `twit_anim_type` (`anim type`), `twit_anim_find` (`anim find`) | query; name; cas |
+| Animation slot words the engine knows | `twit_anim_slots` (`anim slots`), `twit_anim_names` (`anim names`) | game, query, kind: battle engine; engine_source, save |
+| Read a .cas clip, a pose, two clips' bones | `twit_anim_cas` (`anim cas`), `twit_anim_pose` (`anim pose`), `twit_anim_compare` (`anim compare`) | path, bones; frame; a, b |
+| Change a .cas clip | `twit_anim_cas_edit` (`anim cas-edit`) | path, ops: speed duration resample trim reverse make_odd close_loop scale travel normalise times graft join, out, save |
+| Edit descr_skeleton.txt / descr_skeleton_ex.txt / descr_engine_skeleton.txt | `twit_anim_edit` (`anim edit`, `anim fix-options`) | mod, file, ops: set_anim remove_anim set_header add_type rename_type remove_type set_version fix_options, save |
+| Animation packs: list, one packed type, unpack, build the mod's clip pack | `twit_anim_pack` (`anim pack`), `twit_anim_pack_skeleton` (`anim pack-skeleton`), `twit_anim_unpack` (`anim unpack`), `twit_anim_pack_build` (`anim pack-build`) | path, game, match; name; folder, dest, descr, save; mod, include_base, save |
+| M2EX scripted clips (animations.register) | `twit_anim_script` (`anim script`) | definitions, mod, file, save |
+| Battle models (.mesh) on a skeleton: list, read, pose with a clip | `twit_anim_models` (`anim models`), `twit_anim_model` (`anim model`), `twit_anim_model_pose` (`anim model-pose`) | mod, skeleton, model; path, clip; mesh, clip, frame, mod, skeleton |
+| Campaign map characters (descr_model_strat.txt) and their map slots | `twit_anim_strat` (`anim strat`), `twit_anim_strat_model` (`anim strat-model`) | mod, query; name |
+| skeletons.dat: write (untested until verified), verify against a real pack, read every field | `twit_anim_skelpack_build` (`anim skelpack-build`), `twit_anim_skelpack_verify` (`anim skelpack-verify`), `twit_anim_skelpack_read` (`anim skelpack-read`) | mod, only, save; mod, only, limit; path, name |
+| Blender bridge: clip out, clip back, the add-on | `twit_anim_blender_export` (`anim blender-export`), `twit_anim_blender_import` (`anim blender-import`), `twit_anim_blender_addon` (`anim blender-addon`) | clip, out, model, save; file, dest, template, save; dest, save |
+| Sounds: route (events pack or descr_sounds), events, one event, where a sample is used | `twit_sound_overview` (`sound overview`), `twit_sound_events` (`sound events`), `twit_sound_event` (`sound event`), `twit_sound_find` (`sound find`) | mod, base_data, game; query, limit; name; sample |
+| Campaign voice lines (unit_campaign_voicelines.txt) | `twit_sound_voicelines` (`sound voicelines`) | mod, base_data, game |
+| Sound packs (.idx/.dat): list, unpack, build the mod's pack | `twit_sound_pack` (`sound pack`), `twit_sound_unpack` (`sound unpack`), `twit_sound_pack_build` (`sound pack-build`) | path, match, limit; dest, save; mod, pack: music sfx voice, source, save |
+| .texture files: read, DDS to .texture, .texture to DDS, scan a folder | `twit_texture_info` (`texture info`), `twit_texture_to_texture` (`texture to-texture`), `twit_texture_to_dds` (`texture to-dds`), `twit_texture_scan` (`texture scan`) | path; out, root, save; limit |
+| Text and languages: overview, missing keys, export a sheet, import a translation | `twit_lang_overview` (`lang overview`), `twit_lang_compare` (`lang compare`), `twit_lang_export` (`lang export`), `twit_lang_import` (`lang import`) | mod, base_data, game, language, file, limit; out, only_missing, save; sheet, save |
+| Historic and custom battles, battle unit categories | `twit_battles_list` (`battles list`), `twit_battles_categories` (`battles categories`), `twit_battles_categories_edit` (`battles categories-edit`) | mod, base_data, game; ops: add_category remove_category add_unit remove_unit set_setup, save |
+| Saved games: one header, a folder | `twit_saves_info` (`saves info`), `twit_saves_list` (`saves list`) | path; folder, mod, limit |
+| Releases: manifest, diff two versions (does it need a new campaign), hotfix, package, verify | `twit_release_manifest` (`release manifest`), `twit_release_diff` (`release diff`), `twit_release_hotfix` (`release hotfix`), `twit_release_package` (`release package`), `twit_release_verify` (`release verify`) | mod, out, exclude, save; old, new; only, name; manifest |
+| Engine settings (.cfg): read and check, every option, set, presets, a new mod .cfg, rescan | `twit_cfg_read` (`cfg read`), `twit_cfg_options` (`cfg options`), `twit_cfg_set` (`cfg set`), `twit_cfg_presets` (`cfg presets`), `twit_cfg_preset` (`cfg preset`), `twit_cfg_new` (`cfg new`), `twit_cfg_catalogue` (`cfg catalogue`) | path, game, game_folder; query, limit; values, force, save; preset; mod; engine_source |
+| Crash dumps (.dmp) | `twit_crash_dump` (`crash-dump`) | path, mod, game |
+| Every file the engine reads, what a mod has, who refers to a file, rescan | `twit_files_catalogue` (`files catalogue`), `twit_files_mod` (`files mod`), `twit_files_refs` (`files refs`), `twit_files_rescan` (`files rescan`) | query, game; mod, base_data; file, limit; engine_source, save |
+| The engine's own tools (editors, UI unpack, modeldb, map.rwm, script docs), the model converters | `twit_tools_list` (`tools list`), `twit_tools_run` (`tools run`), `twit_tools_converters` (`tools converters`) | game; game_folder, tool, arg, mod, runner, run, wait; engine_source |
+| This agent | `twit_agents_list`, `twit_agents_install`, `twit_agents_plugin` (`agents list`, `agents install`, `agents plugin`) | project, names; folder; save |
+| Start the game (CLI only) | `twit play MOD [--base-data GAME] [--start]` | |
+| Start it and keep the logs of a failed start | `twit game-watch MOD [--base-data GAME]` (what `play --start` runs in the background: a failed or crashed start leaves `TWIT crash - MOD - <time>.md` on the desktop with every log; ask the user for that file) | |
+| The window, for a person | `twit gui` (Map page: the editor's units, buildings, traits, text, interface and import tools) | |
+
+`twit_engine_build`, `twit_load_test`, `twit_engine_branch_*`, `twit_engine_remote_build` and `twit_tools_run` return a
+plan until `run` is true, and a run starts programs on the user's machine (or a remote one): run them
+only on the user's yes. `twit_engine_add` commits to a local branch with `save`; it never pushes.
+Since 0.9 TWIT's checks also read files the mod and base data don't have loose from the game's
+`.pack` archives (shown as `(pack NAME) data/...`; TWIT_PACKS=0 turns it off). The simulator models money,
+growth, war and battles and, each switchable (`twit_sim_config` lists them), family and traits,
+agents, diplomacy offers, religion and unrest, the Pope and the senate, missions, named buildings,
+mercenaries, fleets and sea crossings, hordes, emerging factions, forts and the safe part of a
+campaign script. TWIT's remaining gaps and the tools to use instead are in
+[twit-coverage.md](references/twit-coverage.md); check `twit_about` for a newer release that
+closes them.
+
+## Recipes
+
+TWIT's exit codes: 0 done, 1 findings of error or worse (not a TWIT crash), 2 bad arguments.
+`twit_copy_mod`, `twit_undo` and a saving `twit_engine_install` act at once; everything else that
+writes plans first (`twit_engine_build` and `twit_load_test` until `run` is true). Map editor
+edits stay in memory until `studio_save`. Hand edits are backed up by the edit guard, one entry per
+session in `twit_history` (id `agent-...`); `twit_undo` with that id puts them back and removes files
+the session made. Tell the user that id after hand edits.
+
+**Never invent engine names.** A font type, sprite, model, faction, culture or option the engine
+doesn't know can stop the game at start-up (`Unrecognised font type: ...` is a fatal assert). Use
+only names that the base game's own files, the mod or these references already have; if none
+fits, say so and ask. Don't hand-edit `descr_font_db.txt` or `descr_font_db_ex.txt` unless the
+user asked for that font change.
+
+**"My mod won't load / crashes."** `twit_triage` with base data and the log. Start from the last
+error before the end of the log and the crash report's phase (campaign load: map files, map.rwm,
+descr_strat; battle load: modeldb, textures, skeletons). Prove it with quoted lines. `twit_fix`
+for findings with a fix code (plan, then save). Re-run triage. Read
+[data-files.md](references/data-files.md) and [lessons-awitw-fixes.md](references/lessons-awitw-fixes.md).
+
+**"Make a variant of a campaign."** `twit_new_mod` with `from_campaign` and base data makes a
+mod that holds only the campaign's descr_strat.txt (a full `twit_copy_mod` is for trying changes
+on an existing mod). Then `twit_strat_edit` on the new mod. To show the plan before anything
+exists, rehearse both saves in a scratch folder and show the diff.
+
+**"What would stop it starting?" with no log or no game.** First find the tree the user
+actually runs (a large mod repo can hold old `data/`, authoring sources and dated snapshots of the
+installed mod: read its README, CURRENT-BUILD or manifest). Then compare with the last version
+known to reach a campaign (`twit_last_good`: TWIT keeps one when a start from TWIT reaches the campaign
+map, and `twit_triage` uses it when no baseline is given): `twit_triage` (or `twit_check`) with baseline set to that version marks
+each finding `in_baseline` and counts only the new ones in what to do first; treat only those as
+candidates, and `twit_mod_diff` on the two shows what else moved. A finding that the known-good
+version also has is not the new blocker. Regions written
+as wastelands (`wasteland` where the settlement goes) are cityless on purpose and aren't reported. Rank the
+candidates, each with a test that tells it apart, and ask for one failing launch's log.
+
+**"Change the campaign."** `twit_strat_ops`, then `twit_strat_edit` without save, show the plan,
+then save. Armies, characters, resources, forts, watchtowers and diplomacy go through the map
+editor's tools instead: `studio_open`, then `studio_add_character`, `studio_edit_character`,
+`studio_add_object` or `studio_edit_faction`, `studio_plan_save`, `studio_save` (one save, in the
+same history `twit_undo` reads). Then `twit_check --only strat refs`. Read [campaign-and-map.md](references/campaign-and-map.md).
+
+**"Change the map."** Map layers, `descr_regions.txt` and region colours change together; delete
+`map.rwm` after any map-layer, `.hgt`, `descr_regions` or `descr_terrain` change. Pixel work goes
+through TWIT's `studio_*` tools (M2EX Studio's editor, inside TWIT since 0.5): `studio_open`,
+`studio_paint`, `studio_heights`, `studio_edit_province`, `studio_check`, then `studio_plan_save`
+and `studio_save`; `studio_undo_save` or `twit_undo` takes a save back. `twit map render` draws
+the result for the user to look at. Read campaign-and-map.md.
+
+**"Add or port a unit."** EDU entry, modeldb entry (count-sensitive), textures, cards, strings,
+recruitment in EDB, mercenaries, then `twit_check --only units buildings refs`. Read
+[units-and-modeldb.md](references/units-and-modeldb.md); for balance, `twit_sim_diff` on a copy.
+
+**"Write a script."** Find events and members with `twit_script_vocab` and `twit_script_api`.
+The vocabulary's `exports` are trigger tokens, not proven Squirrel field names: take payload
+field names from Ian's templates or guide, and log a payload once in game when unsure.
+`twit_script_new` (still in 0.6) writes a bare module with no mod gate: rewrite it to the gated,
+self-starting pattern in squirrel-scripting.md, or start from Ian's templates. Write into the
+mod's `script/modules` and say that loading from a mod folder is not yet proven on M2EX;
+installing into the game's own `script\modules` needs the user's yes and a backup. Re-apply
+runtime edits that saves don't keep. There is no offline Squirrel compiler here: the first
+launch is the compile test, so name the log line that proves it loaded. Read [squirrel-scripting.md](references/squirrel-scripting.md),
+[squirrel-api-map.md](references/squirrel-api-map.md) and, for real examples and members the
+shipped API file lacks, [community-scripts.md](references/community-scripts.md).
+
+**"Make the engine do X" or "this switch does nothing."** Hand it to twit-engine-settings:
+`twit_ex_switches` shows what the engine really uses for each line, `twit_ex_switch_set` changes
+values it will read, and `twit_check --only ex` lists what a switch needs elsewhere. Unit lines
+(dismounting, spacing, soldiers blocks) go to twit-unit-features, senates to twit-senate-designer.
+Read [engine-additions.md](references/engine-additions.md).
+
+**"Does my installed engine know this?" / "Is that really a limit?"** `twit_ex_build_check` on the mod
+(it finds the REX.exe/M2EX.exe in the game folder) lists what that build ignores or rejects;
+`twit_ex_facts` and `twit_ex_limits` answer from the engine source. Read
+[engine-source.md](references/engine-source.md).
+
+**"Animations: a new move, a faster attack, a broken skeleton, units standing like statues."** Hand it
+to twit-animator: `twit_anim_overview` says whether the game reads the packs or descr_skeleton.txt
+as text, `twit_check` with only: anim lists what the engine would drop or ignore, `twit_anim_cas_edit`
+retimes or reshapes a clip, `twit_anim_edit` changes the skeleton files, and on M2EX a new type in
+descr_skeleton_ex.txt inherits from a packed one with `parent`. Unit models on a clip, campaign map
+characters, skeletons.dat (untested until `twit_anim_skelpack_verify` comes back clean) and the Blender
+bridge are twit-animator's too. Read [battle-animations.md](references/battle-animations.md).
+
+**"Convert campaign_script.txt."** `twit_script_convert` gives a work list, not a module to ship.
+Read [script-conversion.md](references/script-conversion.md).
+
+**"Rome Remastered data, or an RR script on REX."** `twit_detect_game` says whether the data is RR's; `twit_check`
+reads RR's forms there and, on plain REX or M2EX data, flags the RR lines that engine doesn't read and what REX's
+campaign_script can't do (`script.rex_*`). Scripts for both engines are separate sets, one per engine. Read
+[rome-remastered-and-rex.md](references/rome-remastered-and-rex.md).
+
+**"Build or patch the engine."** `twit_engine_doctor`, `twit_engine_source`, then
+`twit_engine_build` as a plan (method `msbuild` follows the M2TW Build Tool's sequence); correct
+the first-time restore step as engine-builds.md says; apply patches with `git am` in a clone; run
+the build (`run: true`) only on the user's machine and their yes; regenerate the script docs;
+install with a backup (`twit_engine_install`, user's yes); then `twit_load_test`. Read
+[engine-builds.md](references/engine-builds.md).
+
+**"Is it fixed?" / "Ship a hotfix."** `twit_load_test` (plan, then `run` on the user's yes) proves
+menu, campaign and battle loads on their machine. Read [testing.md](references/testing.md): evidence levels,
+regression checks, one built folder, zip, hashes, INSTALL notes saying whether a new campaign is
+needed.
+
+**"The AI is passive / reckless / never allies / fights badly."** `twit_ai_overview`, then
+`twit_check` with only: ai. Test before changing: `twit_ai_cai_explain` shows the entry that
+decides a situation, `twit_ai_cai_survey` the spread, `twit_ai_cai_compare` against the engine's
+own file (engine_source), a preset or another mod. Build per-faction profiles from presets
+(`twit_ai_cai_build`), give them with personas (`twit_ai_assign`), keep them as profiles
+(`twit_ai_profile_export`). Battle: `twit_ai_bai_show` first; fix values that fall back to the
+default; `twit_ai_bai_set` with fill_difficulties for M2EX's extra levels; faction battle lines
+through `twit_ai_formations_edit`. Hand bigger jobs to twit-ai-tuner. Read
+[campaign-and-battle-ai.md](references/campaign-and-battle-ai.md).
+
+**"Menus, HUD, interface pictures."** Rome's sprite sheets and menu layouts: `twit_ui_sprites` /
+`twit_ui_layout`, then `twit_ui_edit_sprites` / `twit_ui_edit_layout` (plan, then save). Read
+[ui-files.md](references/ui-files.md).
+
+## Ian's projects
+
+- **DLVA** (Deus Lo Vult: Ascendance), repo `KingSav3ge/Deus-Lo-Vult`: read
+  [dlva-project.md](references/dlva-project.md) first: source, staged and installed copies, one writer per
+  area, claims and handoffs between Codex and Claude, historical research.
+- **AWiTW** (A World in Total War), repo `Rovdyr740/World_In_Total_War`: fixes that don't need a
+  new campaign go to the `0.9.2.1` line, fixes that do go to `0.9.2.2`; `main` holds 0.9.2 as is.
+- **TWIT**: Ian's toolkit; when changing it, keep CLI, MCP and window in step, add tests.
+
+## Sources and credit
+
+The references are adapted and summarised, in this project's own words, from: TWIT (Ian
+Cameron / T!DEMarch Studios); M2EX Studio and M2EX Script Templates by KingSav3ge / Ian Cameron
+of T!DEMarch Studios; Warrior_Queen's (unlimited-fun-ship-it) M2TW Build Tool, REX/M2EX testing
+hub, REX Squirrel guide (based on work by Eduardo Sousa and Komissar), Squirrel API
+documentation, UI editor and Total War Script Converter, all CC BY-NC-SA 4.0 plus source
+availability; the method of Rovdyr's (Rovdyr740) nine AWiTW development agents (no licence, so
+facts and method only, rewritten); and our own AWiTW 0.9.2 and DLVA port work. Each reference
+names its sources at its end.

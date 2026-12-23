@@ -11,10 +11,10 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.check import rules  # noqa: E402
-from twex.studio.edit import newmap as N, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
+from twit.studio.check import rules  # noqa: E402
+from twit.studio.edit import newmap as N, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
 
 
 def mod(tmp):

@@ -14,9 +14,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.edit import generate as G, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
+from twit.studio.edit import generate as G, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
 
 CLIMATES = (b"climates\r\n{\r\n\ttemperate_deciduous_forest\r\n\talpine\r\n}\r\n"
             b"climate temperate_deciduous_forest\r\n{\r\n\tcolour 0 166 81\r\n\theat 2\r\n}\r\n"
@@ -35,7 +35,7 @@ class Generate(unittest.TestCase):
 
     def test_ground_from_heights(self):
         d = self.doc
-        from twex.studio.edit import paint, shapes
+        from twit.studio.edit import paint, shapes
         paint.heights(d, shapes.rect((0, 0), (5, 5), 32, 24), "set", level=180)
         G.apply(d, G.ground_from_heights(d, sea_by_distance=True))
         self.assertEqual(d.colour_at("ground_types", 2, 2), vocab.GROUND["mountains_low"].rgb)
@@ -47,7 +47,7 @@ class Generate(unittest.TestCase):
 
     def test_keep_forests(self):
         d = self.doc
-        from twex.studio.edit import paint
+        from twit.studio.edit import paint
         paint.fill(d, "ground_types", (np.array([4]), np.array([4])), vocab.GROUND["forest_dense"].rgb)
         G.apply(d, G.ground_from_heights(d, keep=G.KEEPABLE))
         self.assertEqual(d.colour_at("ground_types", 4, 4), vocab.GROUND["forest_dense"].rgb)
@@ -112,8 +112,8 @@ class FastWrites(unittest.TestCase):
     def test_put_layer_undo_redo(self):
         import tempfile
         from fixtures import make_mod
-        from twex.studio.edit.mapdoc import MapDoc
-        from twex.studio.formats import tga
+        from twit.studio.edit.mapdoc import MapDoc
+        from twit.studio.formats import tga
         with tempfile.TemporaryDirectory() as t:
             d = MapDoc(make_mod(Path(t)))
             before = d.layers["heights"].pixels.copy()

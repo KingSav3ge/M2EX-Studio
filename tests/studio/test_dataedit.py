@@ -10,9 +10,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.dataedit import DataSession, Pool  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.dataedit import DataSession, Pool  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
 
 UNIT = """type             Spear Militia
 dictionary       Spear_Militia      ; Spear Militia
@@ -350,7 +350,7 @@ class Window(Base):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication
         app = QApplication.instance() or QApplication([])
-        from twex.studio.ui.dataedit import DataEditor
+        from twit.studio.ui.dataedit import DataEditor
 
         class FakeWindow:
             def __init__(self):

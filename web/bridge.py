@@ -25,10 +25,10 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 
-from twex.studio.edit import linediff, save
-from twex.studio.edit.mapdoc import StudioError
-from twex.studio.mcp.session import Session
-from twex.studio.ui.render import VIEW_LABELS, VIEWS, Renderer
+from twit.studio.edit import linediff, save
+from twit.studio.edit.mapdoc import StudioError
+from twit.studio.mcp.session import Session
+from twit.studio.ui.render import VIEW_LABELS, VIEWS, Renderer
 
 MAP_MARK = "world/maps/base/map_regions.tga"
 #: read in full; everything else is only a name
@@ -233,7 +233,7 @@ class Web:
         if p.empty():
             raise StudioError("There is nothing to download: no files have changed.")
         d = self.session.need()
-        notes = [f"TWEX map editor, browser edition: changes to {d.mod.root.name}",
+        notes = [f"TWIT map editor, browser edition: changes to {d.mod.root.name}",
                  time.strftime("%Y-%m-%d %H:%M"), "",
                  "To use them: close the game and the Studio, then copy what is inside",
                  '"changed" over the mod folder (the one with data inside it).',

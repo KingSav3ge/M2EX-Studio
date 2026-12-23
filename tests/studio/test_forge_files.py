@@ -17,9 +17,9 @@ sys.path.insert(0, str(HERE))
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.plugins.forge import forgefiles, inbox, snapshot  # noqa: E402
-from twex.studio.plugins.forge.workspace import WorkItem, Workspace  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio.plugins.forge import forgefiles, inbox, snapshot  # noqa: E402
+from twit.studio.plugins.forge.workspace import WorkItem, Workspace  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 from test_forge import tiny_snapshot  # noqa: E402
 
 app = QApplication.instance() or QApplication([])

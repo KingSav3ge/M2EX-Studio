@@ -1,4 +1,4 @@
-"""What 0.5.0 added: the map editor in TWEX (command line, MCP and shared
+"""What 0.5.0 added: the map editor in TWIT (command line, MCP and shared
 history), archives written, compiled text read, Rome's interface files, the
 unattended load test and the Build Tool's MSBuild sequence."""
 import codecs
@@ -11,11 +11,11 @@ import tempfile
 import textwrap
 import unittest
 
-from twex import actions, cli
-from twex.engine import build as engine_build, loadtest
-from twex.formats import packwrite, uifiles
-from twex.formats.archive import Archive
-from twex.mcp.server import handle
+from twit import actions, cli
+from twit.engine import build as engine_build, loadtest
+from twit.formats import packwrite, uifiles
+from twit.formats.archive import Archive
+from twit.mcp.server import handle
 
 import importlib.util
 HAVE_MAP = all(importlib.util.find_spec(m) for m in ("numpy", "PIL"))
@@ -29,8 +29,8 @@ class Tmp(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
-        os.environ["TWEX_CONFIG"] = str(self.tmp / "config")
-        self.addCleanup(os.environ.pop, "TWEX_CONFIG", None)
+        os.environ["TWIT_CONFIG"] = str(self.tmp / "config")
+        self.addCleanup(os.environ.pop, "TWIT_CONFIG", None)
 
 
 class Packs(Tmp):
@@ -46,7 +46,7 @@ class Packs(Tmp):
 
     @unittest.skipUnless(HAVE_MAP, "numpy isn't installed")
     def test_v3_reads_in_m2ex_studios_reader_too(self):
-        from twex.studio.formats.pack import Pack
+        from twit.studio.formats.pack import Pack
         path = self.tmp / "a.pack"
         path.write_bytes(packwrite.pack3(FILES))
         p = Pack(path)
@@ -294,8 +294,8 @@ class MapEditor(Tmp):
         self.root = make_mod(self.tmp / "mod")
         self.regions = self.root / "data/world/maps/base/map_regions.tga"
 
-    def test_edit_dry_run_then_save_into_twex_history_and_undo(self):
-        from twex.studio import cli as map_cli
+    def test_edit_dry_run_then_save_into_twit_history_and_undo(self):
+        from twit.studio import cli as map_cli
         before = self.regions.read_bytes()
         ops = [{"tool": "studio_paint", "layer": "regions", "value": "B_Province", "area": {"rect": [5, 5, 6, 6]}}]
         dry = map_cli.edit(self.root, ops)
@@ -308,13 +308,13 @@ class MapEditor(Tmp):
         hist = actions.history(self.root)["entries"]
         self.assertEqual(len(hist), 1)
         self.assertTrue((self.root / ".twex/history").is_dir())
-        actions.undo(self.root, hist[0]["id"])                    # TWEX's own undo takes a map save back
+        actions.undo(self.root, hist[0]["id"])                    # TWIT's own undo takes a map save back
         self.assertEqual(self.regions.read_bytes(), before)
         with self.assertRaises(ValueError):
             map_cli.edit(self.root, [{"tool": "studio_save"}])
 
     def test_info_render_and_cli(self):
-        from twex.studio import cli as map_cli
+        from twit.studio import cli as map_cli
         info = map_cli.info(self.root)
         self.assertEqual(info["size"], [32, 24])
         self.assertEqual({p["name"] for p in info["provinces"]}, {"A_Province", "B_Province"})
@@ -323,7 +323,7 @@ class MapEditor(Tmp):
         self.assertEqual(cli.main(["map", "info", str(self.root)]), 0)
         self.assertEqual(cli.main(["map", "tools"]), 0)
 
-    def test_twex_mcp_has_the_map_tools(self):
+    def test_twit_mcp_has_the_map_tools(self):
         def call(name, **args):
             r = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}})
             return r["result"]

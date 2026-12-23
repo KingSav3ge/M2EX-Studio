@@ -3,35 +3,35 @@
 M2EX (Medieval II) and REX (Rome) read files and lines the original games never had. TWEX 0.8
 reads them the way the engines' own parsers do, says which lines the engine ignores or reads
 differently from what the file says, and changes them safely: every edit is a dry run first,
-then a save with a backup that `twex undo` (or the History page) takes back.
+then a save with a backup that `twit undo` (or the History page) takes back.
 
-Everything here is in three places that do the same thing: the command line (`twex ex ...`), the
-MCP tools (`twex_ex_*`) and the window's **Engine additions** page. `twex check` runs the
-findings as the rule group `ex` (`twex check MOD --only ex`).
+Everything here is in three places that do the same thing: the command line (`twit ex ...`), the
+MCP tools (`twit_ex_*`) and the window's **Engine additions** page. `twit check` runs the
+findings as the rule group `ex` (`twit check MOD --only ex`).
 
-## Where TWEX's knowledge comes from
+## Where TWIT's knowledge comes from
 
-TWEX ships a catalogue of facts it read from the engine's parsers (the engine source at commit
+TWIT ships a catalogue of facts it read from the engine's parsers (the engine source at commit
 8a9870b, 21 Dec 2026): every switch key, which file and game reads it, the kind of value, the words it
 accepts, its range and how it treats a bad value; the order the engine reads a unit's lines in;
 the unit attributes it knows. No engine code or comment text is shipped. When your engine is
 newer, read it again:
 
 ```
-twex ex catalogue --engine-source C:\path\to\m2tw --save
+twit ex catalogue --engine-source C:\path\to\m2tw --save
 ```
 
-That keeps the new catalogue in your TWEX folder (`%APPDATA%\TWEX`, or `TWEX_HOME`), which TWEX
+That keeps the new catalogue in your TWIT folder (`%APPDATA%\TWIT`, or `TWIT_HOME`), which TWIT
 then prefers to the shipped one. Pass `--engine-source` to any `ex` command to read the engine
 for that run only.
 
 ## The switch files: `descr_caps_ex.txt` and `descr_ex.txt`
 
 ```
-twex ex switches MOD --file descr_caps_ex.txt
-twex ex switch-set MOD '{"siege_surrender": "true", "unit_replenish_rate": 5}'
-twex ex switch-set MOD '{"siege_surrender": "true"}' --save
-twex ex switch-new MOD descr_ex.txt --save
+twit ex switches MOD --file descr_caps_ex.txt
+twit ex switch-set MOD '{"siege_surrender": "true", "unit_replenish_rate": 5}'
+twit ex switch-set MOD '{"siege_surrender": "true"}' --save
+twit ex switch-new MOD descr_ex.txt --save
 ```
 
 - `switches` gives, for every key, what the mod sets, what the engine uses, and why they differ:
@@ -51,10 +51,10 @@ twex ex switch-new MOD descr_ex.txt --save
 ## Unit lines (`export_descr_unit.txt`)
 
 ```
-twex ex units MOD                        overview: how many units use each addition, findings
-twex ex units MOD --unit "Mailed Knights"
-twex ex units MOD --feature dismount_model
-twex ex units-edit MOD @ops.json --save
+twit ex units MOD                        overview: how many units use each addition, findings
+twit ex units MOD --unit "Mailed Knights"
+twit ex units MOD --feature dismount_model
+twit ex units-edit MOD @ops.json --save
 ```
 
 Operations (a JSON list):
@@ -75,14 +75,14 @@ Findings include lines out of order or unknown (the engine stops reading the uni
 the engine ignores and probable typos (`peasant` for `is_peasant`), spacing lists of the wrong
 length, replenishment outside 0-100, and everything a dismounting unit needs (cavalry, a mount of
 class horse, `can_dismount`, `horse_rework` not 0, a model the game loads). The limits 245 hit
-points, 600 men and 9 officers come from the engine's release notes; TWEX didn't find them in the
+points, 600 men and 9 officers come from the engine's release notes; TWIT didn't find them in the
 source it read.
 
 ## REX senates (`descr_senate_ex.txt`)
 
 ```
-twex ex senate MOD
-twex ex senate-edit MOD @ops.json --save
+twit ex senate MOD
+twit ex senate-edit MOD @ops.json --save
 ```
 
 Operations act on a block named by its path, a list of block heads (`[]` is the file):
@@ -105,8 +105,8 @@ conditions nothing sets.
 ## Event counters, pools and capabilities
 
 ```
-twex ex counters MOD [--counter NAME]
-twex ex pools MOD
+twit ex counters MOD [--counter NAME]
+twit ex pools MOD
 ```
 
 `counters` lists every event counter with where it is set (campaign script `set_event_counter`,
@@ -119,24 +119,24 @@ that never comes true. Names a script builds from a prefix count as probably set
 ## The script API (Squirrel and Lua)
 
 ```
-twex ex api-sync --engine-source C:\path\to\m2tw --save
-twex ex api --game m2ex spawnArmy
-twex ex api-events --game rex
-twex ex script-check MOD
+twit ex api-sync --engine-source C:\path\to\m2tw --save
+twit ex api --game m2ex spawnArmy
+twit ex api-events --game rex
+twit ex script-check MOD
 ```
 
 `api-sync` copies the engine's generated API files (Squirrel `api.d.nut` and Lua `eop.lua`, for
-each game) into your TWEX folder; TWEX never ships them. `api` and `api-events` search them, and
+each game) into your TWIT folder; TWIT never ships them. `api` and `api-events` search them, and
 `script-check` reports `::events.on("Name", ...)` with a name the engine doesn't have (the engine
 throws), members of the engine's namespaces that don't exist, and Lua handlers for unknown events.
-Without a sync, TWEX uses its older shipped API file for M2EX and has none for REX.
+Without a sync, TWIT uses its older shipped API file for M2EX and has none for REX.
 
 ## EOP (M2TWEOP) mods
 
 ```
-twex ex eop MOD --game m2ex
-twex ex eop-convert MOD --game rex --mod MOD --save
-twex ex eop-convert eopData/eopScripts/luaPluginScript.lua --game m2ex --out my_module.nut
+twit ex eop MOD --game m2ex
+twit ex eop-convert MOD --game rex --mod MOD --save
+twit ex eop-convert eopData/eopScripts/luaPluginScript.lua --game m2ex --out my_module.nut
 ```
 
 M2EX and REX run EOP Lua plugins through their own EOP-compatible layer, so most EOP scripts work
@@ -149,13 +149,13 @@ known, so recruit and mercenary lines that name them are no longer errors.
 
 `ex eop-convert` writes a draft Squirrel module for one engine from EOP Lua: handlers become
 `::events.on(...)`, EOP calls with a Squirrel counterpart are renamed (about 120), calls into EOP-only
-tables and ImGui are removed, and every place that needs a person is marked `// TWEX:`. Convert once
+tables and ImGui are removed, and every place that needs a person is marked `// TWIT:`. Convert once
 per engine: M2EX and REX keep separate scripts. It needs a synced `api.d.nut` (`ex api-sync`).
 Nothing here is EOP code (EOP is GPLv3): only its public names and file layout.
 
 ## Script names, engine builds and limits
 
-`twex.ex.facts` reads the engine source the way each game is built: `medieval2.vcxproj` (M2EX) and
+`twit.ex.facts` reads the engine source the way each game is built: `medieval2.vcxproj` (M2EX) and
 `romans.vcxproj` (REX) say which files each game compiles, and `#ifdef RTW` / `#ifndef RTW` blocks in
 the shared files are kept for one game only. From that it lists, per game, every campaign-script
 event (with what it exports), condition and command (parameters, sample, battle or campaign), and
@@ -167,12 +167,12 @@ switches, script names, unit lines and attributes, capabilities, data files, Squ
 and Squirrel events.
 
 ```
-twex ex facts WORD [--game m2ex|rex --kind events|conditions|commands]
-twex script commands [WORD] --game rex          # the same names, as a searchable list
-twex ex builds [COMMIT]                         # the compared builds; one build's missing names
-twex ex build-check MOD [--build COMMIT | --game-folder GAME]
-twex ex limits [WORD] [--game G]
-twex ex facts-scan --engine-source C:\path\to\m2tw --save   # read a newer checkout (git for the builds)
+twit ex facts WORD [--game m2ex|rex --kind events|conditions|commands]
+twit script commands [WORD] --game rex          # the same names, as a searchable list
+twit ex builds [COMMIT]                         # the compared builds; one build's missing names
+twit ex build-check MOD [--build COMMIT | --game-folder GAME]
+twit ex limits [WORD] [--game G]
+twit ex facts-scan --engine-source C:\path\to\m2tw --save   # read a newer checkout (git for the builds)
 ```
 
 `build-check` without `--build` reads the build stamp of the REX.exe or M2EX.exe in the game folder

@@ -15,11 +15,11 @@ import tempfile
 import unittest
 from unittest import mock
 
-from twex import actions, cli
-from twex.formats import lzo, packwrite, strings
-from twex.formats.archive import Archive, lzo1x_decompress
-from twex.mod import Mod
-from twex.save import history
+from twit import actions, cli
+from twit.formats import lzo, packwrite, strings
+from twit.formats.archive import Archive, lzo1x_decompress
+from twit.mod import Mod
+from twit.save import history
 
 try:
     import lzo as reference_lzo
@@ -33,7 +33,7 @@ class Tmp(unittest.TestCase):
     def setUp(self):
         self._td = tempfile.TemporaryDirectory()
         self.tmp = Path(self._td.name)
-        self._env = mock.patch.dict(os.environ, {"TWEX_CONFIG": str(self.tmp / "cfg")})
+        self._env = mock.patch.dict(os.environ, {"TWIT_CONFIG": str(self.tmp / "cfg")})
         self._env.start()
 
     def tearDown(self):
@@ -56,7 +56,7 @@ def samples():
 
 class Lzo(unittest.TestCase):
     def test_every_stream_reads_back_through_both_decoders(self):
-        from twex.studio.formats.pack import lzo1x
+        from twit.studio.formats.pack import lzo1x
         for data in samples():
             z = lzo.compress(data)
             self.assertEqual(lzo1x_decompress(z, len(data)), data)
@@ -84,7 +84,7 @@ FILES = {"data/export_descr_unit.txt": b"type Peasants\r\ndictionary Peasants\r\
 
 class Archives(Tmp):
     def test_pack3_is_compressed_and_reads_back_with_both_readers(self):
-        from twex.studio.formats.pack import Pack
+        from twit.studio.formats.pack import Pack
         raw = packwrite.pack3(FILES, compress=False)
         z = packwrite.pack3(FILES)
         self.assertLess(len(z), len(raw) * 0.8)
@@ -137,7 +137,7 @@ class StringsBin(Tmp):
         self.assertEqual(strings.unescape("a\\nb\\tc\\0gone"), "a\nb\tc")
 
     def test_the_engine_header_and_round_trip(self):
-        from twex.studio.formats import stringsbin
+        from twit.studio.formats import stringsbin
         data = strings.write_bin([("A", "x"), ("B", "yz")])
         self.assertEqual(struct.unpack_from("<I", data)[0], 0x8000002)
         self.assertEqual(struct.unpack_from("<HH", data), (2, 2048))      # how M2EX Studio's reader sees it
@@ -190,7 +190,7 @@ class ChecksReadPacks(Tmp):
         self.assertIn("imperial_campaign", m.campaigns())
         off = Mod(mod.parent, game, packs=False)
         self.assertIsNone(off.data_file("export_descr_unit.txt"))
-        with mock.patch.dict(os.environ, {"TWEX_PACKS": "0"}):
+        with mock.patch.dict(os.environ, {"TWIT_PACKS": "0"}):
             self.assertIsNone(Mod(mod.parent, game).data_file("export_descr_unit.txt"))
 
     def test_check_reports_what_it_read_from_packs(self):
@@ -208,7 +208,7 @@ class ChecksReadPacks(Tmp):
 
 class Templates(Tmp):
     def test_sixty_seven_templates_with_what_they_need(self):
-        from twex.script import templates
+        from twit.script import templates
         cat = templates.catalogue()
         self.assertEqual(len(cat), 74)
         self.assertTrue(all(v["about"] for v in cat.values()))
@@ -243,7 +243,7 @@ class Templates(Tmp):
         self.assertEqual(len(history(game)), 1)
 
     def test_the_rex_set(self):
-        from twex.script import templates
+        from twit.script import templates
         cat = templates.catalogue("rex")
         self.assertEqual(len(cat), 62)          # 61 modules and 00_core
         self.assertNotIn("holy_cities", cat)
@@ -275,22 +275,22 @@ class SquirrelCheckers(Tmp):
            'local u = {}\nu.name = "y"\n')
 
     def test_each_pitfall(self):
-        from twex.script import nutcheck
+        from twit.script import nutcheck
         kinds = {f["check"] for f in nutcheck.pitfalls(self.BAD)}
         for k in ("base", "delete", "find", "campaign", "hoist", "onestring"):
             self.assertIn("pitfalls." + k, kinds)
 
     def test_lint_and_free_names(self):
-        from twex.script import nutcheck
+        from twit.script import nutcheck
         found = nutcheck.lint("function f() {\n  local x = [1, 2\n}\n")
         self.assertTrue(any(f["check"] == "lint.brackets" for f in found))
         free = {f["what"].split()[0] for f in nutcheck.freevars(self.BAD)}
         self.assertIn("format", free)
 
-    @unittest.skipUnless(Path(__file__).resolve().parents[1].joinpath("src/twex/script/templates/script").is_dir(),
+    @unittest.skipUnless(Path(__file__).resolve().parents[1].joinpath("src/twit/script/templates/script").is_dir(),
                          "templates not shipped")
     def test_the_shipped_templates_compile_their_brackets(self):
-        res = actions.script_lint(Path(__file__).resolve().parents[1] / "src/twex/script/templates/script",
+        res = actions.script_lint(Path(__file__).resolve().parents[1] / "src/twit/script/templates/script",
                                   ["lint"])
         # m2ex 74, rex 62, the loader, the kit core, the renderer and the 39 other UI framework files
         # (21 of them the modules written once for both games, in script/dlva/panels)
@@ -350,7 +350,7 @@ class TestPacks(Tmp):
         (game / "REX.exe").write_bytes(b"MZ" + b"\0" * 100)
         fake = {"folder": str(game), "installs": [{"game": "rex", "commit": "fe8291f3f",
                                                    "matrix": {"label": "x", "features": ["message_prompt"]}}]}
-        with mock.patch("twex.engine.detect.status", return_value=fake):
+        with mock.patch("twit.engine.detect.status", return_value=fake):
             got = {r["id"]: r for r in actions.testpack_list(self.tmp / "packs", game)["packs"] if r["id"]}
         self.assertTrue(got["rex-prompt"]["applies"])
         self.assertFalse(got["rex-future"]["applies"])
@@ -400,7 +400,7 @@ class EngineModding(Tmp):
         saved = actions.engine_mod_apply(EVENT, mod, do_save=True)
         text = (mod / "data/world/maps/campaign/imperial_campaign/campaign_script.txt").read_bytes()
         self.assertIn(b"include_script m2tw_build_manager/mod_test_golden_age.txt\r\n", text)   # CRLF kept
-        self.assertFalse((mod / ".m2tw-build-manager").exists())       # TWEX's history, not the Build Tool's
+        self.assertFalse((mod / ".m2tw-build-manager").exists())       # TWIT's history, not the Build Tool's
         self.assertTrue(saved["saved"])
         actions.undo(mod, history(mod)[0]["id"])
         self.assertEqual((mod / "data/world/maps/campaign/imperial_campaign/campaign_script.txt").read_bytes(),

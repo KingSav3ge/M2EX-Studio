@@ -1,16 +1,16 @@
-"""What M2EX and REX added (twex/ex): the engine catalogue, switch files, the new unit lines, REX's
+"""What M2EX and REX added (twit/ex): the engine catalogue, switch files, the new unit lines, REX's
 senates, event counters and pools, and the current script API. On files written here; DLVA's live
-mod is read too when TWEX_DLVA_MOD names its folder (the one with data inside)."""
+mod is read too when TWIT_DLVA_MOD names its folder (the one with data inside)."""
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions, cli
-from twex.ex import counters, scan, scriptapi, senate, switches, units
-from twex.formats.text import TextDoc
-from twex.mcp import server
+from twit import actions, cli
+from twit.ex import counters, scan, scriptapi, senate, switches, units
+from twit.formats.text import TextDoc
+from twit.mcp import server
 from . import fixtures_full as ff
 
 KNIGHT = """type             Mailed Knights
@@ -416,8 +416,8 @@ class CountersAndPools(unittest.TestCase):
 class ScriptApi(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.old = os.environ.get("TWEX_HOME")
-        os.environ["TWEX_HOME"] = str(Path(self.tmp.name) / "home")
+        self.old = os.environ.get("TWIT_HOME")
+        os.environ["TWIT_HOME"] = str(Path(self.tmp.name) / "home")
         eng = Path(self.tmp.name) / "engine" / "docs" / "scripting" / "generated"
         for sub in ("m2", "rtw"):
             (eng / sub).mkdir(parents=True)
@@ -427,9 +427,9 @@ class ScriptApi(unittest.TestCase):
 
     def tearDown(self):
         if self.old is None:
-            os.environ.pop("TWEX_HOME", None)
+            os.environ.pop("TWIT_HOME", None)
         else:
-            os.environ["TWEX_HOME"] = self.old
+            os.environ["TWIT_HOME"] = self.old
         self.tmp.cleanup()
 
     def test_sync_search_check(self):
@@ -459,26 +459,26 @@ class Surfaces(unittest.TestCase):
         p = cli.build_parser()
         a = p.parse_args(["ex", "switches", "x", "--file", "descr_ex.txt"])
         self.assertEqual(a.ex_cmd, "switches")
-        for name in ("twex_ex_switches", "twex_ex_switch_set", "twex_ex_units", "twex_ex_units_edit",
-                     "twex_ex_senate", "twex_ex_senate_edit", "twex_ex_counters", "twex_ex_pools", "twex_ex_api",
-                     "twex_ex_api_events", "twex_ex_api_sync", "twex_ex_script_check", "twex_ex_catalogue",
-                     "twex_ex_switch_new"):
+        for name in ("twit_ex_switches", "twit_ex_switch_set", "twit_ex_units", "twit_ex_units_edit",
+                     "twit_ex_senate", "twit_ex_senate_edit", "twit_ex_counters", "twit_ex_pools", "twit_ex_api",
+                     "twit_ex_api_events", "twit_ex_api_sync", "twit_ex_script_check", "twit_ex_catalogue",
+                     "twit_ex_switch_new"):
             self.assertIn(name, server.TOOLS)
         with tempfile.TemporaryDirectory() as tmp:
             root = _mod(tmp, "rex")
-            r = server.TOOLS["twex_ex_switches"][2]({"mod": str(root), "file": "descr_ex.txt"})
+            r = server.TOOLS["twit_ex_switches"][2]({"mod": str(root), "file": "descr_ex.txt"})
             keys = {x["key"] for x in r["settings"]}
             self.assertIn("lens_flare", keys)                    # REX only
             self.assertIn("age_of_manhood", keys)
-            r = server.TOOLS["twex_ex_senate_edit"][2]({"mod": str(root), "ops": [
+            r = server.TOOLS["twit_ex_senate_edit"][2]({"mod": str(root), "ops": [
                 {"op": "add_senate", "name": "gaul_council", "superfactions": ["gauls"]}]})
             self.assertEqual(r["plan"]["changes"][0]["file"], "data/descr_senate_ex.txt")
 
 
-@unittest.skipUnless(os.environ.get("TWEX_DLVA_MOD"), "set TWEX_DLVA_MOD to DLVA's live-mod folder")
+@unittest.skipUnless(os.environ.get("TWIT_DLVA_MOD"), "set TWIT_DLVA_MOD to DLVA's live-mod folder")
 class Dlva(unittest.TestCase):
     def test_reads_dlva(self):
-        mod = os.environ["TWEX_DLVA_MOD"]
+        mod = os.environ["TWIT_DLVA_MOD"]
         r = actions.ex_units(mod, game="m2ex", limit=0)
         self.assertGreater(r["summary"]["units"], 500)
         self.assertEqual(r["finding_counts"]["error"], 0)

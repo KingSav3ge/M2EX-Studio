@@ -1,9 +1,9 @@
-"""0.8.1: the simulator reads each faction's campaign AI label (twex.sim.cai_bridge)."""
+"""0.8.1: the simulator reads each faction's campaign AI label (twit.sim.cai_bridge)."""
 import unittest
 
-from twex.ai import presets
-from twex.ai.cai_eval import Orders
-from twex.sim import cai_bridge
+from twit.ai import presets
+from twit.ai.cai_eval import Orders
+from twit.sim import cai_bridge
 
 
 class CaiBridgeTest(unittest.TestCase):
@@ -31,14 +31,14 @@ class PartsTest(unittest.TestCase):
     """0.8.2: cai_scale is off by default, and --with switches it on."""
 
     def test_cai_scale_off_by_default(self):
-        from twex.sim.config import SimConfig
+        from twit.sim.config import SimConfig
         parts = SimConfig().parts
         self.assertTrue(parts["cai"])
         self.assertFalse(parts["cai_scale"])
 
     def test_with_and_without(self):
         import argparse
-        from twex.cli import _with_parts
+        from twit.cli import _with_parts
         cfg = _with_parts({}, argparse.Namespace(without="cai", with_parts="cai_scale"))
         self.assertEqual(cfg["parts"], {"cai": False, "cai_scale": True})
         self.assertEqual(_with_parts({"x": 1}, argparse.Namespace(without=None, with_parts=None)), {"x": 1})

@@ -1,4 +1,4 @@
-# Field notes: twex 0.3.0 used on real files
+# Field notes: twit 0.3.0 used on real files
 
 2026-12-19. Everything ran on copies in a scratch folder; no reference clone was written to.
 The base data was the engine repository's own data trees (`data_rtw`, `data_m2tw`), which are
@@ -24,7 +24,7 @@ region, unit and building rules beyond the project's own test mods. Nothing was 
 | `engine source` on the partial checkout | Correctly reported incomplete (no solutions, `src/`, `runtime/`) |
 | `engine plan` for REX, Release, packaged, first time | 4 steps in order with reasons; marked as not runnable on this machine |
 
-## What the work found in twex itself
+## What the work found in twit itself
 
 1. **The UTF-16 fix never ran.** It looked for the `text` folder with a function that finds
    files. Fixed, with a test.
@@ -41,29 +41,29 @@ region, unit and building rules beyond the project's own test mods. Nothing was 
 
 ## What the work found about the engines
 
-- **The Squirrel API file twex ships is well behind the engine.** Against the engine's
+- **The Squirrel API file twit ships is well behind the engine.** Against the engine's
   generated Medieval II file: 150 classes and 2,994 members shipped, 190 and 3,757 in the
   engine; 764 members and 40 classes are missing from the shipped file, and 1 shipped member is
-  no longer in the engine. `twex script api-diff shipped m2ex` shows them.
+  no longer in the engine. `twit script api-diff shipped m2ex` shows them.
 - **The two ports' API files differ.** Medieval II has 75 members Rome lacks (26 building
   capabilities, the `animations`, `campaignVoice` and `unitAudio` tables, 7 character types, 6
   special abilities); Rome has 7 that Medieval II lacks (five `weapon...` building capabilities,
-  the `senate` message kind, `moveAndShoot`). `twex script api-diff m2ex rex` lists them, and
+  the `senate` message kind, `moveAndShoot`). `twit script api-diff m2ex rex` lists them, and
   `--api-file rex` makes `script api` and `script check` read the port's own file.
 - **Event counts differ by port** in the vocabulary carried from the Build Tool (Rome 262,
-  Medieval II 221, 139 in both); `twex script compare` lists what each lacks.
+  Medieval II 221, 139 in both); `twit script compare` lists what each lacks.
 
 ## Deus Lo Vult: Ascendance (the owner's M2EX mod)
 
 `KingSav3ge/Deus-Lo-Vult` at 839c9d4 was cloned read-only as a reference; nothing in it was
-changed. It is the first complete M2EX data set twex has met: 202 factions, 876 settlements,
+changed. It is the first complete M2EX data set twit has met: 202 factions, 876 settlements,
 978 regions, a 17,000-line unit file and a 6 MB model database. The map layers in the checkout
 are Git LFS pointers, so the map itself was not read.
 
-The first `twex check` of its installed-mod snapshot (`snapshots/20261215/live-mod`) reported
-1,187 fatal findings on a mod that runs. All of them were faults in twex's readers:
+The first `twit check` of its installed-mod snapshot (`snapshots/20261215/live-mod`) reported
+1,187 fatal findings on a mod that runs. All of them were faults in twit's readers:
 
-| Reported | Cause in twex | Now |
+| Reported | Cause in twit | Now |
 |---|---|---|
 | 513 settlements in regions "not in descr_regions.txt" | The reader did not know the `legion: <name>` line that follows a region's name here | Skipped; all 978 regions read |
 | 674 units with soldier models "not in battle_models.modeldb" | The model-name pattern wanted the name alone on its line; real entries carry numbers after it | A length-checked reader of the file's strings |
@@ -96,7 +96,7 @@ the snapshot, and kept only where they raised no false alarm on the running mod:
   finding on the snapshot. Six regions share the settlement name `wasteland` (a warning).
 - **Campaign script.** 69,755 lines: no unknown event, no unknown condition.
 - **Simulator.** Ran on the root tree with real adjacency from the map (506 settlements).
-- **Porting report to REX** (`twex port-report`, with the engine's two API files): the
+- **Porting report to REX** (`twit port-report`, with the engine's two API files): the
   campaign script uses 1 event and 2 conditions Rome lacks (`PreFactionTurnStart`;
   `FactionBuildingExists`, `FactionReligion`; 35 uses), and `descr_strat.txt` has 328 lines
   written Medieval II's way (202 `ai_label`, 55 castles, 44 vassal relationships, 26

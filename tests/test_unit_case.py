@@ -1,15 +1,15 @@
 """A unit named with other capitals than export_descr_unit.txt gives it.
 
-From a tester's report ("it's there, not sure why it's giving an error"): twex
+From a tester's report ("it's there, not sure why it's giving an error"): twit
 check called this fatal for the campaign start and buildings, while M2EX
-Studio's checks (run on real mods) and twex's own mercenary and rebel checks
+Studio's checks (run on real mods) and twit's own mercenary and rebel checks
 let it pass. How the engine treats it isn't confirmed, so every check now
 gives the same warning, and a name missing under any spelling stays fatal."""
 from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions
+from twit import actions
 
 from . import fixtures_full as ff
 

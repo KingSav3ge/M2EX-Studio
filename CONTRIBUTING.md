@@ -8,7 +8,7 @@ the M2EX/REX engine teams, and modders, including people making their first mod.
 ```
 python -m pip install -e .
 python -m unittest discover -s tests -t .
-python -m pyflakes src/twex tests | grep -v vendor
+python -m pyflakes src/twit tests | grep -v vendor
 ```
 
 The core needs only Python 3.10+. Keep it that way: optional extras (NumPy, a GUI toolkit) must
@@ -32,7 +32,7 @@ stay optional, so the CLI and MCP server run anywhere.
    `NOTICE.md`, and says it was modified. Contributions are accepted under the project's
    licence ([LICENSE.md](LICENSE.md)). Port only from sources listed in `NOTICE.md` whose terms
    allow it; the REX documentation repository has no licence, so take facts from it, not text.
-8. **Carried files stay unchanged.** `src/twex/vendor` holds other people's files as they
+8. **Carried files stay unchanged.** `src/twit/vendor` holds other people's files as they
    published them, with their licences. Wrap them; don't edit them. To update one, copy the
    new version over and change the commit in `SOURCES.txt`.
 9. **No engine source and no game files in the repository.** The engine source is private. Tests build their own small mods. Don't commit vanilla

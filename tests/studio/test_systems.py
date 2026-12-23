@@ -16,8 +16,8 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from fixtures import make_mod  # noqa: E402
 from test_signed_heights import add_hgt  # noqa: E402
-from twex.studio.ui.systems import ActionPage  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio.ui.systems import ActionPage  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 NOMOD = Qt.KeyboardModifier.NoModifier

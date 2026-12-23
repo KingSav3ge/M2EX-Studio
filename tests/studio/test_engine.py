@@ -13,14 +13,14 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import A_RGB, B_RGB, SEA_RGB, make_mod  # noqa: E402
-from twex.studio.edit import connect, paint, save, shapes  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.formats import tga  # noqa: E402
-from twex.studio.formats.text import TextDoc  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
-from twex.studio.game.regions import Region, RegionsFile  # noqa: E402
-from twex.studio.game.strat import StratFile  # noqa: E402
-from twex.studio.game.terrain import Terrain, block_span, tile_blocks, tile_pixels  # noqa: E402
+from twit.studio.edit import connect, paint, save, shapes  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.formats import tga  # noqa: E402
+from twit.studio.formats.text import TextDoc  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
+from twit.studio.game.regions import Region, RegionsFile  # noqa: E402
+from twit.studio.game.strat import StratFile  # noqa: E402
+from twit.studio.game.terrain import Terrain, block_span, tile_blocks, tile_pixels  # noqa: E402
 
 SAMPLE = Path(os.environ.get("M2EX_SAMPLE_MOD", "/home/claude/work/sample"))
 
@@ -118,7 +118,7 @@ class RegionsAndStrat(Base):
 
     def test_m2ex_wasteland_records(self):
         import tempfile
-        from twex.studio.formats.text import TextDoc
+        from twit.studio.formats.text import TextDoc
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "descr_regions.txt"
             p.write_bytes(b"London_Province\r\n\tLondon\r\n\tengland\r\n\tEnglish_Rebels\r\n\t10 20 30\r\n"

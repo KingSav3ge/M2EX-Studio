@@ -6,7 +6,7 @@ faction holds Alpha, the second Beta, and the rebels hold Gamma and Delta.
 """
 from pathlib import Path
 
-from twex.formats.tga import Image, write_tga
+from twit.formats.tga import Image, write_tga
 
 COLOURS = {"Alpha": (90, 40, 30), "Beta": (30, 100, 50), "Gamma": (200, 180, 20), "Delta": (120, 20, 160)}
 SEA = (41, 140, 233)

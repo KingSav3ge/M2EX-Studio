@@ -12,10 +12,10 @@ import tempfile
 import unittest
 import zipfile
 
-from twex import actions
-from twex.anim import bridge as br, cas, casgeo, mesh, pack, skelpack as sp, strat as st
-from twex.anim import skeleton as sk, survey as sv
-from twex.formats.text import TextDoc
+from twit import actions
+from twit.anim import bridge as br, cas, casgeo, mesh, pack, skelpack as sp, strat as st
+from twit.anim import skeleton as sk, survey as sv
+from twit.formats.text import TextDoc
 
 BONES = ["bone_pelvis", "bone_torso", "bone_head", "bone_Lhand", "bone_Rhand", "bone_weapon01"]
 PARENTS = [-1, 0, 1, 2, 2, 2, 5]           # with the scene root first
@@ -275,7 +275,7 @@ class SkeletonPack(unittest.TestCase):
 
     def _derive(self, m):
         s = sv.survey(actions.open_mod(m), "m2ex", read_packs=False)
-        from twex.anim.api_more import _context
+        from twit.anim.api_more import _context
         return sp.derive_file(s.battle, _context(actions.open_mod(m), "m2ex"))
 
     def test_derive_write_read(self):
@@ -389,7 +389,7 @@ class Bridge(unittest.TestCase):
         where the clip puts them, turned into Blender's space."""
         sys.path.insert(0, str(br.ADDON_DIR.parent))
         try:
-            import twex_anim_bridge.helpers as h
+            import twit_anim_bridge.helpers as h
         finally:
             sys.path.pop(0)
         a = soldier_clip(9, 0.5, yaw=0.8)
@@ -419,7 +419,7 @@ class Bridge(unittest.TestCase):
         t, m = mod_tmp()
         with t:
             clip = m / "data/animations/t/walk.cas"
-            out = Path(t.name) / "out" / "walk.twexanim.json"
+            out = Path(t.name) / "out" / "walk.twitanim.json"
             r = actions.anim_blender_export(clip, out, m / "data/unit_models/_units/man_lod0.mesh", do_save=True)
             self.assertTrue(out.exists())
             self.assertTrue(r["model"])
@@ -434,13 +434,13 @@ class Bridge(unittest.TestCase):
             self.assertTrue((m / "data/animations/t/walk2.cas").exists())
             z = actions.anim_blender_addon(Path(t.name) / "addon", do_save=True)
             names = zipfile.ZipFile(z["file"]).namelist()
-            self.assertIn("twex_anim_bridge/__init__.py", names)
-            self.assertIn("twex_anim_bridge/helpers.py", names)
+            self.assertIn("twit_anim_bridge/__init__.py", names)
+            self.assertIn("twit_anim_bridge/helpers.py", names)
 
     def test_addon_imports_outside_blender(self):
         sys.path.insert(0, str(br.ADDON_DIR.parent))
         try:
-            import twex_anim_bridge as addon
+            import twit_anim_bridge as addon
             self.assertEqual(addon.bl_info["category"], "Import-Export")
             with self.assertRaises(RuntimeError):
                 addon.register()
@@ -450,20 +450,20 @@ class Bridge(unittest.TestCase):
 
 class Surfaces(unittest.TestCase):
     def test_cli_and_mcp(self):
-        from twex import cli
-        from twex.mcp import server
+        from twit import cli
+        from twit.mcp import server
         t, m = mod_tmp()
         with t:
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 self.assertEqual(cli.main(["anim", "strat", str(m), "--game", "m2ex"]), 0)
             self.assertEqual(len(json.loads(buf.getvalue())["models"]), 2)
-            r = server.TOOLS["twex_anim_skelpack_verify"]
+            r = server.TOOLS["twit_anim_skelpack_verify"]
             self.assertIn("only", r[1]["properties"])
-            got = server.TOOLS["twex_anim_strat_model"][2]({"mod": str(m), "name": "general_model", "game": "m2ex"})
+            got = server.TOOLS["twit_anim_strat_model"][2]({"mod": str(m), "name": "general_model", "game": "m2ex"})
             self.assertEqual(got["model"], "general_model")
-            for name in ("twex_anim_skelpack_build", "twex_anim_blender_export", "twex_anim_blender_import",
-                         "twex_anim_blender_addon"):
+            for name in ("twit_anim_skelpack_build", "twit_anim_blender_export", "twit_anim_blender_import",
+                         "twit_anim_blender_addon"):
                 self.assertIn(name, server.WRITES)
 
 
@@ -482,10 +482,10 @@ class WindowPage(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_model_strat_pack_and_blender_tabs(self):
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         t, m = mod_tmp()
         with t:
-            os.environ["TWEX_SETTINGS"] = str(Path(t.name) / "settings.ini")
+            os.environ["TWIT_SETTINGS"] = str(Path(t.name) / "settings.ini")
             try:
                 win = MainWindow(str(m), background=False)
                 win.game.setCurrentText("m2ex")
@@ -514,12 +514,12 @@ class WindowPage(unittest.TestCase):
                 self.assertEqual(plan["type_count"], 2)
                 self.assertTrue(win.save_btn.isEnabled())
                 win.abl_clip.edit.setText(str(m / "data/animations/t/walk.cas"))
-                win.abl_out.edit.setText(str(Path(t.name) / "w.twexanim.json"))
+                win.abl_out.edit.setText(str(Path(t.name) / "w.twitanim.json"))
                 r = win.do_anim_blender_export()
                 self.assertEqual(r["keys"], 21)
                 win.close()
             finally:
-                os.environ.pop("TWEX_SETTINGS", None)
+                os.environ.pop("TWIT_SETTINGS", None)
 
 
 if __name__ == "__main__":

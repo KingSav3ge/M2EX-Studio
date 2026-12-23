@@ -7,7 +7,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
-from twex.studio.edit import gamelog as G  # noqa: E402
+from twit.studio.edit import gamelog as G  # noqa: E402
 
 LOG = """09:12:43.945 [core.options] [warning] medieval2.preference.cfg: no value given: network.use_ip
 09:12:44.015 [system.rpt] [info] Mod: mods/Test_Mod

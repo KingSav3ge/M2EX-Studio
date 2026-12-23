@@ -3,12 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from twex import actions
-from twex.anim import skeleton as sk, strat
-from twex.ex import scan, scriptapi, switches
-from twex.formats import mapscan, moddata
-from twex.formats.tga import Image, read_tga, write_tga
-from twex.script import nutcheck
+from twit import actions
+from twit.anim import skeleton as sk, strat
+from twit.ex import scan, scriptapi, switches
+from twit.formats import mapscan, moddata
+from twit.formats.tga import Image, read_tga, write_tga
+from twit.script import nutcheck
 from . import fixtures
 from .test_anim_more import _doc
 

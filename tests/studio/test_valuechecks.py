@@ -9,9 +9,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from test_dataedit import Base  # noqa: E402
-from twex.studio.check.rules import rule_info  # noqa: E402
-from twex.studio.edit.dataschema import unit_value_problems  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.check.rules import rule_info  # noqa: E402
+from twit.studio.edit.dataschema import unit_value_problems  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
 
 
 def found(doc, code):

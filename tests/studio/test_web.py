@@ -2,7 +2,7 @@
 The page itself needs a browser; web/README.md says how to try it.
 
 Ported from M2EX Studio's claude/web-edition branch (6768d56): the engine is
-now twex.studio."""
+now twit.studio."""
 import gc
 import io
 import json
@@ -24,7 +24,7 @@ sys.path[:0] = [str(REPO / "src"), str(REPO / "web"), str(HERE)]
 import bridge  # noqa: E402
 import build  # noqa: E402
 from fixtures import A_RGB, SEA_RGB, add_mod_data, make_mod  # noqa: E402
-from twex.studio.edit.mapdoc import StudioError  # noqa: E402
+from twit.studio.edit.mapdoc import StudioError  # noqa: E402
 
 
 def listing(folder: Path, top: str = "MyMod"):
@@ -102,7 +102,7 @@ class WebTest(unittest.TestCase):
         self.assertIsNone(web.outline("nowhere"))
 
     def test_looking_matches_the_studio(self):
-        from twex.studio.mcp.session import Session
+        from twit.studio.mcp.session import Session
         web, s = load(self.mod, self.tmp / "web"), Session()
         s.open(str(self.mod))
         self.assertEqual(self.call(web, "inspect", x=3, y=3, view="political")["rows"], s.inspect_tile(3, 3)["rows"])
@@ -121,7 +121,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(web.original_name("data/world/maps/base/new.txt"), "data/World/maps/base/new.txt")
 
     def test_download_is_what_the_studio_would_save(self):
-        from twex.studio.mcp.session import Session
+        from twit.studio.mcp.session import Session
         self.blacken()
         web = load(self.mod, self.tmp / "web")
         with self.assertRaisesRegex(StudioError, "nothing to download"):
@@ -177,7 +177,7 @@ class WebTest(unittest.TestCase):
         for name in ("index.html", "app.js", "worker.js", "style.css", "build.json"):
             self.assertTrue((out / name).is_file(), name)
         code = ("import sys; sys.modules['PySide6'] = None; sys.path.insert(0, sys.argv[1]); import bridge; "
-                "assert 'engine.zip' in bridge.__file__; import twex.studio.edit.uiscreen as u; "
+                "assert 'engine.zip' in bridge.__file__; import twit.studio.edit.uiscreen as u; "
                 "assert u.__file__.startswith(sys.argv[1]); print(len(bridge.ACTIONS))")
         got = subprocess.run([sys.executable, "-c", code, str(out / "engine.zip")], cwd=self.tmp,
                              capture_output=True, text=True)

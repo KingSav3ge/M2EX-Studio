@@ -1,12 +1,12 @@
-"""Generate the Codex agents and the twex-modding skill from the Claude plugin.
+"""Generate the Codex agents and the twit-modding skill from the Claude plugin.
 
-The Claude plugin in src/twex/agents/twex-agent/plugins/twex-agent is the source.
-Run this after changing an agent or the twex-modding skill there:
+The Claude plugin in src/twit/agents/twit-agent/plugins/twit-agent is the source.
+Run this after changing an agent or the twit-modding skill there:
 
     python codex-agent/sync.py          # write the Codex files
     python codex-agent/sync.py --check  # exit 1 when they are out of date
 
-The Codex-only files (the small $twex-* skills, the hook, references/local-install.md
+The Codex-only files (the small $twit-* skills, the hook, references/local-install.md
 and the "Codex integration" section in templates/) are kept by hand.
 """
 from __future__ import annotations
@@ -17,21 +17,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-PLUGIN = REPO / "src" / "twex" / "agents" / "twex-agent" / "plugins" / "twex-agent"
+PLUGIN = REPO / "src" / "twit" / "agents" / "twit-agent" / "plugins" / "twit-agent"
 CODEX = HERE / "codex"
 SECTION = HERE / "templates" / "codex-integration.md"
 CODEX_ONLY_REFERENCES = {"local-install.md"}
 
 PREFIX = (
-    "Use the twex-modding skill and its referenced files for this task. Use the twex MCP "
+    "Use the twit-modding skill and its referenced files for this task. Use the twit MCP "
     "server; if unavailable, consult local-install.md in that skill. Follow the user's scope "
     "and current Codex permissions.\n\n"
 )
 REPLACE = [
-    ("run `/twex-agent:setup`", "invoke `$twex-setup`"),
-    ("mcp__plugin_twex-agent_twex__", "mcp__twex__"),
-    ("/twex-agent:setup", "$twex-setup"),
-    ("/twex-agent:changelog", "$twex-changelog"),
+    ("run `/twit-agent:setup`", "invoke `$twit-setup`"),
+    ("mcp__plugin_twit-agent_twit__", "mcp__twit__"),
+    ("/twit-agent:setup", "$twit-setup"),
+    ("/twit-agent:changelog", "$twit-changelog"),
 ]
 
 
@@ -76,11 +76,11 @@ def expected() -> dict[Path, str]:
     out: dict[Path, str] = {}
     for md in sorted((PLUGIN / "agents").glob("*.md")):
         out[CODEX / "agents" / (md.stem + ".toml")] = agent_toml(md.read_text(encoding="utf-8"))
-    skill = PLUGIN / "skills" / "twex-modding"
-    out[CODEX / "skills" / "twex-modding" / "SKILL.md"] = modding_skill(
+    skill = PLUGIN / "skills" / "twit-modding"
+    out[CODEX / "skills" / "twit-modding" / "SKILL.md"] = modding_skill(
         (skill / "SKILL.md").read_text(encoding="utf-8"))
     for ref in sorted((skill / "references").glob("*.md")):
-        out[CODEX / "skills" / "twex-modding" / "references" / ref.name] = _convert(
+        out[CODEX / "skills" / "twit-modding" / "references" / ref.name] = _convert(
             ref.read_text(encoding="utf-8"))
     return out
 
@@ -91,7 +91,7 @@ def stale() -> list[str]:
     bad = [str(p.relative_to(HERE)) for p, text in want.items()
            if not p.is_file() or p.read_text(encoding="utf-8") != text]
     managed = list((CODEX / "agents").glob("*.toml")) + [
-        p for p in (CODEX / "skills" / "twex-modding" / "references").glob("*.md")
+        p for p in (CODEX / "skills" / "twit-modding" / "references").glob("*.md")
         if p.name not in CODEX_ONLY_REFERENCES]
     bad += [str(p.relative_to(HERE)) + " (no source)" for p in managed if p not in want]
     return sorted(bad)
@@ -103,7 +103,7 @@ def write() -> list[str]:
     for p in list((CODEX / "agents").glob("*.toml")):
         if p not in want:
             p.unlink()
-    for p in (CODEX / "skills" / "twex-modding" / "references").glob("*.md"):
+    for p in (CODEX / "skills" / "twit-modding" / "references").glob("*.md"):
         if p.name not in CODEX_ONLY_REFERENCES and p not in want:
             p.unlink()
     for p, text in want.items():

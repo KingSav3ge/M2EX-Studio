@@ -11,10 +11,10 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.check import fixes, rules  # noqa: E402
-from twex.studio.edit import paint, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
+from twit.studio.check import fixes, rules  # noqa: E402
+from twit.studio.edit import paint, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
 
 REGIONS = "data/world/maps/base/descr_regions.txt"
 STRAT = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"

@@ -1,0 +1,17 @@
+{
+  "description": "twit-agent edit guard: backs up a mod's data and script files before the first hand edit in a session, and asks before hand edits to descr_strat.txt and battle_models.modeldb, which TWIT or a byte-exact script should change.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${TWIT_PYTHON:-python}\" \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

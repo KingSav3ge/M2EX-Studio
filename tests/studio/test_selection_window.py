@@ -18,8 +18,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 
 from fixtures import make_mod
 from test_signed_heights import add_hgt
-from twex.studio.edit import paint
-from twex.studio.ui.window import MainWindow
+from twit.studio.edit import paint
+from twit.studio.ui.window import MainWindow
 
 app = QApplication.instance() or QApplication([])
 

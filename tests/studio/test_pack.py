@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
-from twex.studio.formats import pack, stringsbin  # noqa: E402
+from twit.studio.formats import pack, stringsbin  # noqa: E402
 
 
 def make_pack(path: Path, files):

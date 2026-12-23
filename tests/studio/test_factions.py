@@ -9,12 +9,12 @@ sys.path.insert(0, str(HERE))
 
 from test_dataedit import Base, utf16  # noqa: E402
 from test_modeldb import db_text, entry  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.factions import NewFaction, info, plan_edit_faction, plan_new_faction  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.formats.modeldb import ModelDb  # noqa: E402
-from twex.studio.formats.text import TextDoc  # noqa: E402
-from twex.studio.game.moddata import ModData, read_strings  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.factions import NewFaction, info, plan_edit_faction, plan_new_faction  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.formats.modeldb import ModelDb  # noqa: E402
+from twit.studio.formats.text import TextDoc  # noqa: E402
+from twit.studio.game.moddata import ModData, read_strings  # noqa: E402
 
 
 class Factions(Base):
@@ -190,7 +190,7 @@ class Factions(Base):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
         app = QApplication.instance() or QApplication([])  # noqa: F841
-        from twex.studio.ui.factions import FactionsDialog
+        from twit.studio.ui.factions import FactionsDialog
         QMessageBox.information = staticmethod(lambda *a, **k: None)
 
         class FakeWindow(QWidget):
@@ -217,7 +217,7 @@ class Factions(Base):
         dlg.e_list.setCurrentRow(dlg.factions.index("wessex"))
         dlg.e_denari.setValue(7000)
         dlg._apply_campaign()
-        self.assertEqual(dlg.doc.strat and __import__("twex.studio.game.strat", fromlist=["x"]).CampaignSettings(
+        self.assertEqual(dlg.doc.strat and __import__("twit.studio.game.strat", fromlist=["x"]).CampaignSettings(
             dlg.doc.strat).faction_fields("wessex")["denari"], "7000")
 
 

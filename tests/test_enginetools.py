@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from twex import actions, gamelog
-from twex.check import enginetools as et
-from twex.formats import spritebin
-from twex.formats import strings as st
+from twit import actions, gamelog
+from twit.check import enginetools as et
+from twit.formats import spritebin
+from twit.formats import strings as st
 
 from . import fixtures_full as ff
 
@@ -219,7 +219,7 @@ class SpriteSheets(Base):
         xml = (ui / "shared.sd.xml").read_text()
         self.assertIn('<sprite_definitions version="7">', xml)
         self.assertIn('name="cursor" x="0" y="0" w="32" h="32" alpha="1" cursor="1" hotspot_x="3" hotspot_y="4"', xml)
-        from twex.formats import uifiles
+        from twit.formats import uifiles
         self.assertEqual(len(uifiles.read_sprites(ui / "shared.sd.xml")["sprites"]), 3)
 
 

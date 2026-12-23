@@ -1,4 +1,4 @@
-"""A mod started from TWEX that fails leaves one Markdown file with every log about it.
+"""A mod started from TWIT that fails leaves one Markdown file with every log about it.
 
 Asked for after the first outside test: the log, crash report, dump and .cfg
 were spread over the game folder, and a tester couldn't send them easily."""
@@ -10,7 +10,7 @@ import tempfile
 import time
 import unittest
 
-from twex import actions, crashlog, gamelog
+from twit import actions, crashlog, gamelog
 
 from . import fixtures_full as ff
 
@@ -48,8 +48,8 @@ class CrashFile(unittest.TestCase):
         self.desk = tmp / "desk"
         os.environ[crashlog.CRASH_DIR_ENV] = str(self.desk)
         self.addCleanup(os.environ.pop, crashlog.CRASH_DIR_ENV, None)
-        os.environ["TWEX_HOME"] = str(tmp / "twex-home")
-        self.addCleanup(os.environ.pop, "TWEX_HOME", None)
+        os.environ["TWIT_HOME"] = str(tmp / "twit-home")
+        self.addCleanup(os.environ.pop, "TWIT_HOME", None)
 
     def test_a_crash_leaves_one_file_with_everything(self):
         stand_in_game(self.game, crash=True)
@@ -59,7 +59,7 @@ class CrashFile(unittest.TestCase):
         self.assertEqual(got["exit_code"], 3)
         path = Path(got["crash_file"])
         self.assertEqual(path.parent, self.desk)
-        self.assertTrue(path.name.startswith("TWEX crash - mymod - ") and path.suffix == ".md")
+        self.assertTrue(path.name.startswith("TWIT crash - mymod - ") and path.suffix == ".md")
         text = path.read_text(encoding="utf-8")
         for part in ("exit code 3", "it wrote a crash report", "fatal error", "## What to do first",
                      "The game stopped on an unknown font type 'map_names_fallback'",   # triage's reading
@@ -136,7 +136,7 @@ class CrashFile(unittest.TestCase):
         self.assertTrue(out["started"])
         self.assertEqual(out["crash_file_folder"], str(self.desk))
         for _ in range(150):                                  # the watcher runs on its own
-            got = list(self.desk.glob("TWEX crash - mymod - *.md")) if self.desk.is_dir() else []
+            got = list(self.desk.glob("TWIT crash - mymod - *.md")) if self.desk.is_dir() else []
             if got:
                 break
             time.sleep(0.2)
@@ -147,7 +147,7 @@ class CrashFile(unittest.TestCase):
 
     def test_the_watcher_command(self):
         cmd = crashlog.watcher_command(self.mod, "C:/Games/M2", "m2ex")
-        self.assertEqual(cmd[1:], ["-m", "twex", "game-watch", str(self.mod), "--base-data", "C:/Games/M2",
+        self.assertEqual(cmd[1:], ["-m", "twit", "game-watch", str(self.mod), "--base-data", "C:/Games/M2",
                                    "--game", "m2ex"])
 
     def test_failure_reasons(self):

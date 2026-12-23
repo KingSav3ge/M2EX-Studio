@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fixtures import make_mod
 from test_signed_heights import add_hgt
-from twex.studio.edit import inspection
-from twex.studio.edit.mapdoc import MapDoc
+from twit.studio.edit import inspection
+from twit.studio.edit.mapdoc import MapDoc
 
 
 class InspectionTests(unittest.TestCase):

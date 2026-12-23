@@ -1,0 +1,6 @@
+From KingSav3ge/M2EX-Script-Templates at commit 858c231 (2026-12-22: main with the M2EX and REX script sets,
+the shared panel kit core, the DLVA UI framework and its panels, the engine UI hooks (PR #8) with its
+in-game fixes, PRs #10-#12, and the REX beliefs helpers (PR #7)), copied unchanged; tools/ is left out (TWIT has its own copies of the
+checkers in twit/script/nutcheck.py).
+MIT licence: see LICENSE. TWIT reads these files; it does not change them.
+https://github.com/KingSav3ge/M2EX-Script-Templates

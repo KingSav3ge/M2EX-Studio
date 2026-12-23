@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from twex.studio.game.vocab import GROUND, GROUND_TYPES  # noqa: E402
+from twit.studio.game.vocab import GROUND, GROUND_TYPES  # noqa: E402
 
 
 class GroundColours(unittest.TestCase):

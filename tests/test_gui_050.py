@@ -25,11 +25,11 @@ class Window(unittest.TestCase):
 
     def setUp(self):
         from tests.studio.fixtures import make_mod
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
-        for k, v in (("TWEX_SETTINGS", self.tmp / "s.ini"), ("TWEX_CONFIG", self.tmp / "config")):
+        for k, v in (("TWIT_SETTINGS", self.tmp / "s.ini"), ("TWIT_CONFIG", self.tmp / "config")):
             os.environ[k] = str(v)
             self.addCleanup(os.environ.pop, k, None)
         self.root = make_mod(self.tmp / "mod")
@@ -75,7 +75,7 @@ class Window(unittest.TestCase):
         self.assertTrue(self.win.results.isVisible())
 
     def test_closing_with_unsaved_map_edits_asks(self):
-        from twex.studio.edit import paint
+        from twit.studio.edit import paint
         import numpy as np
         self.win.show()
         self.win.show_map()
@@ -136,7 +136,7 @@ class Window(unittest.TestCase):
         self.assertEqual(got["method"], "msbuild")
 
     def test_archive_build_preview_and_save(self):
-        from twex.formats.archive import Archive
+        from twit.formats.archive import Archive
         files = self.tmp / "files"
         files.mkdir()
         (files / "a.txt").write_bytes(b"a")

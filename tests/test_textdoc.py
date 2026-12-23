@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex.formats.text import TextDoc, clean_lines, indent_of, read_text
+from twit.formats.text import TextDoc, clean_lines, indent_of, read_text
 
 
 class TextDocTests(unittest.TestCase):
@@ -77,9 +77,9 @@ class TextDocTests(unittest.TestCase):
         self.assertEqual(clean_lines("; c\n\n a ; b\n"), [(3, "a")])
 
     def test_real_files_round_trip(self):
-        ref = os.environ.get("TWEX_REFERENCE")
+        ref = os.environ.get("TWIT_REFERENCE")
         if not ref or not Path(ref).is_dir():
-            self.skipTest("set TWEX_REFERENCE to a folder of real mod files")
+            self.skipTest("set TWIT_REFERENCE to a folder of real mod files")
         seen = 0
         for p in Path(ref).rglob("*.txt"):
             raw = p.read_bytes()

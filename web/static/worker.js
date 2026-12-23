@@ -1,4 +1,4 @@
-// Runs TWEX's map editor (Python) away from the page, so the page stays
+// Runs TWIT's map editor (Python) away from the page, so the page stays
 // responsive. Files come in from the folder the person chose; nothing is
 // sent anywhere.
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
@@ -12,7 +12,7 @@ async function start() {
   py = await loadPyodide({ indexURL: PYODIDE });
   say("Loading NumPy and Pillow…");
   await py.loadPackage(["numpy", "pillow"], { messageCallback: () => {} });
-  say("Loading TWEX's map editor…");
+  say("Loading TWIT's map editor…");
   const res = await fetch("engine.zip");
   if (!res.ok) throw new Error("engine.zip is missing. Run python web/build.py.");
   py.FS.mkdirTree("/engine");

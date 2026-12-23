@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from twex import actions
-from twex.ex import eop
+from twit import actions
+from twit.ex import eop
 
 API = """class Character {
     // string (read-only) - Full name.
@@ -125,16 +125,16 @@ def _mod(tmp: Path) -> Path:
 class Eop(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.old = os.environ.get("TWEX_HOME")
-        os.environ["TWEX_HOME"] = str(Path(self.tmp.name) / "home")
+        self.old = os.environ.get("TWIT_HOME")
+        os.environ["TWIT_HOME"] = str(Path(self.tmp.name) / "home")
         self.engine = _engine(Path(self.tmp.name))
         self.root = _mod(Path(self.tmp.name))
 
     def tearDown(self):
         if self.old is None:
-            os.environ.pop("TWEX_HOME", None)
+            os.environ.pop("TWIT_HOME", None)
         else:
-            os.environ["TWEX_HOME"] = self.old
+            os.environ["TWIT_HOME"] = self.old
         self.tmp.cleanup()
 
     def test_detect_and_files(self):
@@ -179,9 +179,9 @@ class Eop(unittest.TestCase):
         self.assertIn("::game.runConsoleCommand(", out)
         self.assertIn("::names", out)
         self.assertIn(".len()", out)
-        self.assertIn("TWEX:", out)
+        self.assertIn("TWIT:", out)
         self.assertIn('require("myconfig")', out)
-        self.assertIn('null /* TWEX: removed M2TWEOPFBX.addFbxModel', out)
+        self.assertIn('null /* TWIT: removed M2TWEOPFBX.addFbxModel', out)
         self.assertIn("M2TWEOP.callConsole", str(r["mapped"]))
         self.assertTrue(r["notes"])
         with self.assertRaises(ValueError):

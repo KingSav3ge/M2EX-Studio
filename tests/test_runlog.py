@@ -1,4 +1,4 @@
-"""The run log and twex stats, the MCP server outliving a bug, and the false alarms found on AWiTW and DLVA."""
+"""The run log and twit stats, the MCP server outliving a bug, and the false alarms found on AWiTW and DLVA."""
 import importlib.util
 import io
 import json
@@ -9,11 +9,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from twex import actions, readable, runlog
-from twex.cli import main
-from twex.formats import modeldb
-from twex.mcp import server
-from twex.mod import Mod
+from twit import actions, readable, runlog
+from twit.cli import main
+from twit.formats import modeldb
+from twit.mcp import server
+from twit.mod import Mod
 
 from . import fixtures_full as ff
 
@@ -40,7 +40,7 @@ class Base(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
-        env = mock.patch.dict(os.environ, {"TWEX_CONFIG": str(self.tmp / "cfg"), "TWEX_RUN_LOG": "1"})
+        env = mock.patch.dict(os.environ, {"TWIT_CONFIG": str(self.tmp / "cfg"), "TWIT_RUN_LOG": "1"})
         env.start()
         self.addCleanup(env.stop)
         self.mod = ff.make_m2ex_mod(self.tmp / "m2")
@@ -55,9 +55,9 @@ class Runs(Base):
         cli("games")
         ff.edit(self.mod / STRAT, "unit\t\tCog", "unit\t\tGalleon")
         self.assertEqual(cli("check", self.mod)[0], 1)
-        self.assertTrue(tool("twex_check", mod=str(self.tmp / "nowhere"))[0])
-        with mock.patch.dict(server.TOOLS, {"twex_broken": ("", server._schema({}, ()), lambda a: [][3])}):
-            tool("twex_broken")
+        self.assertTrue(tool("twit_check", mod=str(self.tmp / "nowhere"))[0])
+        with mock.patch.dict(server.TOOLS, {"twit_broken": ("", server._schema({}, ()), lambda a: [][3])}):
+            tool("twit_broken")
         got = [(r["via"], r["tool"], r["outcome"]) for r in self.lines()]
         self.assertEqual(got, [("cli", "games", "ok"), ("cli", "check", "problems"), ("mcp", "check", "refused"),
                                ("mcp", "broken", "crashed")])
@@ -74,9 +74,9 @@ class Runs(Base):
 
     def test_off_and_stats_itself_write_nothing(self):
         cli("stats")
-        tool("twex_stats")
+        tool("twit_stats")
         self.assertEqual(self.lines(), [])
-        with mock.patch.dict(os.environ, {"TWEX_RUN_LOG": "0"}):
+        with mock.patch.dict(os.environ, {"TWIT_RUN_LOG": "0"}):
             cli("check", self.mod)
             self.assertFalse(actions.stats()["recording"])
         self.assertFalse(runlog.folder().exists())
@@ -136,14 +136,14 @@ class Issues(Base):
         self.assertIn("1 back", text)
         self.assertIn("strat.unit_unknown", text)
 
-    def test_a_new_twex_does_not_count_as_solving(self):
+    def test_a_new_twit_does_not_count_as_solving(self):
         ff.edit(self.mod / STRAT, "unit\t\tCog", "unit\t\tGalleon")
         cli("check", self.mod)
         ff.edit(self.mod / STRAT, "unit\t\tGalleon", "unit\t\tCog")
         with mock.patch.object(runlog, "__version__", "9.9"):
             cli("check", self.mod)
         ch = self.last()["since_the_check_before"]
-        self.assertEqual((ch["solved"], ch["cleared_by_twex"]), (0, 1))
+        self.assertEqual((ch["solved"], ch["cleared_by_twit"]), (0, 1))
 
     def test_a_broken_rule_solves_nothing(self):
         ff.edit(self.mod / STRAT, "unit\t\tCog", "unit\t\tGalleon")
@@ -156,10 +156,10 @@ class Issues(Base):
 
 class Server(Base):
     def test_a_bug_in_one_tool_leaves_the_server_running(self):
-        asked = [{"id": 1, "method": "tools/call", "params": {"name": "twex_broken"}},
+        asked = [{"id": 1, "method": "tools/call", "params": {"name": "twit_broken"}},
                  {"id": 2, "method": "ping"}]
         out = io.StringIO()
-        with mock.patch.dict(server.TOOLS, {"twex_broken": ("", server._schema({}, ()), lambda a: [][3])}), \
+        with mock.patch.dict(server.TOOLS, {"twit_broken": ("", server._schema({}, ()), lambda a: [][3])}), \
                 redirect_stderr(io.StringIO()):
             server.serve(io.StringIO("\n".join(map(json.dumps, asked))), out)
         first, second = map(json.loads, out.getvalue().splitlines())
@@ -172,9 +172,9 @@ class Server(Base):
 class Window(Base):
     def test_the_window_records_and_shows_runs(self):
         from PySide6.QtWidgets import QApplication
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         app = QApplication.instance() or QApplication([])
-        with mock.patch.dict(os.environ, {"TWEX_SETTINGS": str(self.tmp / "s.ini")}):
+        with mock.patch.dict(os.environ, {"TWIT_SETTINGS": str(self.tmp / "s.ini")}):
             win = MainWindow(str(self.mod), background=False)
             self.addCleanup(win.close)
             win.do_check()
@@ -234,7 +234,7 @@ class FalseAlarms(Base):
         self.assertEqual(([b.text for b in sc.bad], sc.trailing), (["spain", "france"], []))
 
     def test_a_byte_order_mark_before_the_battle_ai(self):
-        from twex.ai import bai
+        from twit.ai import bai
         body = b'<?xml version="1.0"?>\r\n<config><gta><assault-dist>20</assault-dist></gta></config>\r\n'
         p = self.tmp / "config_ai_battle.xml"
         p.write_bytes(b"\xef\xbb\xbf" + body)

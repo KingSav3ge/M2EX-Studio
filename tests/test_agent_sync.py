@@ -1,10 +1,10 @@
-"""TWEX and the M2EX modding agent it ships (twex-agent) stay in step.
+"""TWIT and the M2EX modding agent it ships (twit-agent) stay in step.
 
-The agent's prompts, skill and references name TWEX's MCP tools and commands. These tests fail
-when the agent names a tool or command TWEX doesn't have, when the skill's tool map leaves out one
-TWEX has, when the counts or versions the agent states are out of date, or when the agent's own
+The agent's prompts, skill and references name TWIT's MCP tools and commands. These tests fail
+when the agent names a tool or command TWIT doesn't have, when the skill's tool map leaves out one
+TWIT has, when the counts or versions the agent states are out of date, or when the agent's own
 self-test fails. Change a command or tool, and the tool map in
-src/twex/agents/twex-agent/plugins/twex-agent/skills/twex-modding/SKILL.md changes with it.
+src/twit/agents/twit-agent/plugins/twit-agent/skills/twit-modding/SKILL.md changes with it.
 """
 import argparse
 import json
@@ -15,17 +15,17 @@ import subprocess
 import sys
 import unittest
 
-import twex
-from twex import agents, cli
-from twex.mcp import server
+import twit
+from twit import agents, cli
+from twit.mcp import server
 
-SKILL_DIR = agents.PLUGIN / "skills" / "twex-modding"
+SKILL_DIR = agents.PLUGIN / "skills" / "twit-modding"
 SKILL = SKILL_DIR / "SKILL.md"
-SRC = Path(twex.__file__).resolve().parent.parent
+SRC = Path(twit.__file__).resolve().parent.parent
 
-# Commands the agent names on purpose although TWEX lacks them: each is a gap it reports.
-NAMED_AS_GAPS = {("script", "compat")}     # twex-coverage.md: `--out` points to a command that does not exist
-TOOL_RE = re.compile(r"\btwex_[a-z_]+[a-z]\b")
+# Commands the agent names on purpose although TWIT lacks them: each is a gap it reports.
+NAMED_AS_GAPS = {("script", "compat")}     # twit-coverage.md: `--out` points to a command that does not exist
+TOOL_RE = re.compile(r"\btwit_[a-z_]+[a-z]\b")
 STUDIO_RE = re.compile(r"\bstudio_[a-z_]+[a-z]\b")
 SPAN_RE = re.compile(r"`([^`\n]+)`")
 
@@ -36,7 +36,7 @@ def agent_texts():
 
 
 def command_paths():
-    """Every `twex` command, as tuples of words: ('check',), ('engine', 'build'), ..."""
+    """Every `twit` command, as tuples of words: ('check',), ('engine', 'build'), ..."""
     out = set()
 
     def walk(p, pre):
@@ -52,8 +52,8 @@ def command_paths():
 
 
 def map_commands():
-    from twex.studio import cli as map_cli
-    return set(re.findall(r"^\s+twex map ([a-z-]+)", map_cli.USAGE, re.M))
+    from twit.studio import cli as map_cli
+    return set(re.findall(r"^\s+twit map ([a-z-]+)", map_cli.USAGE, re.M))
 
 
 def studio_tools():
@@ -63,18 +63,18 @@ def studio_tools():
 
 def tool_map_section():
     text = SKILL.read_text("utf-8")
-    start = text.index("## TWEX tool map")
+    start = text.index("## TWIT tool map")
     return text[start:text.index("\n## ", start + 3)]
 
 
 def spans_as_commands(text, short_forms=False):
-    """The commands a text names in code spans: `twex engine build --run`, and in the tool map's
+    """The commands a text names in code spans: `twit engine build --run`, and in the tool map's
     brackets the short forms (`engine build --run`). Alternatives (`script events|conditions`)
     count each. Returns (path words, the span) pairs."""
     found = []
     for span in SPAN_RE.findall(text):
         words = span.replace("\\|", "|").split()      # `a\|b` in a Markdown table is a|b
-        if words and words[0] == "twex":
+        if words and words[0] == "twit":
             words = words[1:]
         elif not short_forms:
             continue
@@ -101,13 +101,13 @@ def resolve(words, paths, maps):
 
 
 class ToolsTheAgentNames(unittest.TestCase):
-    def test_every_twex_tool_named_is_served(self):
+    def test_every_twit_tool_named_is_served(self):
         named = {}
         for p, text in agent_texts().items():
             for n in TOOL_RE.findall(text):
                 named.setdefault(n, p.name)
         missing = {n: f for n, f in named.items() if n not in server.TOOLS}
-        self.assertEqual(missing, {}, "the agent names MCP tools TWEX doesn't serve")
+        self.assertEqual(missing, {}, "the agent names MCP tools TWIT doesn't serve")
 
     def test_every_studio_tool_named_is_served(self):
         served = studio_tools()
@@ -118,7 +118,7 @@ class ToolsTheAgentNames(unittest.TestCase):
             for n in STUDIO_RE.findall(text):
                 named.setdefault(n, p.name)
         missing = {n: f for n, f in named.items() if n not in served}
-        self.assertEqual(missing, {}, "the agent names map editor tools TWEX doesn't serve")
+        self.assertEqual(missing, {}, "the agent names map editor tools TWIT doesn't serve")
 
     def test_every_command_named_exists(self):
         paths, maps = command_paths(), map_commands()
@@ -127,24 +127,24 @@ class ToolsTheAgentNames(unittest.TestCase):
         for p, text in agent_texts().items():
             pairs = spans_as_commands(text, short_forms=(p == SKILL))
             for words, span in pairs:
-                if p == SKILL and not span.startswith("twex") and words[0] not in firsts:
+                if p == SKILL and not span.startswith("twit") and words[0] not in firsts:
                     continue        # a short form that names no command is just a word in backticks
                 if resolve(words, paths, maps) is None and words[:2] not in NAMED_AS_GAPS:
                     bad.append(f"{p.relative_to(agents.ROOT)}: `{span}`")
-        self.assertEqual(bad, [], "the agent names commands TWEX doesn't have")
+        self.assertEqual(bad, [], "the agent names commands TWIT doesn't have")
 
 
-class TheToolMapCoversTWEX(unittest.TestCase):
-    def test_every_twex_tool_is_in_the_tool_map(self):
+class TheToolMapCoversTWIT(unittest.TestCase):
+    def test_every_twit_tool_is_in_the_tool_map(self):
         section = tool_map_section()
         self.assertEqual(sorted(set(server.TOOLS) - set(TOOL_RE.findall(section))), [],
-                         "MCP tools TWEX serves that the skill's tool map leaves out")
+                         "MCP tools TWIT serves that the skill's tool map leaves out")
 
     def test_every_command_is_in_the_tool_map(self):
         paths, maps = command_paths(), map_commands()
         named = {resolve(w, paths, maps) for w, _ in spans_as_commands(tool_map_section(), short_forms=True)}
         self.assertEqual(sorted(" ".join(p) for p in paths - named), [],
-                         "commands TWEX has that the skill's tool map leaves out")
+                         "commands TWIT has that the skill's tool map leaves out")
 
     def test_every_studio_tool_is_in_the_skill(self):
         served = studio_tools()
@@ -157,8 +157,8 @@ class TheToolMapCoversTWEX(unittest.TestCase):
 
     def test_the_counts_the_agent_states(self):
         section = tool_map_section()
-        m = re.search(r"serves (\d+) `twex_\*` tools", section)
-        self.assertTrue(m, "the tool map should say how many twex_* tools TWEX serves")
+        m = re.search(r"serves (\d+) `twit_\*` tools", section)
+        self.assertTrue(m, "the tool map should say how many twit_* tools TWIT serves")
         self.assertEqual(int(m.group(1)), len(server.TOOLS))
         served = studio_tools()
         if served is not None:
@@ -166,37 +166,37 @@ class TheToolMapCoversTWEX(unittest.TestCase):
             self.assertTrue(m)
             self.assertEqual(int(m.group(1)), len(served))
             readme = (agents.ROOT / "README.md").read_text("utf-8")
-            m = re.search(r"with (\d+) tools \((\d+) `twex_\*`,\s+and (\d+) `studio_\*`", readme)
+            m = re.search(r"with (\d+) tools \((\d+) `twit_\*`,\s+and (\d+) `studio_\*`", readme)
             self.assertTrue(m, "the README should say how many tools /mcp lists")
             self.assertEqual(tuple(map(int, m.groups())),
                              (len(server.TOOLS) + len(served), len(server.TOOLS), len(served)))
 
 
 class Versions(unittest.TestCase):
-    def test_the_tool_map_is_for_this_twex(self):
-        m = re.search(r"## TWEX tool map \((\d+\.\d+)\)", SKILL.read_text("utf-8"))
+    def test_the_tool_map_is_for_this_twit(self):
+        m = re.search(r"## TWIT tool map \((\d+\.\d+)\)", SKILL.read_text("utf-8"))
         self.assertTrue(m)
-        self.assertEqual(m.group(1), ".".join(twex.__version__.split(".")[:2]))
-        cover = (SKILL_DIR / "references" / "twex-coverage.md").read_text("utf-8")
+        self.assertEqual(m.group(1), ".".join(twit.__version__.split(".")[:2]))
+        cover = (SKILL_DIR / "references" / "twit-coverage.md").read_text("utf-8")
         self.assertIn(f"current release ({m.group(1)})", cover)
 
     def test_one_agent_version_everywhere(self):
         v = agents.version()
         market = json.loads((agents.ROOT / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
-        self.assertEqual([p["version"] for p in market["plugins"] if p["name"] == "twex-agent"], [v])
+        self.assertEqual([p["version"] for p in market["plugins"] if p["name"] == "twit-agent"], [v])
         readme = (agents.ROOT / "README.md").read_text("utf-8")
-        self.assertIn(f"(twex-agent) {v}\n", readme.splitlines(True)[0])
-        for doc in ("README.md", "NOTICE.md"):          # TWEX's own, in a source checkout
+        self.assertIn(f"(twit-agent) {v}\n", readme.splitlines(True)[0])
+        for doc in ("README.md", "NOTICE.md"):          # TWIT's own, in a source checkout
             path = SRC.parent / doc
             if path.is_file():
-                want = f"twex-agent) {v}" if doc == "NOTICE.md" else f"twex-agent {v}"
-                self.assertTrue(want in path.read_text("utf-8"), f"TWEX's {doc} should name {want}")
+                want = f"twit-agent) {v}" if doc == "NOTICE.md" else f"twit-agent {v}"
+                self.assertTrue(want in path.read_text("utf-8"), f"TWIT's {doc} should name {want}")
 
-    def test_the_twex_the_readme_asks_for_is_not_newer(self):
+    def test_the_twit_the_readme_asks_for_is_not_newer(self):
         readme = (agents.ROOT / "README.md").read_text("utf-8")
-        m = re.search(r"TWEX (\d+)\.(\d+)\.(\d+) or later", readme)
+        m = re.search(r"TWIT (\d+)\.(\d+)\.(\d+) or later", readme)
         self.assertTrue(m)
-        have = tuple(int(x) for x in re.findall(r"\d+", twex.__version__)[:3])
+        have = tuple(int(x) for x in re.findall(r"\d+", twit.__version__)[:3])
         self.assertLessEqual(tuple(map(int, m.groups())), have)
 
 

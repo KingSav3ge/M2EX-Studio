@@ -15,8 +15,8 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.edit import generate as G, realworld as R  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.edit import generate as G, realworld as R  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
 
 CLIMATES = (b"climates\r\n{\r\n\tsandy_desert\r\n\ttemperate_deciduous_forest\r\n}\r\n"
             b"climate sandy_desert\r\n{\r\n\tcolour 255 0 0\r\n}\r\n"

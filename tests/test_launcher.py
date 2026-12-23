@@ -1,4 +1,4 @@
-"""The double-click launcher's own logic (launcher/twex_launch.py), without installing anything."""
+"""The double-click launcher's own logic (launcher/twit_launch.py), without installing anything."""
 import importlib.util
 from pathlib import Path
 import shutil
@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parents[1]
 
 
 def load():
-    spec = importlib.util.spec_from_file_location("twex_launch", HERE / "launcher" / "twex_launch.py")
+    spec = importlib.util.spec_from_file_location("twit_launch", HERE / "launcher" / "twit_launch.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -22,7 +22,7 @@ class Launcher(unittest.TestCase):
         self.L = load()
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.root = Path(self._tmp.name) / "TWEX"
+        self.root = Path(self._tmp.name) / "TWIT"
         (self.root / "launcher").mkdir(parents=True)
         shutil.copy(HERE / "pyproject.toml", self.root / "pyproject.toml")
 
@@ -33,13 +33,13 @@ class Launcher(unittest.TestCase):
         return py
 
     def test_the_bat_and_the_script_are_where_the_bat_looks(self):
-        bat = (HERE / "TWEX.bat").read_bytes()
+        bat = (HERE / "TWIT.bat").read_bytes()
         self.assertIn(b"\r\n", bat)
         self.assertNotIn(b"\n", bat.replace(b"\r\n", b""))          # every line ends CRLF, as cmd.exe wants
-        self.assertIn(rb"%HERE%launcher\twex_launch.py", bat)
+        self.assertIn(rb"%HERE%launcher\twit_launch.py", bat)
         self.assertNotIn(b"&", bat.replace(b">nul", b""))           # no stray & for cmd.exe to read as a command
         self.assertTrue((HERE / "packaging" / "build_exe.bat").is_file())
-        self.assertTrue((HERE / "packaging" / "twex.spec").is_file())
+        self.assertTrue((HERE / "packaging" / "twit.spec").is_file())
 
     def test_setup_is_needed_until_it_has_finished_for_this_folder_and_version(self):
         self.assertIn("first run", self.L.needs_setup(self.root))
@@ -77,8 +77,8 @@ class Launcher(unittest.TestCase):
 
     def test_commands(self):
         w = self.L.window_command(self.root, "C:/mods/m")
-        self.assertEqual(w[1:], ["-m", "twex", "gui", "C:/mods/m"])
-        self.assertEqual(self.L.cli_command(self.root, ["--text", "about"])[1:], ["-m", "twex", "--text", "about"])
+        self.assertEqual(w[1:], ["-m", "twit", "gui", "C:/mods/m"])
+        self.assertEqual(self.L.cli_command(self.root, ["--text", "about"])[1:], ["-m", "twit", "--text", "about"])
 
     def test_main_opens_the_window_once_set_up(self):
         self.fake_venv()

@@ -14,7 +14,7 @@ try:
 except ImportError:
     HAVE_QT = False
 
-from twex import actions, cli
+from twit import actions, cli
 from . import fixtures_full as ff
 from .test_archive import write_pak
 from .test_engine import fake_package, fake_source
@@ -119,7 +119,7 @@ class Coverage(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_QT, "PySide6 isn't installed")
     def test_the_window_has_each_method(self):
-        from twex.gui import window
+        from twit.gui import window
         for cmd, name in CLI_TO_WINDOW.items():
             self.assertTrue(hasattr(window.MainWindow, name) or hasattr(window, name) or name == "about", cmd)
 
@@ -131,12 +131,12 @@ class Tools(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
-        os.environ["TWEX_SETTINGS"] = str(self.tmp / "settings.ini")
-        self.addCleanup(os.environ.pop, "TWEX_SETTINGS", None)
+        os.environ["TWIT_SETTINGS"] = str(self.tmp / "settings.ini")
+        self.addCleanup(os.environ.pop, "TWIT_SETTINGS", None)
         self.game_dir = self.tmp / "game"
         self.mod = ff.make_m2ex_mod(self.game_dir / "mods" / "mymod")
         (self.game_dir / "M2EX.exe").write_bytes(b"MZ")
@@ -163,7 +163,7 @@ class Tools(unittest.TestCase):
         how = self.win.do_play(start=False)
         self.assertFalse(how["started"])
         self.assertIn("M2EX.exe", how["command"][0])
-        with mock.patch("twex.crashlog.start_watcher") as watcher:      # it starts the game and keeps the logs
+        with mock.patch("twit.crashlog.start_watcher") as watcher:      # it starts the game and keeps the logs
             self.assertTrue(self.win.do_play()["started"])
             watcher.assert_called_once()
         self.win.copy_dest.setText(str(self.tmp / "copy"))
@@ -309,9 +309,9 @@ class Tools(unittest.TestCase):
         self.assertFalse(plan["saved"])
 
     def test_agents_and_mcp(self):
-        from twex.gui.window import mcp_command, mcp_setup_text
+        from twit.gui.window import mcp_command, mcp_setup_text
         self.assertEqual(len(self.win.ticked_agents()), 33)
-        self.assertEqual(self.win.ticked_agents()[0], "twex-modder")
+        self.assertEqual(self.win.ticked_agents()[0], "twit-modder")
         self.win.agent_table.item(1, 0).setCheckState(Qt.Unchecked)
         project = self.tmp / "repo"
         project.mkdir()
@@ -323,21 +323,21 @@ class Tools(unittest.TestCase):
         self.assertFalse(self.win.do_agents_plugin()["saved"])
         self.assertFalse((self.tmp / "plugin").exists())
         self.assertEqual(mcp_command()[-1], "mcp")
-        self.assertIn("claude mcp add twex", mcp_setup_text())
+        self.assertIn("claude mcp add twit", mcp_setup_text())
         self.assertGreater(len(self.win.do_mcp_tools()["tools"]), 30)
 
     def test_history_of_another_folder_and_undo(self):
         project = self.tmp / "repo"
         project.mkdir()
-        actions.agents_install(project, ["twex-validator"], do_save=True)
+        actions.agents_install(project, ["twit-validator"], do_save=True)
         self.win.hist_folder.setText(str(project))
         self.assertEqual(self.win.history.rowCount(), 1)
         self.win.history.selectRow(0)
         self.win.do_undo(ask=False)
-        self.assertFalse((project / ".claude/agents/twex-validator.md").exists())
+        self.assertFalse((project / ".claude/agents/twit-validator.md").exists())
 
     def test_settings_remember_the_mod(self):
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         self.win.base.setText(str(self.game_dir))
         self.win.close()
         again = MainWindow(background=False)

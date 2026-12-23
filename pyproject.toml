@@ -3,29 +3,29 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "twex-studio"
+name = "twit-studio"
 version = "1.3.3"
-description = "Total War Extended: Engine & Mod Building Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
+description = "Total War Interactive Tool: Engine & Mod Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 license = {text = "CC-BY-NC-SA-4.0 plus a source-availability requirement; see LICENSE.md"}
 
 [project.urls]
-Repository = "https://github.com/KingSav3ge/TWEX-EMBT"
+Repository = "https://github.com/KingSav3ge/TWIT-EMT"
 
 [project.optional-dependencies]
 map = ["numpy>=1.24", "Pillow>=9.5"]
 gui = ["PySide6>=6.5", "numpy>=1.24", "Pillow>=9.5"]
 
 [project.scripts]
-twex = "twex.cli:main"
+twit = "twit.cli:main"
 
 [project.gui-scripts]
-twex-window = "twex.gui:main"
+twit-window = "twit.gui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-twex = ["agents/twex-agent/**/*", "agents/twex-agent/.claude-plugin/*", "agents/twex-agent/plugins/twex-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twex_anim_bridge/*"]
+twit = ["agents/twit-agent/**/*", "agents/twit-agent/.claude-plugin/*", "agents/twit-agent/plugins/twit-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twit_anim_bridge/*"]

@@ -4,8 +4,8 @@ import struct
 import tempfile
 import unittest
 
-from twex import actions
-from twex.formats.archive import Archive, ArchiveError, lzo1x_decompress
+from twit import actions
+from twit.formats.archive import Archive, ArchiveError, lzo1x_decompress
 
 try:
     import lzo

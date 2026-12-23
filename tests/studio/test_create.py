@@ -12,13 +12,13 @@ sys.path.insert(0, str(HERE))
 
 from test_dataedit import Base  # noqa: E402
 from test_modeldb import db_text, entry  # noqa: E402
-from twex.studio.edit import create, save  # noqa: E402
-from twex.studio.edit.create import (Assets, BuildingSpec, CharacterSpec, Target, UnitSpec,  # noqa: E402
+from twit.studio.edit import create, save  # noqa: E402
+from twit.studio.edit.create import (Assets, BuildingSpec, CharacterSpec, Target, UnitSpec,  # noqa: E402
                                   plan_building, plan_character, plan_unit, resolve)
-from twex.studio.edit.dataedit import DataSession  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.formats.modeldb import ModelDb  # noqa: E402
-from twex.studio.game.moddata import ModData  # noqa: E402
+from twit.studio.edit.dataedit import DataSession  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.formats.modeldb import ModelDb  # noqa: E402
+from twit.studio.game.moddata import ModData  # noqa: E402
 
 
 class Create(Base):
@@ -167,7 +167,7 @@ class Create(Base):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication, QWidget
         app = QApplication.instance() or QApplication([])
-        from twex.studio.ui.create import CreateDialog
+        from twit.studio.ui.create import CreateDialog
 
         class FakeWindow(QWidget):
             plans = []
@@ -205,7 +205,7 @@ class Create(Base):
 
 
     def test_descriptions(self):
-        from twex.studio.edit import describe as D
+        from twit.studio.edit import describe as D
         us, bs = DataSession(self.doc, "units"), DataSession(self.doc, "buildings")
         d = D.unit(self.md, us, "Spear Militia")
         self.assertIn("Attack 4, charge 2", d.text())

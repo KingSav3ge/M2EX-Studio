@@ -10,10 +10,10 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.check import rules  # noqa: E402
-from twex.studio.edit import modimport, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.game.moddata import ModData, read_strings  # noqa: E402
+from twit.studio.check import rules  # noqa: E402
+from twit.studio.edit import modimport, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.game.moddata import ModData, read_strings  # noqa: E402
 
 
 def snapshot(root):
@@ -271,7 +271,7 @@ class LessonsFromDLVA(unittest.TestCase):
         self.assertEqual([f.message.split(" tests for the faction ")[1].split()[0] for f in rep.findings], ["hre"])
 
     def test_modeldb_names_with_apostrophes(self):
-        from twex.studio.game.moddata import modeldb_names
+        from twit.studio.game.moddata import modeldb_names
         db = self.data / "unit_models" / "battle_models.modeldb"
         db.parent.mkdir(parents=True, exist_ok=True)
         db.write_bytes(b"22 serialization::archive 3 0 0 0 0 1203 0 0 \n12 khan's_guard 1 4 None 5 mongols 30 "
@@ -300,7 +300,7 @@ class LessonsFromDLVA(unittest.TestCase):
         twin_rel = "data/text/english/imperial_campaign_regions_and_settlement_names.txt"
         self.assertIn(twin_rel, rels)
         save.apply(p)
-        from twex.studio.game.names import NamesFile
+        from twit.studio.game.names import NamesFile
         t = NamesFile.read(twin)
         self.assertEqual(t.get("A_Province"), "Arland")
         self.assertEqual(t.get("Btown"), "Bburg")                  # its own differences kept

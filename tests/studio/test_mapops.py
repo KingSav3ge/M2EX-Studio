@@ -13,9 +13,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.check import rules  # noqa: E402
-from twex.studio.edit import mapops, objects as O, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.check import rules  # noqa: E402
+from twit.studio.edit import mapops, objects as O, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
 
 
 def snapshot(root):

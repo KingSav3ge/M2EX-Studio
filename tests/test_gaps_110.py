@@ -7,13 +7,13 @@ import tempfile
 import unittest
 import zipfile
 
-from twex import actions, cli, dump, saves
-from twex.mod import Mod
-from twex.sound import descr as sdescr, pack as spack
-from twex.texture import fmt as tfmt
-from twex.lang import strings as lstr
-from twex.battles import categories as bcat
-from twex.settings import cfg as scfg
+from twit import actions, cli, dump, saves
+from twit.mod import Mod
+from twit.sound import descr as sdescr, pack as spack
+from twit.texture import fmt as tfmt
+from twit.lang import strings as lstr
+from twit.battles import categories as bcat
+from twit.settings import cfg as scfg
 from . import fixtures
 
 
@@ -257,7 +257,7 @@ class Release(Base):
         pk = self.root / "rel.zip"
         actions.release_package(str(self.mod), str(pk), do_save=True)
         names = zipfile.ZipFile(pk).namelist()
-        self.assertIn("mymod/twex-manifest.json", names)
+        self.assertIn("mymod/twit-manifest.json", names)
         self.assertFalse(any(".twex/" in n for n in names))
         actions.release_manifest(str(self.mod), do_save=True)
         self.assertTrue(actions.release_verify(str(self.mod))["ok"])

@@ -1,4 +1,4 @@
-"""Install the TWEX skills, agents and MCP configuration for Codex."""
+"""Install the TWIT skills, agents and MCP configuration for Codex."""
 import argparse
 from datetime import datetime
 import hashlib
@@ -11,10 +11,10 @@ import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parent
-BEGIN = "# BEGIN TWEX CODEX"
-END = "# END TWEX CODEX"
+BEGIN = "# BEGIN TWIT CODEX"
+END = "# END TWIT CODEX"
 HEADER = re.compile(r"(?m)^\[\[?([^\[\]\r\n]+)\]\]?[ \t]*(?:#[^\r\n]*)?\r?$")
-BLOCK = re.compile(r"(?ms)^# BEGIN TWEX CODEX\r?\n.*?^# END TWEX CODEX(?:\r?\n|$)")
+BLOCK = re.compile(r"(?ms)^# BEGIN TWIT CODEX\r?\n.*?^# END TWIT CODEX(?:\r?\n|$)")
 
 
 def digest(data):
@@ -39,14 +39,14 @@ def atomic_write(path, data):
 
 def config_block(hook):
     python = ROOT / "runtime/python.exe"
-    if not python.is_file() and not (ROOT / "TWEX").is_dir():
-        python = Path(sys.executable)  # run from the TWEX-EMBT repository, not the bundle
-    server = ROOT / "bin/twex_mcp.py"
-    guard = ROOT / "codex/hooks/twex_edit_guard.py"
+    if not python.is_file() and not (ROOT / "TWIT").is_dir():
+        python = Path(sys.executable)  # run from the TWIT-EMT repository, not the bundle
+    server = ROOT / "bin/twit_mcp.py"
+    guard = ROOT / "codex/hooks/twit_edit_guard.py"
     if not python.is_file():
         raise ValueError(f"Missing bundled Python at {python}")
     lines = [
-        BEGIN, "[mcp_servers.twex]", f"command = {quoted(python)}",
+        BEGIN, "[mcp_servers.twit]", f"command = {quoted(python)}",
         f'args = ["-B", {quoted(server)}]', "startup_timeout_sec = 60",
         "tool_timeout_sec = 1800",
     ]
@@ -56,27 +56,27 @@ def config_block(hook):
             "", "[[hooks.PreToolUse]]", 'matcher = "^apply_patch$"',
             "[[hooks.PreToolUse.hooks]]", 'type = "command"',
             f"command = {quoted(command)}", f"command_windows = {quoted(command)}",
-            "timeout = 15", 'statusMessage = "Backing up TWEX mod edits"',
+            "timeout = 15", 'statusMessage = "Backing up TWIT mod edits"',
         ]
     return "\n".join(lines + [END, ""])
 
 
 def without_unmarked_block(content, root):
-    """The configuration without TWEX's tables, for when the marker comments are gone.
+    """The configuration without TWIT's tables, for when the marker comments are gone.
 
     The Codex app rewrites config.toml when it saves a setting: it drops comments and lays the
     values out its own way. The tables are recognised by the installed folder in the receipt.
     Anything that isn't exactly as installed is refused, and so is a cut that would change
     any other setting."""
-    changed = ValueError("The TWEX settings in config.toml have no markers and aren't as installed, "
+    changed = ValueError("The TWIT settings in config.toml have no markers and aren't as installed, "
                          "leaving them untouched")
     root = Path(root)
     parsed = tomllib.loads(content)
-    server = dict(parsed.get("mcp_servers", {}).get("twex", {}))
+    server = dict(parsed.get("mcp_servers", {}).get("twit", {}))
     if not isinstance(server.pop("command", None), str) or server != {
-            "args": ["-B", str(root / "bin/twex_mcp.py")], "startup_timeout_sec": 60, "tool_timeout_sec": 1800}:
+            "args": ["-B", str(root / "bin/twit_mcp.py")], "startup_timeout_sec": 60, "tool_timeout_sec": 1800}:
         raise changed
-    guard = str(root / "codex/hooks/twex_edit_guard.py")
+    guard = str(root / "codex/hooks/twit_edit_guard.py")
     groups = parsed.get("hooks", {}).get("PreToolUse", [])
     ours = [i for i, g in enumerate(groups)
             if any(guard in str(h.get("command", "")) for h in g.get("hooks", []))]
@@ -90,21 +90,21 @@ def without_unmarked_block(content, root):
                 or hook["command"] != hook["command_windows"] or hook["timeout"] != 15):
             raise changed
 
-    # Cut the text from each of TWEX's table headers to the next header.
+    # Cut the text from each of TWIT's table headers to the next header.
     heads = list(HEADER.finditer(content))
     kept, group = [content[:heads[0].start()] if heads else content], -1
     for i, head in enumerate(heads):
         name = head.group(1).strip()
         if name == "hooks.PreToolUse":
             group += 1
-        ours_here = name == "mcp_servers.twex" or (
+        ours_here = name == "mcp_servers.twit" or (
             (name == "hooks.PreToolUse" or name.startswith("hooks.PreToolUse.")) and group in ours)
         if not ours_here:
             kept.append(content[head.start():heads[i + 1].start() if i + 1 < len(heads) else len(content)])
     bare = "".join(kept)
 
     want = tomllib.loads(content)
-    del want["mcp_servers"]["twex"]
+    del want["mcp_servers"]["twit"]
     if ours:
         del want["hooks"]["PreToolUse"][ours[0]]
         if not want["hooks"]["PreToolUse"]:
@@ -142,16 +142,16 @@ def main():
     skills = base / ".agents/skills"
     agents = codex / "agents"
     config = codex / "config.toml"
-    receipt = codex / "twex-codex-receipt.json"
+    receipt = codex / "twit-codex-receipt.json"
     prior = json.loads(receipt.read_text(encoding="utf-8")) if receipt.exists() else {}
     raw = config.read_bytes() if config.exists() else b""
     content = raw.decode("utf-8-sig")
     matches = list(BLOCK.finditer(content))
     if len(matches) > 1 or (not matches and (BEGIN in content or END in content)):
-        raise ValueError("Malformed or duplicate TWEX configuration block")
+        raise ValueError("Malformed or duplicate TWIT configuration block")
     if matches:
         if not prior or digest(matches[0].group().encode()) != prior.get("block_sha256"):
-            raise ValueError("The TWEX configuration block was changed or has no receipt")
+            raise ValueError("The TWIT configuration block was changed or has no receipt")
         bare = content[:matches[0].start()] + content[matches[0].end():]
     else:
         if prior:
@@ -159,8 +159,8 @@ def main():
         else:
             bare = content
     parsed = tomllib.loads(bare)
-    if not args.uninstall and "twex" in parsed.get("mcp_servers", {}):
-        raise ValueError("An unmanaged MCP server named twex already exists")
+    if not args.uninstall and "twit" in parsed.get("mcp_servers", {}):
+        raise ValueError("An unmanaged MCP server named twit already exists")
 
     old = prior.get("files", {})
     for name, expected in old.items():
@@ -193,7 +193,7 @@ def main():
             updated = bare + ("" if not bare else ("\n" if bare.endswith("\n") else "\n\n")) + block
     else:
         if not prior:
-            print("No managed TWEX Codex installation found.")
+            print("No managed TWIT Codex installation found.")
             return 0
         updated = bare
         block = ""
@@ -202,13 +202,13 @@ def main():
     changed = {p: data for p, data in desired.items() if not p.exists() or p.read_bytes() != data}
     print(f"Scope {args.scope}, configuration {config}")
     print(f"Managed files to write {len(changed)}, to remove {len(obsolete)}")
-    print("MCP server twex" + (" will be removed." if args.uninstall else " will be configured."))
+    print("MCP server twit" + (" will be removed." if args.uninstall else " will be configured."))
     if args.dry_run:
         return 0
 
     # Back up only to the Codex home, which already holds the user's configuration.
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    backup = codex / "twex-codex-backups" / stamp
+    backup = codex / "twit-codex-backups" / stamp
     touched = list(changed) + obsolete + [config, receipt]
     previous = {p: p.read_bytes() if p.exists() else None for p in touched}
     existing = [(p, data) for p, data in previous.items() if data is not None]

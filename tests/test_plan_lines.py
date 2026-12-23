@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions, readable, save
-from twex.studio.edit import linediff
+from twit import actions, readable, save
+from twit.studio.edit import linediff
 
 
 class LineDiffTests(unittest.TestCase):

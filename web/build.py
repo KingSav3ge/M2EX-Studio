@@ -1,10 +1,10 @@
-"""Build TWEX's browser edition (its map editor) from this checkout, and run it here.
+"""Build TWIT's browser edition (its map editor) from this checkout, and run it here.
 
     python web/build.py            write web/dist
     python web/build.py --serve    the same, then open it at http://127.0.0.1:8321
 
 web/dist is a plain folder of files for any static web host. The engine in it
-is this checkout's own map editor (twex.studio), packed into engine.zip; Python itself
+is this checkout's own map editor (twit.studio), packed into engine.zip; Python itself
 (Pyodide) and NumPy and Pillow are loaded by the page from jsDelivr.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 SRC = REPO / "src"
-STUDIO = SRC / "twex" / "studio"
+STUDIO = SRC / "twit" / "studio"
 DIST = HERE / "dist"
 PORT = 8321
 #: the window needs Qt; render.py is the part of it that is only numpy
@@ -31,10 +31,10 @@ UI_KEPT = ("__init__.py", "render.py")
 
 
 def engine_files():
-    """TWEX's map editor (twex.studio) without its window and plugins, and
-    the data files it reads; twex/__init__.py makes the package. Nothing else
-    of TWEX is needed: the editor imports only itself."""
-    yield SRC / "twex" / "__init__.py", "twex/__init__.py"
+    """TWIT's map editor (twit.studio) without its window and plugins, and
+    the data files it reads; twit/__init__.py makes the package. Nothing else
+    of TWIT is needed: the editor imports only itself."""
+    yield SRC / "twit" / "__init__.py", "twit/__init__.py"
     for p in sorted(STUDIO.rglob("*")):
         rel = p.relative_to(STUDIO)
         if not p.is_file() or "__pycache__" in rel.parts or p.suffix == ".pyc":
@@ -58,7 +58,7 @@ def commit() -> str:
 
 def build(dist: Path = DIST) -> Path:
     sys.path.insert(0, str(SRC))
-    from twex import __version__
+    from twit import __version__
     if dist.exists():
         shutil.rmtree(dist)
     shutil.copytree(HERE / "static", dist)
@@ -83,7 +83,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Build the browser edition of TWEX's map editor.")
+    ap = argparse.ArgumentParser(description="Build the browser edition of TWIT's map editor.")
     ap.add_argument("--serve", action="store_true", help="run it on this PC after building")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--no-browser", action="store_true", help="with --serve, don't open a browser")
@@ -94,7 +94,7 @@ def main() -> int:
         return 0
     url = f"http://127.0.0.1:{a.port}/"
     with http.server.ThreadingHTTPServer(("127.0.0.1", a.port), partial(Handler, directory=str(out))) as srv:
-        print(f"TWEX's map editor is at {url} - close this window to stop it.", flush=True)
+        print(f"TWIT's map editor is at {url} - close this window to stop it.", flush=True)
         if not a.no_browser:
             webbrowser.open(url)
         try:

@@ -9,7 +9,7 @@ The steps are in order. Each ends with tests passing and a commit. None has a da
 ## Shape
 
 ```
-core library (twex)          no window, no required dependencies
+core library (twit)          no window, no required dependencies
   games      what differs between M2EX and REX
   formats    read and write the games' files
   mod        find files, base data behind a mod, save plan, history, undo
@@ -18,8 +18,8 @@ core library (twex)          no window, no required dependencies
   engine     source, branches, build, install, run, log
   script     campaign script, Squirrel, conversion, checkers, templates
   sim        campaign simulation
-CLI (twex ...)               JSON out, exit codes
-MCP server (twex mcp)        the same functions as tools
+CLI (twit ...)               JSON out, exit codes
+MCP server (twit mcp)        the same functions as tools
 GUI                          a window over the same core
 ```
 
@@ -36,7 +36,7 @@ Two tracks share that core:
   reader ported from M2EX Studio; the editor and the log reader extended to REX.
 - Readers for both games, with game detection; campaign simulation.
 - One service layer (`actions.py`) under the CLI, the MCP server (35 tools) and the window.
-- `twex check` with rules from the testing hub's `rex_data_lint` and the Studio's Check map,
+- `twit check` with rules from the testing hub's `rex_data_lint` and the Studio's Check map,
   for both games; three automatic fixes; `triage`.
 - Campaign edits as data (`strat edit`), new mods for both games, working copies.
 - Scripting: vocabulary per engine, API search and comparison, the script converter, new
@@ -71,10 +71,10 @@ Two tracks share that core:
 4. `descr_strat.txt` editing on line indexes (`edit/strat.py`), with operations, a command
    and an MCP tool over it (`edit/ops.py`). **Done** for both games. Still to do: armies and
    units inside an army, campaign objects (resources, forts, watchtowers), and moving the
-   simulator and `twex campaign` from the read-only model in `formats/strat.py` onto it.
+   simulator and `twit campaign` from the read-only model in `formats/strat.py` onto it.
 5. Regions, terrain, names, mercenaries, mod data. (A reference-following reader of factions,
    cultures, units, buildings and strings exists in `formats/moddata.py`; the editors don't.)
-6. The Studio's 35 MCP tools under `twex_*` names, with the old names kept as aliases. Until
+6. The Studio's 35 MCP tools under `twit_*` names, with the old names kept as aliases. Until
    the map modules are ported, a bridge that finds an installed M2EX Studio and passes its
    `studio_*` tools through would give assistants the map editor from one server.
 
@@ -82,7 +82,7 @@ For each module: port, add the REX variant, test both games.
 
 ## Step 2: checks
 
-1. `twex check` with rule codes, severities and JSON, and fixes behind a save plan. **Done.**
+1. `twit check` with rule codes, severities and JSON, and fixes behind a save plan. **Done.**
 2. The campaign, faction, unit, building, script and file rules, from `rex_data_lint` and the
    Studio's Check map, for both games. **Done.** With the map rules (region colours on
    `map_regions.tga`, settlement and port tiles) and the reference rules (traits, ancillaries,
@@ -107,21 +107,21 @@ For each module: port, add the REX variant, test both games.
 
 ## Step 4: engine track, from the M2TW Build Tool
 
-1. `twex engine source | plan | doctor`: **done**; they read and plan, and run nothing.
+1. `twit engine source | plan | doctor`: **done**; they read and plan, and run nothing.
    Still to do: fetch, branches, and running the plan (on Windows directly, on Linux by
    calling the Build Tool's VM pipeline).
-2. `twex run`: one launcher for people and for headless tests. The log half is done
-   (`gamelog.py`, `twex log`, `triage`); starting the game and judging the load by log markers
+2. `twit run`: one launcher for people and for headless tests. The log half is done
+   (`gamelog.py`, `twit log`, `triage`); starting the game and judging the load by log markers
    is not.
-3. `twex engine catalog | validate | render | insert | apply | add`, from `m2tw-modding`.
+3. `twit engine catalog | validate | render | insert | apply | add`, from `m2tw-modding`.
 4. One vocabulary catalogue. The Build Tool's generated vocabulary is carried and searchable
    (**done**); the REX reference lists and the script commands are still to add.
 5. The REX and M2EX parity matrix as a command. `script compare` and `script api-diff` cover
    events, conditions and the Squirrel API (**done**); commands, EDB conditions and data files
    are still to add.
-6. `twex engine status`: the installed build's commit from the exe. **Done.** Still to do:
+6. `twit engine status`: the installed build's commit from the exe. **Done.** Still to do:
    stamp it on every log report and simulator run.
-7. `twex engine install` with undo. **Done** for unpacked packages; reading `.7z` is not.
+7. `twit engine install` with undo. **Done** for unpacked packages; reading `.7z` is not.
 8. Test packs in the testing hub's `pack.json` format.
 9. `.pack` (v3 LZO, v4 zstd) and Rome's `.pak` readers, from `docs/pack_formats.md`.
    **Done** as `archive list` and `archive extract`; LZO is decoded in pure Python and agrees
@@ -130,13 +130,13 @@ For each module: port, add the REX variant, test both games.
 
 ## Step 5: scripting
 
-1. The converter as `twex script convert`. **Done**, with its Python implementation carried
+1. The converter as `twit script convert`. **Done**, with its Python implementation carried
    unchanged.
 2. A checker on the engine's `api.d.nut`. **Started**: Medieval II only members in a REX
    script. Still to do: unknown members, argument counts, writes to read-only properties, and
-   the three checkers of the Script Templates, all run by `twex check` too.
+   the three checkers of the Script Templates, all run by `twit check` too.
 3. Refresh the shipped API file, per port (see the field notes: it is 764 members behind).
-4. Script Templates as `twex script add <template>`, filling the data table from the mod.
+4. Script Templates as `twit script add <template>`, filling the data table from the mod.
 5. A linter for text campaign scripts from the vocabulary: unknown events, conditions, commands.
 6. The two guides linked from the docs.
 
@@ -171,9 +171,9 @@ game, and one real engine change through a branch.
 
 ## New features proposed
 
-- **Balance diff**: done as `twex sim diff`.
-- **Mod doctor**: done as `twex triage`.
-- **REX to M2EX porting report**, and back: done as `twex port-report` (script events and
+- **Balance diff**: done as `twit sim diff`.
+- **Mod doctor**: done as `twit triage`.
+- **REX to M2EX porting report**, and back: done as `twit port-report` (script events and
   conditions, Squirrel API members, campaign lines). Still to add: data files and EDB conditions.
 - **Engine change impact**: for an engine branch, which mods' files touch the changed feature.
 - **Campaign script linter** from the vocabulary: unknown commands, events and conditions.

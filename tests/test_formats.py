@@ -4,11 +4,11 @@ import struct
 import tempfile
 import unittest
 
-from twex.formats.strat import parse_strat
-from twex.formats.tga import Image, TgaError, read_tga, write_tga
-from twex.formats.text import read_text
-from twex.formats.units import parse_units
-from twex.mod import Mod, ModError
+from twit.formats.strat import parse_strat
+from twit.formats.tga import Image, TgaError, read_tga, write_tga
+from twit.formats.text import read_text
+from twit.formats.units import parse_units
+from twit.mod import Mod, ModError
 
 from . import fixtures
 
@@ -153,13 +153,13 @@ class ModFiles(unittest.TestCase):
 
 
 class RealRexExample(unittest.TestCase):
-    """The REX docs' example mod, when the reference clones are there (TWEX_REFERENCE names the folder)."""
+    """The REX docs' example mod, when the reference clones are there (TWIT_REFERENCE names the folder)."""
 
     def test_hellenic_league_strat(self):
-        ref = os.environ.get("TWEX_REFERENCE")
+        ref = os.environ.get("TWIT_REFERENCE")
         path = Path(ref) / "hellenic_league" if ref else None
         if not path or not (path / "data").is_dir():
-            self.skipTest("set TWEX_REFERENCE to a folder holding the unpacked hellenic_league example")
+            self.skipTest("set TWIT_REFERENCE to a folder holding the unpacked hellenic_league example")
         mod = Mod(path)
         c = mod.strat()
         self.assertEqual(c.problems, [])
@@ -174,7 +174,7 @@ class RealFileShapes(unittest.TestCase):
     """Shapes first met in a large real M2EX mod."""
 
     def test_regions_with_a_legion_line(self):
-        from twex.formats.regions import parse_regions
+        from twit.formats.regions import parse_regions
         text = ("Shetland_Province\n\tlegion: LShetland\n\tLerwick\n\tscotland\n\tScots_Rebels\n\t36 119 52\n"
                 "\tatlantic, rcg_1\n\t5\n\t1\n\treligions { catholic 95 heretic 5 }\n\n"
                 "Moray_Province\n\tInverness\n\tscotland\n\tScots_Rebels\n\t74 71 127\n\tnone\n\t5\n\t2\n"
@@ -185,7 +185,7 @@ class RealFileShapes(unittest.TestCase):
                           ("Moray_Province", "Inverness", "scotland", (74, 71, 127), 2)])
 
     def test_modeldb_names(self):
-        from twex.formats.moddata import parse_modeldb_names
+        from twit.formats.moddata import parse_modeldb_names
         text = ("22 serialization::archive 3 0 0 0 0 1346 0 0 \n10 mount_pony 1.12 0 0 3 0 0 \n"
                 "52 unit_models/Mounts/Medium_Horse/mount_pony_lod0.mesh 121 \n7 england \n"
                 "14 Mailed_Knights 1 4\n58 unit_models/_Units/EN_Lmail_Hmail/mailed_knights_lod0.mesh 121\n")

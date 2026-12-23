@@ -1,6 +1,6 @@
-"""TWEX's script converter (twex.script.s2s): campaign text scripts to Squirrel for M2EX and REX.
+"""TWIT's script converter (twit.script.s2s): campaign text scripts to Squirrel for M2EX and REX.
 
-Set TWEX_QUIRREL to a Quirrel runner (built from the engine's external/quirrel, 4.41.0: it compiles and
+Set TWIT_QUIRREL to a Quirrel runner (built from the engine's external/quirrel, 4.41.0: it compiles and
 runs each file given, in order, in one VM) to compile the output and run it against a stand-in for
 ::game and ::events (tests/data/s2s). Without it the structural tests still run.
 """
@@ -10,8 +10,8 @@ import subprocess
 import tempfile
 import unittest
 
-from twex import actions
-from twex.script import s2s
+from twit import actions
+from twit.script import s2s
 from . import fixtures_full as ff
 
 DATA = Path(__file__).resolve().parent / "data" / "s2s"
@@ -126,7 +126,7 @@ class Convert(unittest.TestCase):
 
     def test_actions_route_squirrel_targets_here(self):
         got = actions.script_convert_file(self.src, game="m2ex")
-        self.assertEqual(got["writer"], "twex")
+        self.assertEqual(got["writer"], "twit")
         self.assertIn("S.run(__body)", got["output"])
         old = actions.script_convert_file(self.src, game="m2ex", writer="original")
         self.assertIn("CS.", old["output"])
@@ -138,14 +138,14 @@ class Convert(unittest.TestCase):
         done = actions.script_convert_file(self.src, game="m2ex", mod=mod, do_save=True)
         self.assertTrue((mod / "script/m2ex/campaign_script.nut").is_file())
 
-    @unittest.skipUnless(os.environ.get("TWEX_QUIRREL"), "set TWEX_QUIRREL to a Quirrel 4.41 runner")
+    @unittest.skipUnless(os.environ.get("TWIT_QUIRREL"), "set TWIT_QUIRREL to a Quirrel 4.41 runner")
     def test_runs_in_quirrel(self):
         for game in s2s.GAMES:
             nut = self.tmp / f"out_{game}.nut"
             nut.write_text(s2s.convert(self.src, game)["output"])
             drive = self.tmp / "drive.nut"
             drive.write_text(DRIVE)
-            run = subprocess.run([os.environ["TWEX_QUIRREL"], str(DATA / "prelude.nut"), str(DATA / "world.nut"),
+            run = subprocess.run([os.environ["TWIT_QUIRREL"], str(DATA / "prelude.nut"), str(DATA / "world.nut"),
                                   str(nut), str(drive)], capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stderr)
             got = dict(l.split("=", 1) for l in run.stdout.splitlines() if "=" in l)
@@ -171,7 +171,7 @@ class WithTheEngineChange(unittest.TestCase):
 """
     DRIVE = '::print("cmds=" + ";".join(::H.cmds) + "\\n")\n::print("console=" + ";".join(::H.console) + "\\n")\n'
 
-    @unittest.skipUnless(os.environ.get("TWEX_QUIRREL"), "set TWEX_QUIRREL to a Quirrel 4.41 runner")
+    @unittest.skipUnless(os.environ.get("TWIT_QUIRREL"), "set TWIT_QUIRREL to a Quirrel 4.41 runner")
     def test_loop_conditions_go_to_the_engine(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -182,7 +182,7 @@ class WithTheEngineChange(unittest.TestCase):
             (tmp / "out.nut").write_text(got["output"])
             (tmp / "at.nut").write_text(self.AT)
             (tmp / "drive.nut").write_text(self.DRIVE)
-            run = subprocess.run([os.environ["TWEX_QUIRREL"], str(DATA / "prelude.nut"), str(DATA / "world.nut"),
+            run = subprocess.run([os.environ["TWIT_QUIRREL"], str(DATA / "prelude.nut"), str(DATA / "world.nut"),
                                   str(tmp / "at.nut"), str(tmp / "out.nut"), str(tmp / "drive.nut")],
                                  capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stderr)

@@ -4,9 +4,9 @@ import shutil
 import tempfile
 import unittest
 
-from twex import actions, readable
-from twex.formats.regions import parse_regions
-from twex.formats.tga import Image, read_tga, write_tga
+from twit import actions, readable
+from twit.formats.regions import parse_regions
+from twit.formats.tga import Image, read_tga, write_tga
 
 from . import fixtures_full as ff
 

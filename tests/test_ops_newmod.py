@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions
-from twex.mod import ModError
+from twit import actions
+from twit.mod import ModError
 
 from . import fixtures_full as ff
 
@@ -40,7 +40,7 @@ class Ops(Base):
         self.assertTrue(after.startswith(b"; test campaign\r\n"))         # comments kept
         summary = actions.check(self.m2)
         self.assertEqual(summary["counts"]["fatal"], 0, summary["findings"])
-        from twex.inspect import campaign_summary
+        from twit.inspect import campaign_summary
         got = campaign_summary(actions.open_mod(self.m2))
         france = [f for f in got["factions"] if f["faction"] == "france"][0]
         self.assertEqual(france["settlements"], ["Beta_Province", "Gamma_Province"])

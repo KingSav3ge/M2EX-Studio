@@ -1,8 +1,8 @@
-"""REX's campaign_script limits for Rome Remastered style scripts (twex.script.rexlimits)."""
+"""REX's campaign_script limits for Rome Remastered style scripts (twit.script.rexlimits)."""
 import unittest
 
-from twex import actions
-from twex.script import rexlimits
+from twit import actions
+from twit.script import rexlimits
 
 from .test_check import Base
 
