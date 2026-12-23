@@ -23,6 +23,8 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 
 Mylae's M2TW Mod Editor, https://m2tw-editor.base44.app (ideas only)
+- TWEX's windows are taken down before Python ends. Left to Python, that sometimes crashed as it closed, seen in the
+  window tests.
 
 ## TWEX 1.3.2: more false alarms fixed
 
