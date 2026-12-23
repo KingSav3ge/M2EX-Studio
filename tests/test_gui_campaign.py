@@ -56,6 +56,20 @@ class Page(unittest.TestCase):
         self.save()
         self.assertIn(b"relative \tWilliam, \tMatilda, \tend", (self.root / STRAT).read_bytes())
 
+    def test_rules(self):
+        w = self.win
+        db = self.root / "data" / "descr_campaign_db.xml"
+        db.write_bytes(b'<root>\n\t<family_tree>\n\t\t<max_age uint="100"/>\n\t</family_tree>\n</root>\n')
+        w.rules_section.setCurrentIndex(w.rules_section.findData("family_tree"))
+        w.do_rules_show()
+        t = w.rules_table
+        i = self.row(t, "max_age", 1)
+        self.assertEqual(t.item(i, 2).text(), "100")
+        t.item(i, 3).setText("90")
+        w.do_rules_set()
+        self.save()
+        self.assertIn(b'uint="90"', db.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

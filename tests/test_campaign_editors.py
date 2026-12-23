@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from twex import actions
-from twex.campaign import family
+from twex.campaign import family, rules
 from twex.cli import main
 from twex.mcp.server import TOOLS
 
@@ -161,6 +161,70 @@ class Family(Base):
         self.assertEqual([(p["name"], p["age"], p["father"], p["spouse"]) for p in
                           actions.family_show(self.m2, "england")["people"]],
                          [("Henry", 35, None, "Adela"), ("Alys", 4, "Henry", None), ("Adela", 30, None, "Henry")])
+
+
+RULES = ('<?xml version="1.0"?>\r\n<root>\r\n\t<family_tree>\r\n\t\t<max_age uint="100"/>  <!-- CA\'s note \xe9 -->\r\n'
+         '\t\t<old_age float="55"/>\r\n\t\t<speed uint="1"/>\r\n\t</family_tree>\r\n\t<ai>\r\n'
+         '\t\t<merchant_min_survival_acquire int="50"/>\r\n\t\t<str_limit_weak float="3"/>\r\n\t</ai>\r\n</root>\r\n')
+
+
+class Rules(Base):
+    def setUp(self):
+        super().setUp()
+        self.db = self.m2 / "data" / "descr_campaign_db.xml"
+        self.db.write_bytes(RULES.encode("latin-1"))
+
+    def test_every_setting_is_described(self):
+        for s in rules.catalogue():
+            self.assertTrue(s["help"], s["name"])
+            if s["name"] != "standard_soldier_limit":                 # its default can't be written: left out only
+                self.assertEqual(rules.parse(s, rules._show(s, s["default"])), s["default"])
+
+    def test_values_defaults_and_what_does_nothing(self):
+        rep = actions.rules_show(self.m2)
+        got = {s["name"]: (s["value"], s["from"]) for s in rep["settings"]}
+        self.assertEqual(got["max_age"], (100, "file"))
+        self.assertEqual(got["old_age"], (60, "no uint= on the line"))
+        self.assertEqual(got["merchant_min_survival_acquire"], (75, "not in the file"))
+        self.assertEqual([(x["code"], x["line"]) for x in rep["findings"]],
+                         [("rules.wrong_type", 5), ("rules.not_read", 6), ("rules.wrong_section", 9),
+                          ("rules.out_of_range", 10)])
+        only = actions.rules_show(self.m2, "crusades", "jihad")["settings"]
+        self.assertEqual({s["section"] for s in only}, {"crusades"})
+
+    def test_sets_only_the_value(self):
+        rep = actions.rules_set(self.m2, [{"section": "family_tree", "name": "max_age", "value": 90},
+                                          {"section": "family_tree", "name": "old_age", "value": "50"},
+                                          {"section": "family_tree", "name": "age_of_manhood", "value": None},
+                                          {"section": "misc", "name": "allow_enemy_forts", "value": False}],
+                                do_save=True)
+        self.assertTrue(rep["saved"])
+        want = (RULES.replace('max_age uint="100"', 'max_age uint="90"').replace('old_age float="55"', 'old_age uint="50"')
+                .replace('<speed uint="1"/>\r\n', '<speed uint="1"/>\r\n\t\t<age_of_manhood uint="16"/>\r\n')
+                .replace("</root>", '\t<misc>\r\n\t\t<allow_enemy_forts bool="false"/>\r\n\t</misc>\r\n</root>'))
+        self.assertEqual(self.db.read_bytes().decode("latin-1"), want)
+        actions.undo(self.m2, rep["history_entry"])
+        self.assertEqual(self.db.read_bytes(), RULES.encode("latin-1"))
+
+    def test_refusals(self):
+        for sec, name, v, why in (("family_tree", "max_age", "old", "whole number"), ("ai", "str_limit_weak", 2, "0.99"),
+                                  ("ai", "merchant_min_survival_acquire", 5, "belongs in crusades"),
+                                  ("family_tree", "max_age_before_death", 60, "max_age or more"),
+                                  ("settlement", "can_build_forts", "yes", "true or false"),
+                                  ("settlement", "fort_fortification_level", "9", "one of")):
+            with self.assertRaisesRegex(ValueError, why):
+                actions.rules_set(self.m2, [{"section": sec, "name": name, "value": v}])
+        with self.assertRaisesRegex(ValueError, "descr_ex.txt"):
+            actions.rules_show(self.rex)
+
+    def test_command_and_tool(self):
+        code, rep = self.js("rules", "set", self.m2, "family_tree.max_age=95")
+        self.assertEqual((code, rep["changes"]), (0, ["family_tree/max_age: 100 -> 95"]))
+        self.assertEqual(self.js("rules", "show", self.m2, "--section", "hordes")[0], 0)
+        self.assertEqual(self.js("rules", "set", self.m2, "max_age")[0], 2)
+        TOOLS["twex_rules_set"][2]({"mod": str(self.m2), "save": True, "values": [
+            {"section": "family_tree", "name": "max_age", "value": 80}]})
+        self.assertIn(b'max_age uint="80"', self.db.read_bytes())
 
 
 if __name__ == "__main__":

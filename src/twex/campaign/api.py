@@ -105,3 +105,49 @@ def family_edit(mod, faction: str, ops: List[dict], base_data=None, game=None, c
     return _commit(m, {rel: sf.doc.encode()}, f"family of {faction}: " + "; ".join(said), said, own, do_save,
                    {"campaign": c, "faction": faction, "tree": f.tree(),
                     "findings": [x for x in f.findings(names, look) if x["severity"] != "info"]})
+
+
+# -- campaign rules -------------------------------------------------------------------------
+def _own_or_base(m, name: str):
+    """(path, its place in the mod, whether it is the mod's own) of a file in data/."""
+    p = m.find(name, own=True)
+    if p is not None:
+        return p, m.rel(p), True
+    p = m.find(name)
+    if p is None:
+        raise ModError(f"{name} isn't in the mod or its base data")
+    return p, f"data/{name}", False
+
+
+def _rules(m, g):
+    from . import rules as ru
+    if g != "m2ex":
+        raise ValueError("REX has no descr_campaign_db.xml; its rules are in descr_ex.txt (twex ex switches)")
+    p, rel, own = _own_or_base(m, ru.FILE)
+    return ru.Rules(p.read_bytes().decode("latin-1")), p, rel, own       # latin-1 gives every byte back as it was
+
+
+def rules_show(mod, section: Optional[str] = None, find: Optional[str] = None, base_data=None, game=None) -> dict:
+    """Every setting of descr_campaign_db.xml by section: the value the engine uses, where it comes from, its
+    default, type, range and what it does, plus lines the engine passes over."""
+    m, g = _open(mod, base_data, game)
+    r, p, _rel, own = _rules(m, g)
+    from . import rules as ru
+    sections = list(dict.fromkeys(s["section"] for s in ru.catalogue()))
+    if section and section not in sections:
+        raise ValueError(f"section is one of {', '.join(sections)}")
+    rows = r.rows(section)
+    if find:
+        q = find.lower()
+        rows = [x for x in rows if q in x["name"].lower() or q in x["help"].lower()]
+    return {"file": m.rel(p), "own": own, "sections": sections, "settings": rows, "findings": r.findings()}
+
+
+def rules_set(mod, values: List[dict], base_data=None, game=None, do_save: bool = False) -> dict:
+    """Set campaign rules: a list of {section, name, value}; value null puts the engine's default. A setting that
+    is missing is added to its section."""
+    m, g = _open(mod, base_data, game)
+    r, _p, rel, own = _rules(m, g)
+    said = [r.set(v["section"], v["name"], v.get("value")) for v in values]
+    return _commit(m, {rel: r.src.encode("latin-1", "xmlcharrefreplace")}, "campaign rules: " + "; ".join(said), said, own, do_save,
+                   {"findings": r.findings()})

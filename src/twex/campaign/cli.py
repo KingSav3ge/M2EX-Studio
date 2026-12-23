@@ -1,4 +1,4 @@
-"""The command line for the campaign editors: twex family.
+"""The command line for the campaign editors: twex family, twex rules.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -8,7 +8,7 @@ from __future__ import annotations
 from .. import actions
 from ..cli_more import _json
 
-GROUPS = ("family",)
+GROUPS = ("family", "rules")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -22,6 +22,24 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("faction")
     q.add_argument("ops", help="JSON or @file: a list of operations")
 
+    ru = sub.add_parser("rules", help="M2EX's campaign rules (descr_campaign_db.xml), each explained").add_subparsers(
+        dest="rules_cmd", required=True)
+    q = ru.add_parser("show", help="every setting: value, default, type, range, what it does; and lines that do nothing")
+    mod_args(q, campaign=False)
+    q.add_argument("--section")
+    q.add_argument("--find", help="only settings with this in the name or explanation")
+    q = save_arg2(ru.add_parser("set", help="set rules: section.name=value ... (value 'default' puts the engine's own)"))
+    mod_args(q, campaign=False)
+    q.add_argument("values", nargs="+", metavar="section.name=value")
+
+
+def _pair(text):
+    key, eq, value = text.partition("=")
+    section, dot, name = key.strip().partition(".")
+    if not eq or not dot:
+        raise ValueError(f"{text!r}: write section.name=value, for example family_tree.max_age=90")
+    return {"section": section, "name": name, "value": None if value.strip() == "default" else value.strip()}
+
 
 def _ops(text):
     ops = _json(text, "the operations")
@@ -30,6 +48,10 @@ def _ops(text):
 
 def run(a):
     at = {"base_data": a.base_data, "game": a.game}
+    if a.cmd == "rules":
+        if a.rules_cmd == "show":
+            return actions.rules_show(a.mod, a.section, a.find, **at)
+        return actions.rules_set(a.mod, [_pair(v) for v in a.values], do_save=a.save, **at)
     if a.cmd == "family":
         at["campaign"] = a.campaign
         if a.family_cmd == "show":

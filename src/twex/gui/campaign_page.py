@@ -3,18 +3,19 @@
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text, layout or art of RMCE is used.
 
-It reaches the same functions as `twex family ...` and the twex_family_* MCP tools (twex.campaign.api through
+It reaches the same functions as `twex family`, `twex rules` ... and the MCP tools (twex.campaign.api through
 twex.actions). Results pane, preview and save are the main window's own; this mixin only adds the page. The
 tables hold what the file says: change a cell, preview, save.
 """
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
+from PySide6.QtWidgets import (QComboBox, QLineEdit, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
-from ..campaign import family as fam
+from ..campaign import family as fam, rules
 
+RULE_COLS = ("Section", "Setting", "Value now", "New value", "Default", "Range", "What it does")
 FAMILY_COLS = ("Name", "Sex", "Age", "Life", "Role", "Father", "Husband or wife", "Portrait", "Where", "Remove")
 
 
@@ -56,6 +57,7 @@ class CampaignPages:
     def _ced_tab(self) -> QWidget:
         tabs = QTabWidget()
         tabs.addTab(self._ced_family(), "Family trees")
+        tabs.addTab(self._ced_rules(), "Campaign rules")
         self.ced_tabs = tabs
         return tabs
 
@@ -144,4 +146,57 @@ class CampaignPages:
                 raise ValueError("Nothing was changed in the table.")
             return (lambda: actions.family_edit(faction=f, ops=ops, do_save=False, **a),
                     lambda: actions.family_edit(faction=f, ops=ops, do_save=True, **a))
+        return self.act(build)
+
+    # -- campaign rules ------------------------------------------------------------------
+    def _ced_rules(self) -> QWidget:
+        from .window import _box, _note, _row, _scroll
+        self.rules_section = QComboBox()
+        self.rules_section.addItem("every section", "")
+        for s in dict.fromkeys(x["section"] for x in rules.catalogue()):
+            self.rules_section.addItem(s, s)
+        self.rules_find = QLineEdit()
+        self.rules_find.setPlaceholderText("word in a name or explanation, such as heretic")
+        self.rules_table = _table(RULE_COLS, 420)
+        self.rules_table.setWordWrap(True)
+        return _scroll(_box(
+            "Campaign rules",
+            _note("Every setting of M2EX's descr_campaign_db.xml, with what it does. Type in New value and preview; "
+                  "\"default\" puts the engine's own value. Unknown means nobody has worked it out. The results also "
+                  "list lines the engine passes over: the wrong section, the wrong type, a value out of range."),
+            _row("Section", self.rules_section, "Find", self.rules_find,
+                 self._button("Show the rules", self.do_rules_show), stretch=False),
+            self.rules_table, _row(self._button("Preview the changes", self.do_rules_set))))
+
+    def do_rules_show(self):
+        def build():
+            a = self.args(campaign=False)
+            s, f = self.rules_section.currentData() or None, self.rules_find.text().strip() or None
+            return lambda: actions.rules_show(section=s, find=f, **a)
+        return self.act(build, self._rules_fill)
+
+    def _rules_fill(self, data) -> None:
+        t = self.rules_table
+        t.setRowCount(len(data["settings"]))
+        for i, s in enumerate(data["settings"]):
+            def text(v):
+                return str(v).lower() if isinstance(v, bool) else str(v)
+            tip = "" if s["from"] == "file" else f"The engine's default: {s['from']}."
+            for j, v in enumerate((s["section"], s["name"], text(s["value"]), "", text(s["default"]), s["range"],
+                                   s["help"])):
+                t.setItem(i, j, _cell(v, j == 3, tip if j == 2 else s["help"]))
+        for j in range(6):
+            t.resizeColumnToContents(j)
+        t.setColumnWidth(3, max(90, t.columnWidth(3)))
+
+    def do_rules_set(self):
+        def build():
+            a, t = self.args(campaign=False), self.rules_table
+            vals = [{"section": t.item(i, 0).text(), "name": t.item(i, 1).text(),
+                     "value": None if v == "default" else v}
+                    for i in range(t.rowCount()) for v in [t.item(i, 3).text().strip()] if v]
+            if not vals:
+                raise ValueError("Type at least one new value first.")
+            return (lambda: actions.rules_set(values=vals, do_save=False, **a),
+                    lambda: actions.rules_set(values=vals, do_save=True, **a))
         return self.act(build)

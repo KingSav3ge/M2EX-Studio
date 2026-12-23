@@ -28,4 +28,4 @@ twex-window = "twex.gui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-twex = ["agents/twex-agent/**/*", "agents/twex-agent/.claude-plugin/*", "agents/twex-agent/plugins/twex-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twex_anim_bridge/*"]
+twex = ["agents/twex-agent/**/*", "agents/twex-agent/.claude-plugin/*", "agents/twex-agent/plugins/twex-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "campaign/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twex_anim_bridge/*"]
