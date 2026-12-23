@@ -10,7 +10,8 @@ Sample packs, as the engine reads them:
         u32      required records   the first N records the engine loads on low settings
         u32      required size      their bytes in the .dat
     .idx record, one after another
-        u32 offset in the .dat, u32 size, u32 rate, i32 bits, i32 channels, i32 format, path, NUL
+        u32 offset in the .dat, u32 size, u32 rate, i32 bits, i32 channels, i32 format, path, NUL,
+        and in Medieval II three spare bytes with anything in them
     .dat: the header, then each sample's bytes at its offset.
 
 The format number is the Miles sound system's file type: 1 PCM wav, 2 ADPCM
@@ -20,6 +21,9 @@ files carry the tag and the right version and agree on the record count.
 The events pack starts with a 20-byte header: char[9] "EVT.PACK" padded to 12,
 u32 version, u32 records. M2EX reads versions 73 (the original layout) and 76,
 REX 48 (the original) and 54; anything else makes it fall back to descr_sounds.txt.
+
+The three spare bytes were counted in the five packs of the game and one of a mod: 21,981 records, each with them, and the last ends where the file
+does. No pack of Rome's was there to look at, so version 4 is written without them, as before, and read either way.
 
 Written for this project from the engine's reader and writer.
 """
@@ -35,6 +39,7 @@ TAG = b"SND.PACK"
 VERSION = {"m2ex": 5, "rex": 4}
 HEADER = struct.Struct("<8sIIII")
 RECORD = struct.Struct("<IIIiii")
+SPARE = {5: 3, 4: 0}               # bytes behind each path's NUL, by version
 EVT_TAG = b"EVT.PACK"
 EVT_VERSIONS = {"m2ex": (73, 76), "rex": (48, 54)}
 
@@ -78,6 +83,7 @@ class SoundPack:
     required_size: int = 0
     samples: List[Sample] = field(default_factory=list)
     problems: List[str] = field(default_factory=list)
+    old_build: bool = False            # built by TWIT 1.3.4 or earlier, or by TWEX up to 2.0.1, without the spare bytes; its sounds can still be taken out
 
     @property
     def dat(self) -> Path:
@@ -97,6 +103,17 @@ def _cstr(b: bytes, at: int) -> Tuple[str, int]:
     if end < 0:
         raise SoundPackError("a path runs past the end of the .idx")
     return b[at:end].decode("latin-1"), end + 1
+
+
+def _fits(raw: bytes, n: int, spare: int) -> bool:
+    """Do n records with so many spare bytes end exactly where the file does?"""
+    at = HEADER.size
+    for _ in range(n):
+        end = raw.find(b"\0", at + RECORD.size)
+        if end < 0:
+            return False
+        at = end + 1 + spare
+    return at == len(raw)
 
 
 def read(idx_path, limit: Optional[int] = None) -> SoundPack:
@@ -129,6 +146,15 @@ def read(idx_path, limit: Optional[int] = None) -> SoundPack:
             if dtag != TAG or dver != ver or dn != n:
                 p.problems.append(f"refused: {dat.name}'s header doesn't match the .idx (tag, version or count)")
         dsize = dat.stat().st_size
+    spare = SPARE[ver] if ver in SPARE else 0
+    if not _fits(raw, n, spare):
+        other = next((x for x in (0, 3) if x != spare and _fits(raw, n, x)), None)
+        if other is not None:
+            if ver == VERSION["m2ex"]:
+                p.problems.append(f"refused: {idx.name} lacks the three bytes that the game's own packs have behind each name, so every name after the "
+                                  "first is misread. TWIT up to 1.3.4 and TWEX up to 2.0.1 wrote packs like that. Build the pack again; if the loose sounds are gone, unpack it first")
+                p.old_build = True
+            spare = other
     at = HEADER.size
     for i in range(n):
         if at + RECORD.size > len(raw):
@@ -136,6 +162,7 @@ def read(idx_path, limit: Optional[int] = None) -> SoundPack:
             break
         off, size, rate, bits, ch, fmt = RECORD.unpack_from(raw, at)
         path, at = _cstr(raw, at + RECORD.size)
+        at += spare
         s = Sample(path, off, size, rate, bits, ch, fmt)
         if dat.is_file() and off + size > dsize:
             p.problems.append(f"{path}: its bytes run past the end of {dat.name}")
@@ -220,7 +247,9 @@ def build(files: Iterable[Tuple[str, bytes]], game: str = "m2ex", required: Iter
     idx, dat = bytearray(hdr), bytearray(hdr)
     for path, data in items:
         rate, bits, ch, fmt = describe(data, path)
-        idx += RECORD.pack(len(dat), len(data), rate, bits, ch, fmt) + path.encode("latin-1") + b"\0"
+        if fmt == 13 and game == "m2ex":
+            rate = bits = ch = 0           # as in all 10,097 MP3 entries of the game's packs and DLVA's
+        idx += RECORD.pack(len(dat), len(data), rate, bits, ch, fmt) + path.encode("latin-1") + b"\0" + bytes(SPARE[VERSION[game]])
         dat += data
     return bytes(idx), bytes(dat)
 

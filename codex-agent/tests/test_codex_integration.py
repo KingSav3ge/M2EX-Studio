@@ -39,7 +39,7 @@ class CodexIntegrationTests(unittest.TestCase):
         tools = {t["name"] for t in replies[2]["result"]["tools"]}
         self.assertGreaterEqual(sum(n.startswith("twit_") for n in tools), 176)
         self.assertGreaterEqual(sum(n.startswith("studio_") for n in tools), 35)
-        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.4")
+        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.5")
         skill = (ROOT / "codex/skills/twit-modding/SKILL.md").read_text(encoding="utf-8")
         named = set(re.findall(r"\btwit_[a-z_]+[a-z]\b", skill)) - {"twit_launch"}
         self.assertFalse(named - tools, f"Missing tools {named - tools}")
@@ -103,6 +103,50 @@ class CodexIntegrationTests(unittest.TestCase):
             save.undo_save(root, entries[0]["id"])
             self.assertEqual((data / "export_descr_unit.txt").read_text(encoding="utf-8"), "before")
             self.assertFalse(new_file.exists())
+
+    def test_no_edit_and_no_install_without_a_right_backup(self):
+        """Copies that come out empty, or fail, as on a full disk."""
+        broken = {"empty": "shutil.copyfileobj = lambda a, b, *c: None\n",
+                  "failed": "def no(a, b, *c):\n    b.write(b'be')\n    raise OSError(28, 'No space left on device')\nshutil.copyfileobj = no\n"}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "mod"
+            (root / "data").mkdir(parents=True)
+            edu = root / "data/export_descr_unit.txt"
+            edu.write_text("before", encoding="utf-8")
+            event = {"session_id": "s", "cwd": str(root), "tool_name": "apply_patch",
+                     "tool_input": {"command": f"*** Begin Patch\n*** Update File: {edu}\n*** End Patch"}}
+
+            def guard(how):
+                code = f"import runpy, shutil, sys\n{how}runpy.run_path(sys.argv[1], run_name='__main__')"
+                p = subprocess.run([PYTHON, "-B", "-c", code, str(ROOT / "codex/hooks/twit_edit_guard.py")], input=json.dumps(event),
+                                   capture_output=True, text=True, encoding="utf-8", timeout=90)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                return json.loads(p.stdout)["hookSpecificOutput"]
+            for name, how in broken.items():
+                self.assertEqual(guard(how).get("permissionDecision"), "deny", name)
+            self.assertNotIn("permissionDecision", guard(""))
+            kept = next((root / ".twex-agent-backups").rglob("export_descr_unit.txt"))
+            self.assertEqual(kept.read_text(encoding="utf-8"), "before")
+
+            edu.write_text("edited once", encoding="utf-8")
+            self.assertNotIn("permissionDecision", guard(""))
+            for spoil in (lambda: kept.write_text("", encoding="utf-8"), kept.unlink):
+                spoil()
+                self.assertEqual(guard("").get("permissionDecision"), "deny")
+            self.assertFalse(kept.exists())
+
+            home = Path(d) / "home"
+            (home / ".codex").mkdir(parents=True)
+            config = home / ".codex/config.toml"
+            config.write_text('model = "existing"\n', encoding="utf-8")
+            code = ("import pathlib, runpy, sys\nw = pathlib.Path.write_bytes\n"
+                    "pathlib.Path.write_bytes = lambda p, b: w(p, b'' if p.suffix == '.bak' else b)\n"
+                    "sys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')")
+            p = subprocess.run([PYTHON, "-B", "-c", code, str(ROOT / "install.py"), "--home", str(home)], capture_output=True, text=True,
+                               encoding="utf-8", timeout=90)
+            self.assertEqual(p.returncode, 1, p.stdout)
+            self.assertIn("Nothing was changed", p.stderr)
+            self.assertEqual(config.read_text(encoding="utf-8"), 'model = "existing"\n')
 
     def test_install_and_uninstall(self):
         with tempfile.TemporaryDirectory() as d:

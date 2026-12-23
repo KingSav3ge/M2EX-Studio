@@ -244,6 +244,8 @@ def main():
         for i, (p, data) in enumerate(existing):
             filename = f"{i:04d}.bak"
             (backup / filename).write_bytes(data)
+            if (backup / filename).read_bytes() != data:
+                raise ValueError(f"The backup of {p} isn't the same as the file. Nothing was changed.")
             index[str(p)] = filename
         (backup / "index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
     try:
@@ -258,7 +260,7 @@ def main():
             if receipt.exists():
                 receipt.unlink()
         else:
-            record = {"version": "1.7.3", "root": str(ROOT),
+            record = {"version": "1.7.4", "root": str(ROOT),
                       "block_sha256": digest(block.encode()),
                       "files": {str(p): digest(data) for p, data in desired.items()}}
             atomic_write(receipt, (json.dumps(record, indent=2) + "\n").encode())

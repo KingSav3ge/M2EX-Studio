@@ -453,6 +453,8 @@ def ex_eop_convert(src, game: str = "m2ex", out=None, mod=None, engine_source=No
     if game not in ("m2ex", "rex"):
         raise ValueError("game is m2ex or rex: convert once per engine, the two keep separate scripts")
     srcp = Path(src)
+    if out and Path(out).exists():
+        raise ValueError(f"{out} is there already; give another name")
     sources = eop.lua_files(srcp) if srcp.is_dir() else [srcp]
     if not sources:
         raise ValueError(f"{src}: no EOP Lua scripts (eopData/eopScripts) found")

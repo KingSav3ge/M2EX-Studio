@@ -91,7 +91,8 @@ def undo(folder, entry: str, despite_conflicts: bool = False) -> dict:
                              + ". Pass despite_conflicts to undo anyway (today's files are backed up first).")
     done = save.undo_save(folder, entry)
     return {"undone": entry, "as_history_entry": done["id"], "files": [f["rel"] for f in done["files"]],
-            "conflicts": conflicts}
+            "conflicts": conflicts,
+            **({"not_put_back": done["not_put_back"], "note": save.no_copy(done["not_put_back"])} if done.get("not_put_back") else {})}
 
 
 def copy_mod(mod, dest) -> dict:
@@ -524,6 +525,8 @@ def script_convert_file(src, source_profile: Optional[str] = None, target_profil
         return commit(p, do_save, out_info)
     if out:
         target = Path(out).resolve()
+        if target.exists():
+            raise ValueError(f"{out} is there already; give another name")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(res["output"], encoding="utf-8")
         out_info["written"] = str(target)
@@ -557,6 +560,8 @@ def _script_convert_s2s(src, source_profile: str, target_profile: str, game: str
         return commit(p, do_save, out_info)
     if out:
         target = Path(out).resolve()
+        if target.exists():
+            raise ValueError(f"{out} is there already; give another name")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(res["output"], encoding="utf-8")
         out_info["written"] = str(target)

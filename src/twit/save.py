@@ -10,7 +10,8 @@ plan_files was added for callers that hold new file contents directly.
 
 A save is planned before anything is written. The plan lists each file that
 will be written, created or deleted, so it can be reviewed. Applying it
-copies every file it replaces into a history folder inside the mod
+copies every file it replaces into a history folder inside the mod, reads
+each copy back, and stops before the first change if one isn't right
 
     <mod>/.twex/history/0007-20261120-153012/
         save.json          what was saved, when, and a hash of each new file
@@ -46,6 +47,8 @@ import shutil
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
+
+from .studio.edit import backup             # standard library only
 
 HISTORY_DIR = ".twex/history"
 AGENT_DIR = ".twex-agent-backups"
@@ -121,6 +124,7 @@ class SavePlan:
     label: str
     changes: List[FileChange] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
+    not_put_back: List[str] = field(default_factory=list)   # an undo's files that have no backup
 
     def empty(self) -> bool:
         return not self.changes
@@ -177,18 +181,20 @@ def apply(p: SavePlan) -> dict:
     before.mkdir(parents=True)
     entry = {"id": folder.name, "number": number, "label": p.label,
              "time": time.strftime("%Y-%m-%d %H:%M:%S"), "files": []}
-    for c in p.changes:
-        target = p.root / c.rel
-        rec = {"rel": c.rel, "action": c.action, "why": c.why,
-               "existed": target.is_dir() if c.action in ("mkdir", "rmdir") else target.is_file()}
-        if target.is_file():
-            dest = before / c.rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(target, dest)
-        rec["sha_after"] = _sha(c.data) if c.data is not None else None
-        entry["files"].append(rec)
-    # write the record before the files, so an interrupted save can be undone
-    (folder / "save.json").write_text(json.dumps(entry, indent=1), encoding="utf-8")
+    try:
+        for c in p.changes:
+            target = p.root / c.rel
+            rec = {"rel": c.rel, "action": c.action, "why": c.why,
+                   "existed": target.is_dir() if c.action in ("mkdir", "rmdir") else target.is_file()}
+            if target.is_file():
+                rec["sha_before"] = backup.copy(target, before / c.rel, c.rel)      # read back: nothing is overwritten without it
+            rec["sha_after"] = _sha(c.data) if c.data is not None else None
+            entry["files"].append(rec)
+        # write the record before the files, so an interrupted save can be undone
+        backup.record(folder / "save.json", entry)
+    except backup.BackupError as e:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise SaveError(f"{e} Nothing was changed.") from e
     for c in p.changes:
         target = p.root / c.rel
         if c.action == "delete":
@@ -247,7 +253,8 @@ def _agent_entry(folder: Path) -> Optional[dict]:
         for f in meta.get("files", []):
             rel = str(f.get("rel", "")).replace("\\", "/")
             if rel:
-                files[rel] = {"rel": rel, "action": "hand edit", "existed": bool(f.get("existed", True))}
+                files[rel] = {"rel": rel, "action": "hand edit", "existed": bool(f.get("existed", True)),
+                              "sha": f.get("sha")}
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path != manifest and not path.name.endswith(".tmp"):
             rel = path.relative_to(folder).as_posix()
@@ -316,6 +323,10 @@ def undo_conflicts(root: Path, entry_id: str) -> List[str]:
     return out
 
 
+def no_copy(rels: List[str]) -> str:
+    return f"NOT put back, because that session has no backup of {'it' if len(rels) == 1 else 'them'}: {', '.join(rels)}."
+
+
 def _agent_undo_plan(root: Path, e: dict) -> SavePlan:
     folder = root / AGENT_DIR / e["id"][len(AGENT_PREFIX):]
     p = SavePlan(root, f"undo {e['label']}")
@@ -324,14 +335,25 @@ def _agent_undo_plan(root: Path, e: dict) -> SavePlan:
         if f["existed"]:
             copy = folder / f["rel"]
             if not copy.is_file():
-                continue                        # the guard couldn't copy it: nothing to put back
-            data = copy.read_bytes()
+                now = _sha(target.read_bytes()) if target.is_file() else None
+                if f.get("sha") and f["sha"] == now:
+                    continue                    # never changed: nothing to put back
+                if f.get("sha"):
+                    raise SaveError(f"The backup of {f['rel']} is missing. Nothing was changed.")
+                p.not_put_back.append(f["rel"])         # an older guard noted the file, but there is no copy
+                continue
+            try:
+                data = backup.read(copy, f["rel"], f.get("sha"))
+            except backup.BackupError as err:
+                raise SaveError(f"{err} Nothing was changed.") from err
             if target.is_file() and target.read_bytes() == data:
                 continue                        # not changed after all
             p.changes.append(FileChange(f["rel"], "write" if target.is_file() else "create", data,
                                         "put back as it was before the agent's hand edits"))
         elif target.is_file():
             p.changes.append(FileChange(f["rel"], "delete", None, "the agent made it in that session"))
+    if p.not_put_back:
+        p.notes.append(no_copy(p.not_put_back))
     return p
 
 
@@ -352,7 +374,10 @@ def undo_plan(root: Path, entry_id: str) -> SavePlan:
         if f["action"] == "rmdir":
             continue
         if f["existed"]:
-            data = (folder / f["rel"]).read_bytes()
+            try:
+                data = backup.read(folder / f["rel"], f["rel"], f.get("sha_before"))
+            except backup.BackupError as err:
+                raise SaveError(f"{err} Nothing was changed.") from err
             p.changes.append(FileChange(f["rel"], "write" if target.is_file() else "create", data,
                                         "put back as it was before that save"))
         elif target.is_file():
@@ -385,5 +410,7 @@ def undo_plan(root: Path, entry_id: str) -> SavePlan:
 def undo_save(root: Path, entry_id: str) -> dict:
     p = undo_plan(root, entry_id)
     if p.empty():
-        raise SaveError(f"Nothing to undo: the files of {entry_id} are already as they were before it.")
-    return apply(p)
+        raise SaveError(no_copy(p.not_put_back) + " There is nothing else to undo." if p.not_put_back else
+                        f"Nothing to undo: the files of {entry_id} are already as they were before it.")
+    done = apply(p)
+    return {**done, "not_put_back": p.not_put_back} if p.not_put_back else done

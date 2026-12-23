@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from ..formats import hgt, tga
+from . import backup
 from .mapdoc import HGT_NAME, RWM_NAME, MapDoc, StudioError
 
 HISTORY_DIR = ".twex/history"
@@ -192,18 +193,20 @@ def apply(p: SavePlan) -> dict:
     before.mkdir(parents=True)
     entry = {"id": folder.name, "number": number, "label": p.label,
              "time": time.strftime("%Y-%m-%d %H:%M:%S"), "files": []}
-    for c in p.changes:
-        target = p.root / c.rel
-        rec = {"rel": c.rel, "action": c.action, "why": c.why,
-               "existed": target.is_dir() if c.action in ("mkdir", "rmdir") else target.is_file()}
-        if target.is_file():
-            dest = before / c.rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(target, dest)
-        rec["sha_after"] = _sha(c.data) if c.data is not None else None
-        entry["files"].append(rec)
-    # write the record before the files, so an interrupted save can be undone
-    (folder / "save.json").write_text(json.dumps(entry, indent=1), encoding="utf-8")
+    try:
+        for c in p.changes:
+            target = p.root / c.rel
+            rec = {"rel": c.rel, "action": c.action, "why": c.why,
+                   "existed": target.is_dir() if c.action in ("mkdir", "rmdir") else target.is_file()}
+            if target.is_file():
+                rec["sha_before"] = backup.copy(target, before / c.rel, c.rel)      # read back: nothing is overwritten without it
+            rec["sha_after"] = _sha(c.data) if c.data is not None else None
+            entry["files"].append(rec)
+        # write the record before the files, so an interrupted save can be undone
+        backup.record(folder / "save.json", entry)
+    except backup.BackupError as e:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise StudioError(f"{e} Nothing was changed.") from e
     for c in p.changes:
         target = p.root / c.rel
         if c.action == "delete":
@@ -407,7 +410,10 @@ def undo_plan(root: Path, entry_id: str) -> SavePlan:
         if f["action"] == "rmdir":
             continue
         if f["existed"]:
-            data = (folder / f["rel"]).read_bytes()
+            try:
+                data = backup.read(folder / f["rel"], f["rel"], f.get("sha_before"))
+            except backup.BackupError as err:
+                raise StudioError(f"{err} Nothing was changed.") from err
             p.changes.append(FileChange(f["rel"], "write" if target.is_file() else "create", data,
                                         "put back as it was before that save"))
         elif target.is_file():

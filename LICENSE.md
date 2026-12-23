@@ -1,6 +1,6 @@
-# Total War Extended: Engine & Mod Building Tool — License
+# Total War Interactive Tool: Engine & Mod Tool (TWIT), called Total War Extended up to version 1.3.3 — License
 
-Copyright (c) 2026 the Total War Extended: Engine & Mod Building Tool contributors.
+Copyright (c) 2026 the contributors to Total War Interactive Tool: Engine & Mod Tool (TWIT), called Total War Extended up to version 1.3.3.
 Portions copyright (c) 2026 unlimited-fun-ship-it (Warrior_Queen): M2TW Build Tool and related tools.
 Portions copyright (c) 2026 KingSav3ge / Ian Cameron of T!DEMarch Studios: M2EX Studio and M2EX Script Templates.
 

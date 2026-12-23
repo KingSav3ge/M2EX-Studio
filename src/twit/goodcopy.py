@@ -26,6 +26,8 @@ import shutil
 import time
 from typing import Optional
 
+from .studio.edit import backup             # standard library only
+
 SNAP_DIR = ".twex/last-good"
 MANIFEST = "snapshot.json"
 FORMAT = "twit.last-good/1"
@@ -72,6 +74,18 @@ def is_snapshot(root) -> bool:
         return False
 
 
+def _not_kept(why, work: Path) -> ValueError:
+    shutil.rmtree(work, ignore_errors=True)
+    return ValueError(f"The last good start wasn't taken: {why} The one before, if any, is as it was.")
+
+
+def _keep(src: Path, dest: Path, rel: str, work: Path) -> None:
+    try:
+        backup.copy(src, dest, rel)
+    except backup.BackupError as e:
+        raise _not_kept(e, work) from e
+
+
 def take(mod_root, why: str = "taken by hand", game: str = "") -> dict:
     """Keep the mod's data as it is now as its last good start. Returns the record."""
     root = Path(mod_root)
@@ -100,16 +114,22 @@ def take(mod_root, why: str = "taken by hand", game: str = "") -> dict:
             prev = dest / rel
             if old_files.get(rel, {}).get("copied") and old_files[rel].get("size") == rec["size"] \
                     and old_files[rel].get("mtime") == rec["mtime"] and prev.is_file():
-                os.replace(prev, target)            # unchanged since the last snapshot: move, don't copy
+                try:
+                    os.link(prev, target)           # unchanged since the last snapshot: the same file once more
+                except OSError:
+                    _keep(prev, target, rel, work)
                 reused += 1
             else:
-                shutil.copy2(p, target)
+                _keep(p, target, rel, work)
                 copied += 1
         files[rel] = rec
     record = {"format": FORMAT, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "why": why, "game": game,
               "mod": str(root), "files": files,
               "counts": {"files": len(files), "copied": copied + reused, "copied_now": copied}}
-    (work / MANIFEST).write_text(json.dumps(record, indent=1), encoding="utf-8")
+    try:
+        backup.record(work / MANIFEST, record)
+    except backup.BackupError as e:
+        raise _not_kept(e, work) from e
     if dest.exists():
         shutil.rmtree(dest)
     os.replace(work, dest)
