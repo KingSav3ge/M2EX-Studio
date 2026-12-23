@@ -1,4 +1,4 @@
-"""MCP tools for the campaign editors (twex_family_*, twex_rules_*). server.py adds them to its list.
+"""MCP tools for the campaign editors (twex_family_*, twex_rules_*, twex_forms_*). server.py adds them to its list.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -8,9 +8,11 @@ from __future__ import annotations
 from typing import Callable, Dict, Tuple
 
 from .. import actions
+from ..campaign import formschema
 from .more import MOD, S, SAVE, _m, sch
 
 CAMP = {**MOD, "campaign": {"type": "string", "description": "Campaign folder name (default imperial_campaign)."}}
+FORM = {"type": "string", "enum": list(formschema.FORMS)}
 OPS = {"ops": {"type": "array", "items": {"type": "object"}}}
 
 
@@ -46,5 +48,21 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                            ("mod", "values")),
                        lambda a: actions.rules_set(a["mod"], list(a["values"]), do_save=bool(a.get("save")),
                                                    **_m(a))),
+    "twex_forms_show": ("Data forms: mercenaries, rebels, events, religions, cultures, mounts, resources, names, "
+                        "guilds, disasters. Without form: the forms this game has. With form: its entries and the "
+                        "faults in the file. With an entry too: every line with its parts and meaning, the lines it can "
+                        "still get, what uses it. Lines TWEX doesn't know are marked known: false and always kept. "
+                        "Reads only.",
+                        sch({**CAMP, "form": FORM, "entry": S, "find": S}, ("mod",)),
+                        lambda a: actions.forms_show(a["mod"], a.get("form"), a.get("entry"), a.get("find"), **_c(a))),
+    "twex_forms_edit": ("Change a data file through its form: {op: set, entry, key, value, index?, part?} (part: one "
+                        "value on the line, such as cost of a mercenary; value null takes that part out) | {op: "
+                        "add_line, entry, key, value} | {op: remove_line, entry, key, index?} | {op: new, name, values "
+                        "or copy_of} | {op: rename, entry, name} | {op: delete, entry} | {op: text, entry, text}. "
+                        "Refused whole if the file would get a new error or an entry in use would go. Dry run unless "
+                        "save.",
+                        sch({**CAMP, "form": FORM, **OPS, **SAVE}, ("mod", "form", "ops")),
+                        lambda a: actions.forms_edit(a["mod"], a["form"], list(a["ops"]), do_save=bool(a.get("save")),
+                                                     **_c(a))),
 }
-WRITES = {"twex_family_edit", "twex_rules_set"}
+WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit"}

@@ -70,6 +70,23 @@ class Page(unittest.TestCase):
         self.save()
         self.assertIn(b'uint="90"', db.read_bytes())
 
+    def test_forms(self):
+        w = self.win
+        path = self.root / "data" / "descr_sm_resources.txt"
+        path.write_bytes(b"mine\tm.CAS\n\ntype\tgold\ntrade_value\t10\nitem\tg.CAS\nicon\tg.tga\nodd\tline\n")
+        w.dform_kind.setCurrentIndex(w.dform_kind.findData("resources"))
+        w.do_form_entries()
+        w.dform_entry.setCurrentText("gold")
+        w.do_form_show()
+        t = w.dform_table
+        t.item(self.row(t, "trade_value"), 1).setText("12")
+        self.assertIn("kept as it is", t.item(self.row(t, "odd"), 2).text())
+        w.dform_key.setCurrentText("has_mine")
+        w.do_form_edit()
+        self.save()
+        self.assertEqual(path.read_bytes(), b"mine\tm.CAS\n\ntype\tgold\ntrade_value\t12\nitem\tg.CAS\nicon\tg.tga\n"
+                                            b"has_mine\nodd\tline\n")
+
 
 if __name__ == "__main__":
     unittest.main()

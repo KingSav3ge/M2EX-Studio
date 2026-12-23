@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from twex import actions
-from twex.campaign import family, rules
+from twex.campaign import family, formschema, rules
 from twex.cli import main
 from twex.mcp.server import TOOLS
 
@@ -225,6 +225,157 @@ class Rules(Base):
         TOOLS["twex_rules_set"][2]({"mod": str(self.m2), "save": True, "values": [
             {"section": "family_tree", "name": "max_age", "value": 80}]})
         self.assertIn(b'max_age uint="80"', self.db.read_bytes())
+
+MOUNT = ("; mounts \xe9\r\n\r\ntype\t\t\t\tgrey horse\r\nclass\t\t\t\thorse\r\nmodel\t\t\t\tMount_Grey\r\nradius\t\t\t\t1.4\t\t; long\r\n"
+         "x_radius\t\t\t0.5\r\ny_offset\t\t\t0\r\nheight\t\t\t\t2.7\r\nmass\t\t\t\t4.5\r\nbanner_height\t\t0\r\nbouyancy_offset\t\t1.8\r\n"
+         "root_node_height\t1.34\r\nrider_offset\t\t0.0, 0.32, 0.55\r\nshiny_coat\t\t\tyes\t; from another tool\r\n\r\n"
+         "type\t\t\t\telephant\r\nclass\t\t\t\telephant\r\nmodel\t\t\t\tMount_Elephant\r\nradius\t\t\t\t3\r\nheight\t\t\t\t3\r\n"
+         "mass\t\t\t\t40\r\nbanner_height\t\t1\r\nbouyancy_offset\t\t3\r\nroot_node_height\t2.8\r\nattack_delay\t\t1\r\n"
+         "dead_radius\t\t\t2.5\r\ntusk_z\t\t\t\t3.0\r\ntusk_radius\t\t\t2.0\r\nriders\t\t\t\t2\r\nrider_offset\t\t0.05, 1.35, 1.37\r\n"
+         "rider_offset\t\t0.0, 1.22, 0.4\r\n")
+CAMPAIGN = "data/world/maps/campaign/imperial_campaign/"
+# form -> (file, text, an entry, one change, the line it makes)
+FORMS = {
+    "mercenaries": (CAMPAIGN + "descr_mercenaries.txt",
+                    "pool North\r\n\tregions London_Province\r\n\tunit Peasants,\t\texp 0 cost 200 replenish 0.36 - 1.0 max 1 "
+                    "initial 1 events { new_era }\t; cheap\r\n", "North",
+                    {"op": "set", "key": "unit", "part": "cost", "value": 250},
+                    "\tunit Peasants,\t\texp 0 cost 250 replenish 0.36 - 1.0 max 1 initial 1 events { new_era }\t; cheap"),
+    "rebels": ("data/descr_rebel_factions.txt",
+               "rebel_type\t\tBrigands\r\ncategory\t\tbrigands\r\nchance\t\t\t1\r\ndescription\t\tBrigands\r\nunit\t\t\tPeasants\r\n",
+               "Brigands", {"op": "set", "key": "unit", "part": "exp", "value": 2}, "unit\t\t\tPeasants, exp 2"),
+    "events": (CAMPAIGN + "descr_events.txt", "event\thistoric\tnew_era\r\ndate\t20 24\r\n", "new_era",
+               {"op": "set", "key": "date", "part": "until", "value": 30}, "date\t20 30"),
+    "religions": ("data/descr_religions.txt",
+                  "religions\r\n{\r\n\tcatholic\r\n}\r\n\r\nreligion catholic\r\n{\r\n\tpip_path ui/pip_catholic.tga\r\n}\r\n",
+                  "religion catholic", {"op": "set", "key": "pip_path", "value": "ui/new.tga"}, "\tpip_path ui/new.tga"),
+    "cultures": ("data/descr_cultures.txt",
+                 "symbol\ta.CAS\r\n\r\nculture\t\tnorthern\r\nrebel_standard_index\t0\r\n{\r\ntown\r\n{\r\n\tnormal\t\ta.CAS,\t\tlevel_1\r\n"
+                 "}\r\n}\r\nfort_cost\t\t500\r\nspy\tspy.tga spy_info.tga spy.tga 200 1 0\r\n"
+                 "assassin\ta.tga b.tga a.tga 200 1 0\r\ndiplomat\ta.tga b.tga a.tga 200 1 0\r\nadmiral\ta.tga b.tga a.tga 200 1 0\r\n",
+                 "northern", {"op": "set", "key": "town/normal", "part": "ground", "value": "level_2"},
+                 "\tnormal\t\ta.CAS,\t\tlevel_2"),
+    "mounts": ("data/descr_mount.txt", MOUNT, "elephant",
+               {"op": "set", "key": "rider_offset", "index": 2, "part": "y (up)", "value": "1.30"},
+               "rider_offset\t\t0.0, 1.30, 0.4"),
+    "resources": ("data/descr_sm_resources.txt",
+                  "mine\tmine.CAS\r\n\r\ntype\t\t\tgold\r\ntrade_value\t\t10\r\nitem\t\t\tgold.CAS\r\nicon\t\t\tgold.tga\r\nhas_mine\r\n", "gold",
+                  {"op": "set", "key": "trade_value", "value": 12}, "trade_value\t\t12"),
+    "names": ("data/descr_names.txt", NAMES, "france", {"op": "add_line", "key": "characters", "value": "Louis"},
+              "\t\tLouis"),
+    "guilds": ("data/export_descr_guilds.txt",
+               "Guild masons\r\n    building guild_masons\r\n    levels  100 250 500\r\n\r\nTrigger 0010_x\r\n    WhenToTest CharacterTurnEnd\r\n",
+               "masons", {"op": "set", "key": "levels", "part": "master", "value": 300}, "    levels  100 300 500"),
+    "disasters": (CAMPAIGN + "descr_disasters.txt",
+                  "event\t\tflood\r\nfrequency\t10\r\nwinter\t\tfalse\r\nsummer\t\ttrue\r\nmin_scale\t2\r\nmax_scale\t5\r\n", "flood",
+                  {"op": "add_line", "key": "climate", "value": "swamp"}, "climate\t\tswamp"),
+}
+
+
+class Forms(Base):
+    def setUp(self):
+        super().setUp()
+        for rel, text, *_ in FORMS.values():
+            for root in (self.m2, self.rex):
+                (root / rel).write_bytes(text.encode("latin-1"))
+
+    def edit(self, form, *ops, root=None, save=True):
+        return actions.forms_edit(root or self.m2, form, list(ops), do_save=save)
+
+    def codes(self, form, root=None):
+        return [(x["code"].split(".")[1], x["line"]) for x in actions.forms_show(root or self.m2, form)["findings"]]
+
+    def test_every_form_changes_one_line_and_undoes(self):
+        self.assertEqual(set(FORMS), set(formschema.FORMS))
+        for form, (rel, text, entry, op, want) in FORMS.items():
+            for root in (self.m2, self.rex):
+                if root is self.rex and formschema.FORMS[form].games == ("m2ex",):
+                    with self.assertRaisesRegex(ValueError, "Rome"):
+                        self.edit(form, {**op, "entry": entry}, root=root)
+                    continue
+                with self.subTest(form=form, root=root.name):
+                    before = (root / rel).read_bytes().decode("latin-1").split("\r\n")
+                    rep = self.edit(form, {**op, "entry": entry}, root=root)
+                    now = (root / rel).read_bytes().decode("latin-1").split("\r\n")
+                    self.assertIn(want, now)
+                    self.assertEqual(len([x for x in now if x not in before]), 1)
+                    self.assertLessEqual(len(now) - len(before), 1)
+                    actions.undo(root, rep["history_entry"])
+                    self.assertEqual((root / rel).read_bytes(), text.encode("latin-1"))
+
+    def test_unknown_lines_are_kept_and_shown(self):
+        rep = actions.forms_show(self.m2, "mounts", "grey horse")
+        ln = next(x for x in rep["lines"] if x["key"] == "shiny_coat")
+        self.assertFalse(ln["known"])
+        self.assertIn("kept as it is", ln["help"])
+        self.assertEqual(rep["kept"], [ln["line"]])
+        self.edit("mounts", {"op": "set", "entry": "grey horse", "key": "mass", "value": 5},
+                  {"op": "add_line", "entry": "grey horse", "key": "water_trail_effect", "value": "trail"},
+                  {"op": "add_line", "entry": "grey horse", "key": "clamp_riders"})
+        got = (self.m2 / "data/descr_mount.txt").read_bytes().decode("latin-1")
+        self.assertIn("shiny_coat\t\t\tyes\t; from another tool\r\n", got)
+        self.assertRegex(got, "bouyancy_offset\t\t1.8\r\nwater_trail_effect\t+trail\r\nclamp_riders\r\nroot_node_height")
+
+    def test_riders_must_match_their_seats(self):
+        seat = {"op": "add_line", "entry": "elephant", "key": "rider_offset", "value": "0.0, 1.2, 0.1"}
+        with self.assertRaisesRegex(ValueError, "2 riders but 3"):
+            self.edit("mounts", seat)
+        self.edit("mounts", seat, {"op": "set", "entry": "elephant", "key": "riders", "value": 3})
+        self.assertEqual(self.codes("mounts"), [("unknown_line", 15)])
+
+    def test_mercenary_parts_come_and_go(self):
+        at = {"op": "set", "entry": "North", "key": "unit", "part": "armour"}
+        self.edit("mercenaries", {**at, "value": 1}, {**at, "part": "events", "value": None})
+        want = "\tunit Peasants,\t\texp 0 armour 1 cost 200 replenish 0.36 - 1.0 max 1 initial 1\t; cheap"
+        self.assertIn(want, self.lines(self.m2, FORMS["mercenaries"][0]))
+        with self.assertRaisesRegex(ValueError, "exactly one religion"):
+            self.edit("mercenaries", {**at, "part": "crusading", "value": True})
+        with self.assertRaisesRegex(ValueError, "not a unit"):
+            self.edit("mercenaries", {**at, "part": "name", "value": "Elves"})
+        with self.assertRaisesRegex(ValueError, "not read by this game"):
+            self.edit("mercenaries", {**at, "part": "start_year", "value": 3}, root=self.rex)
+
+    def test_new_copy_rename_delete(self):
+        self.edit("mounts", {"op": "new", "name": "white horse", "copy_of": "grey horse"},
+                  {"op": "set", "entry": "white horse", "key": "model", "value": "Mount_White"})
+        self.assertEqual(actions.forms_show(self.m2, "mounts")["entries"], ["grey horse", "elephant", "white horse"])
+        self.edit("mounts", {"op": "rename", "entry": "white horse", "name": "pale horse"})
+        self.edit("mounts", {"op": "delete", "entry": "pale horse"})
+        self.assertEqual((self.m2 / "data/descr_mount.txt").read_bytes().rstrip(), MOUNT.encode("latin-1").rstrip())
+        self.edit("religions", {"op": "new", "name": "norse", "values": {"pip_path": "ui/n.tga"}})
+        self.assertEqual(self.codes("religions"), [])
+        self.edit("religions", {"op": "delete", "entry": "norse"})
+        self.assertNotIn("norse", "\n".join(self.lines(self.m2, "data/descr_religions.txt")))
+
+    def test_an_entry_in_use_stays(self):
+        with open(self.m2 / "data/export_descr_unit.txt", "ab") as f:
+            f.write(b"\r\ntype Knights\r\nmount grey horse\r\n")
+        self.assertEqual(len(actions.forms_show(self.m2, "mounts", "grey horse")["used_by"]), 1)
+        for op in ({"op": "delete"}, {"op": "rename", "name": "x"}):
+            with self.assertRaisesRegex(ValueError, "still used in .*export_descr_unit.txt"):
+                self.edit("mounts", {**op, "entry": "grey horse"})
+
+    def test_refusals(self):
+        for form, op, why in (
+                ("mounts", {"op": "set", "entry": "elephant", "key": "mass", "value": "big"}, "not a number"),
+                ("mounts", {"op": "add_line", "entry": "elephant", "key": "wings", "value": 2}, "not a line of"),
+                ("mounts", {"op": "remove_line", "entry": "elephant", "key": "height"}, "no height line"),
+                ("mounts", {"op": "set", "entry": "elephant", "key": "mass", "value": "3 ; x"}, "can't have a ;"),
+                ("rebels", {"op": "set", "entry": "Brigands", "key": "category", "value": "elves"}, "is one of"),
+                ("events", {"op": "new", "name": "party big"}, "no kind of event"),
+                ("guilds", {"op": "delete", "entry": "bakers"}, "no 'bakers'"),
+                ("mounts", {"op": "text", "entry": "elephant", "text": "type\tbear"}, "keep the entry's name")):
+            with self.assertRaisesRegex(ValueError, why):
+                self.edit(form, op)
+
+    def test_command_and_tool(self):
+        self.assertEqual(len(self.js("forms", "show", self.m2)[1]["forms"]), 10)
+        self.assertEqual(len(self.js("forms", "show", self.rex)[1]["forms"]), 8)
+        self.assertEqual(self.js("forms", "show", self.m2, "guilds", "masons")[1]["lines"][1]["parts"]["master"], "250")
+        op = {"op": "set", "entry": "masons", "key": "levels", "value": "1 2 3"}
+        self.assertFalse(self.js("forms", "edit", self.m2, "guilds", json.dumps(op))[1]["saved"])
+        self.assertTrue(TOOLS["twex_forms_edit"][2]({"mod": str(self.m2), "form": "guilds", "ops": [op],
+                                                     "save": True})["saved"])
 
 
 if __name__ == "__main__":

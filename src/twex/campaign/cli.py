@@ -1,4 +1,4 @@
-"""The command line for the campaign editors: twex family, twex rules.
+"""The command line for the campaign editors: twex family, twex rules, twex forms.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from .. import actions
 from ..cli_more import _json
+from . import formschema
 
-GROUPS = ("family", "rules")
+GROUPS = ("family", "rules", "forms")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -31,6 +32,18 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q = save_arg2(ru.add_parser("set", help="set rules: section.name=value ... (value 'default' puts the engine's own)"))
     mod_args(q, campaign=False)
     q.add_argument("values", nargs="+", metavar="section.name=value")
+
+    fo = sub.add_parser("forms", help="data forms: mercenaries, rebels, events, religions, cultures, mounts, resources, "
+                        "names, guilds, disasters").add_subparsers(dest="forms_cmd", required=True)
+    q = fo.add_parser("show", help="the forms; or one form's entries and faults; or one entry, line by line")
+    mod_args(q)
+    q.add_argument("form", nargs="?", choices=list(formschema.FORMS))
+    q.add_argument("entry", nargs="?")
+    q.add_argument("--find", help="only entries with this in the name or lines")
+    q = save_arg2(fo.add_parser("edit", help="change a file with operations (see docs/CAMPAIGN_EDITORS.md)"))
+    mod_args(q)
+    q.add_argument("form", choices=list(formschema.FORMS))
+    q.add_argument("ops", help="JSON or @file: a list of operations")
 
 
 def _pair(text):
@@ -57,4 +70,9 @@ def run(a):
         if a.family_cmd == "show":
             return actions.family_show(a.mod, a.faction, **at)
         return actions.family_edit(a.mod, a.faction, _ops(a.ops), do_save=a.save, **at)
+    if a.cmd == "forms":
+        at["campaign"] = a.campaign
+        if a.forms_cmd == "show":
+            return actions.forms_show(a.mod, a.form, a.entry, a.find, **at)
+        return actions.forms_edit(a.mod, a.form, _ops(a.ops), do_save=a.save, **at)
     raise ValueError(f"no command {a.cmd}")

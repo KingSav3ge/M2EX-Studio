@@ -10,12 +10,13 @@ tables hold what the file says: change a cell, preview, save.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QLineEdit, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
+from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
-from ..campaign import family as fam, rules
+from ..campaign import family as fam, formschema, rules
 
 RULE_COLS = ("Section", "Setting", "Value now", "New value", "Default", "Range", "What it does")
+FORM_COLS = ("Line", "Value", "What it means", "Remove")
 FAMILY_COLS = ("Name", "Sex", "Age", "Life", "Role", "Father", "Husband or wife", "Portrait", "Where", "Remove")
 
 
@@ -58,6 +59,7 @@ class CampaignPages:
         tabs = QTabWidget()
         tabs.addTab(self._ced_family(), "Family trees")
         tabs.addTab(self._ced_rules(), "Campaign rules")
+        tabs.addTab(self._ced_forms(), "Data forms")
         self.ced_tabs = tabs
         return tabs
 
@@ -200,3 +202,150 @@ class CampaignPages:
             return (lambda: actions.rules_set(values=vals, do_save=False, **a),
                     lambda: actions.rules_set(values=vals, do_save=True, **a))
         return self.act(build)
+
+    # -- data forms ----------------------------------------------------------------------
+    def _ced_forms(self) -> QWidget:
+        from .window import _box, _note, _row, _scroll
+        self.dform_kind = QComboBox()
+        for f in formschema.FORMS.values():
+            self.dform_kind.addItem(f.label, f.key)
+        self.dform_entry = _names_box()
+        self.dform_entry.setMinimumWidth(260)
+        self.dform_kind.currentIndexChanged.connect(self._form_reset)
+        self.dform_table = _table(FORM_COLS, 420)
+        self.dform_key = _names_box()
+        self.dform_value = QLineEdit()
+        self.dform_value.setPlaceholderText("its value")
+        self.dform_shown = None
+        return _scroll(_box(
+            "Data forms",
+            _note("One form for each data file. Show the entries, choose one and show it: each line comes with its "
+                  "meaning, and lines with several values also show them one by one. Change cells in Value and preview. "
+                  "A grey line is one TWEX doesn't know; it is kept as it is. An entry that other files still name "
+                  "can't be removed or renamed."),
+            _row("Form", self.dform_kind, self._button("Show the entries", self.do_form_entries), "Entry",
+                 self.dform_entry, self._button("Show this entry", self.do_form_show), stretch=False),
+            self.dform_table,
+            _row("Add a line", self.dform_key, self.dform_value,
+                 self._button("Preview the changes", self.do_form_edit, "The cells you changed, the ticked lines out, "
+                              "and the line to add"), stretch=False),
+            _row(self._button("New entry like this one...", self.do_form_copy),
+                 self._button("Rename...", self.do_form_rename), self._button("Remove this entry", self.do_form_delete))))
+
+    def _form_reset(self) -> None:
+        self.dform_entry.clear()
+        self.dform_key.clear()
+        self.dform_table.setRowCount(0)
+        self.dform_shown = None
+
+    def do_form_entries(self):
+        def build():
+            a, k = self.args(), self.dform_kind.currentData()
+            return lambda: actions.forms_show(kind=k, **a)
+
+        def fill(data):
+            now = self.dform_entry.currentText()
+            self.dform_entry.clear()
+            self.dform_entry.addItems(data["entries"])
+            if now in data["entries"]:
+                self.dform_entry.setCurrentText(now)
+        return self.act(build, fill)
+
+    def do_form_show(self):
+        def build():
+            a, k, e = self.args(), self.dform_kind.currentData(), self.dform_entry.currentText().strip()
+            if not e:
+                raise ValueError("Choose an entry first; Show the entries fills in the list.")
+            return lambda: actions.forms_show(kind=k, entry=e, **a)
+        return self.act(build, self._form_fill)
+
+    def _form_fill(self, data) -> None:
+        self.dform_shown = data["entry"]
+        t = self.dform_table
+        t.setRowCount(0)
+
+        def add(ref, label, value, about, known, tick):
+            i = t.rowCount()
+            t.insertRow(i)
+            for j, c in enumerate((_cell(label, False), _cell(value, known), _cell(about, False, about),
+                                   _tick(usable=known and tick))):
+                if not known:
+                    c.setForeground(Qt.gray)
+                t.setItem(i, j, c)
+            t.item(i, 0).setData(Qt.UserRole, ref)
+            t.item(i, 1).setData(Qt.UserRole, value)
+        for ln in data["lines"]:
+            many = sum(x["key"] == ln["key"] for x in data["lines"]) > 1
+            label = f"{ln['key']} {ln['index']}" if many else ln["key"]
+            add((ln["key"], ln["index"], None), label, ln["value"], ln["help"], ln["known"], True)
+            for part, v in ln.get("parts", {}).items():
+                add((ln["key"], ln["index"], part), f"      {part}", v, "", ln["known"], False)
+        for j in (0, 1):
+            t.resizeColumnToContents(j)
+        t.setColumnWidth(1, min(360, max(160, t.columnWidth(1))))
+        t.setColumnWidth(2, 420)
+        self.dform_key.clear()
+        for x in data["can_add"]:
+            self.dform_key.addItem(x["key"])
+            self.dform_key.setItemData(self.dform_key.count() - 1, x["help"], Qt.ToolTipRole)
+        self.dform_key.setCurrentText("")
+        self.dform_value.clear()
+
+    def dform_ops(self) -> list:
+        t, e = self.dform_table, self.dform_shown
+        if not e:
+            raise ValueError("Show an entry first.")
+        whole, parts, out = [], [], []
+        for i in range(t.rowCount()):
+            key, index, part = t.item(i, 0).data(Qt.UserRole)
+            if part is None and t.item(i, 3).checkState() == Qt.Checked:
+                out.append((key, index))
+            elif t.item(i, 1).text().strip() != t.item(i, 1).data(Qt.UserRole):
+                op = {"op": "set", "entry": e, "key": key, "index": index, "value": t.item(i, 1).text().strip()}
+                (whole if part is None else parts).append(op if part is None else {**op, "part": part})
+        both = [w["key"] for w in whole if any((p["key"], p["index"]) == (w["key"], w["index"]) for p in parts)]
+        if both:
+            raise ValueError(f"{both[0]}: change the whole line or its values, not both at once.")
+        for p in parts:
+            if not p["value"]:
+                p["value"] = None
+        ops = whole + parts + [{"op": "remove_line", "entry": e, "key": k, "index": n} for k, n in reversed(out)]
+        if self.dform_key.currentText().strip():
+            ops.append({"op": "add_line", "entry": e, "key": self.dform_key.currentText().strip(),
+                        "value": self.dform_value.text().strip()})
+        if not ops:
+            raise ValueError("Nothing was changed in the table.")
+        return ops
+
+    def _form_do(self, make):
+        def build():
+            a, k, ops = self.args(), self.dform_kind.currentData(), make()
+            return (lambda: actions.forms_edit(kind=k, ops=ops, do_save=False, **a),
+                    lambda: actions.forms_edit(kind=k, ops=ops, do_save=True, **a))
+        return self.act(build)
+
+    def do_form_edit(self):
+        return self._form_do(self.dform_ops)
+
+    def _form_ask(self, title: str) -> str:
+        if not self.dform_shown:
+            return ""
+        name, ok = QInputDialog.getText(self, title, "Its name:", text=self.dform_shown.split("#")[0])
+        return name.strip() if ok else ""
+
+    def do_form_copy(self):
+        name = self._form_ask("New entry")
+        if name:
+            return self._form_do(lambda: [{"op": "new", "name": name, "copy_of": self.dform_shown}])
+
+    def do_form_rename(self):
+        name = self._form_ask("Rename")
+        if name:
+            return self._form_do(lambda: [{"op": "rename", "entry": self.dform_shown, "name": name}])
+
+    def do_form_delete(self):
+        def make():
+            if not self.dform_shown:
+                raise ValueError("Show an entry first.")
+            return [{"op": "delete", "entry": self.dform_shown}]
+        return self._form_do(make)

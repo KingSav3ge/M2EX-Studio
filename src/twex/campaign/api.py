@@ -151,3 +151,99 @@ def rules_set(mod, values: List[dict], base_data=None, game=None, do_save: bool 
     said = [r.set(v["section"], v["name"], v.get("value")) for v in values]
     return _commit(m, {rel: r.src.encode("latin-1", "xmlcharrefreplace")}, "campaign rules: " + "; ".join(said), said, own, do_save,
                    {"findings": r.findings()})
+
+
+# -- data forms -----------------------------------------------------------------------------
+def _form(m, g: str, kind: str, campaign: Optional[str]):
+    """(form, campaign, path, place in the mod, own)"""
+    from . import formschema as fs
+    form = fs.FORMS.get(kind)
+    if form is None:
+        raise ValueError(f"form is one of {', '.join(fs.FORMS)}")
+    if g not in form.games:
+        raise ValueError(f"{'Rome (REX)' if g == 'rex' else 'Medieval II (M2EX)'} has no {form.file}")
+    try:
+        c = campaign or m.default_campaign()
+    except ModError:
+        if form.campaign:
+            raise
+        c = campaign or "imperial_campaign"
+    if not form.campaign:
+        return (form, c, *_own_or_base(m, form.file))
+    p = m.campaign_file(c, form.file)
+    if p is None:
+        raise ModError(f"campaign {c!r} has no {form.file}")
+    own = m.is_own(p)
+    return form, c, p, (m.rel(p) if own else m.data_rel(p)), own
+
+
+def forms_show(mod, kind: Optional[str] = None, entry: Optional[str] = None, find: Optional[str] = None,
+               base_data=None, game=None, campaign=None) -> dict:
+    """The data forms. Without kind: the forms this game has. With kind: its entries and what is wrong in the file.
+    With an entry: every line with its parts and meaning, and the lines it may still get."""
+    from . import dataforms as df, formschema as fs
+    m, g = _open(mod, base_data, game, campaign)
+    if not kind:
+        rows = []
+        for f in fs.FORMS.values():
+            if g not in f.games:
+                continue
+            try:
+                p = _form(m, g, f.key, campaign)[2]
+            except ModError:
+                p = None
+            rows.append({"form": f.key, "label": f.label, "file": m.rel(p) if p else None, "about": f.about})
+        return {"game": g, "forms": rows}
+    form, c, p, _rel, own = _form(m, g, kind, campaign)
+    d = df.DataForm(form, TextDoc.read(p), g)
+    refs = df.Refs(m, g, c)
+    out = {"game": g, "form": kind, "file": m.rel(p), "own": own, "about": form.about}
+    if form.campaign:
+        out["campaign"] = c
+    if entry:
+        e = d.entry(entry)
+        rows = d.rows(e.name)
+        cls = d._class(e)
+        have = {r.key for r in rows}
+        more = [{"key": f.key, "help": f.help} for f in form.fields if g in f.games
+                and (not f.classes or cls in f.classes) and "/" not in f.key and f.key != "models"
+                and (f.repeat or f.key not in have)]
+        return {**out, "entry": e.name, "lines": [r.as_dict() for r in rows], "can_add": more, "text": d.text(e.name),
+                "kept": [r.line + 1 for r in rows if r.spec is None],
+                "used_by": df.used_by(m, form, e.name, m.campaigns(), p) if e.name != df.HEAD else [],
+                "findings": d.findings(refs, e.name) if e.name != df.HEAD else []}
+    names = d.names()
+    if form.key in ("resources", "cultures"):
+        names = [df.HEAD] + names
+    if find:
+        names = [n for n in names if find.lower() in n.lower() or find.lower() in d.text(n).lower()]
+    return {**out, "entries": names, "findings": d.findings(refs)}
+
+
+def forms_edit(mod, kind: str, ops: List[dict], base_data=None, game=None, campaign=None, do_save: bool = False) -> dict:
+    """Change a data file through its form: a list of {op: set, entry, key, value, index?, part?} (value null takes a
+    unit line's part out) | {op: add_line, entry, key, value} | {op: remove_line, entry, key, index?} | {op: new, name,
+    values? or copy_of?} | {op: rename, entry, name} | {op: delete, entry} | {op: text, entry, text}. Refused whole if
+    the file would get a new error, or if an entry still in use would go."""
+    from . import dataforms as df
+    m, g = _open(mod, base_data, game, campaign)
+    form, c, p, rel, own = _form(m, g, kind, campaign)
+    d = df.DataForm(form, TextDoc.read(p), g)
+    refs = df.Refs(m, g, c)
+
+    def bad():
+        return [(x["code"], x["message"]) for x in d.findings(refs) if x["severity"] == "error"]
+    before, said, entries = bad(), [], []
+    for n, op in enumerate(ops, 1):
+        try:
+            said.append(df.apply_op(d, op, lambda name: df.used_by(m, form, name, m.campaigns(), p)))
+        except ValueError as e:
+            raise ValueError(f"change {n}: {e}. Nothing was changed")
+        entries.append(op.get("name") if op["op"] in ("new", "rename") else op["entry"])
+    new = [msg for code, msg in bad() if (code, msg) not in before]
+    if new:
+        raise ValueError("The file would have new errors, so nothing is planned: " + " ".join(new[:6]))
+    touched = {str(x) for x in entries}
+    return _commit(m, {rel: d.doc.encode()}, f"{form.label.lower()}: " + "; ".join(said), said, own, do_save,
+                   {"form": kind, "file": rel, "findings": [x for x in d.findings(refs) if x["severity"] != "info"
+                                                            and x["entry"] in touched]})
