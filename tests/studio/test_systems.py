@@ -115,10 +115,10 @@ class Systems(unittest.TestCase):
         add_hgt(self.root)
         self.win = self.open()
         page = self.win.systems.pages["maptools"]
-        self.assertFalse(page.buttons["Resize the map"].isEnabled())
-        notes = [w.text() for w in page.findChildren(type(page.layout().itemAt(0).widget()))]
-        self.assertTrue(any("signed heights" in n for n in notes))
+        self.assertTrue(page.buttons["Resize the map"].isEnabled())
         gen = self.win.systems.pages["generate/map"]
+        notes = [w.text() for w in gen.findChildren(type(gen.layout().itemAt(0).widget()))]
+        self.assertTrue(any("signed heights" in n for n in notes))
         self.assertFalse(gen.buttons["Adjust heights"].isEnabled())
         self.assertTrue(gen.buttons["Ground types from heights"].isEnabled())
 

@@ -110,6 +110,14 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                ("mod", "region", "into")),
                            lambda a: actions.regions_merge(a["mod"], a["region"], a["into"], a.get("keep_port") is not False,
                                                            a.get("campaign"), do_save=bool(a.get("save")))),
+    "twex_mapsize": ("Change the size of the whole campaign map. north, south, west, east: tiles of open sea to add there (below "
+                     "0 takes tiles away; refused if something would fall off). Or times: the same land on that many times "
+                     "as many tiles each way (2, 1.5). All layers, heights, descr_strat, events, disasters, script lines and "
+                     "battles of the campaigns on this map move with it; Squirrel and Lua lines are listed in left. Not "
+                     "proven in the game: say so. Dry run unless save.",
+                     sch({**CAMP, "north": I, "south": I, "west": I, "east": I, "times": N, **SAVE}, ("mod",)),
+                     lambda a: actions.map_resize(a["mod"], *(a.get(k) or 0 for k in ("north", "south", "west", "east")),
+                                                  a.get("times"), a.get("campaign"), do_save=bool(a.get("save")))),
     "twex_radar_draw": ("Draw a campaign's radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its "
                         "owner's first colour. width: radar_map2's width (default: as now). Dry run unless save.",
                         sch({**CAMP, "width": {"type": "integer"}, "borders": {"type": "boolean"}, **SAVE}, ("mod",)),
@@ -243,4 +251,4 @@ WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlem
           "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text",
           "twex_campaigns_new", "twex_campaigns_rename", "twex_campaigns_text", "twex_earth_fit",
           "twex_earth_picture", "twex_portraits_list", "twex_models_show", "twex_models_cards",
-          "twex_models_mix", "twex_places_map", "twex_places_set", "twex_places_clear", "twex_places_bridge"}
+          "twex_models_mix", "twex_places_map", "twex_places_set", "twex_places_clear", "twex_places_bridge", "twex_mapsize"}

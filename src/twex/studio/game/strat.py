@@ -391,26 +391,31 @@ class StratFile:
         self.parse()
 
     def shift(self, dx: int, dy: int) -> int:
-        """Move every coordinate in the file (objects, landmarks and
-        characters) by (dx, dy) in game coordinates. Returns lines changed."""
+        """Move every coordinate in the file by (dx, dy). Returns lines changed."""
+        return self.remap(lambda x, y: (x + dx, y + dy))
+
+    def remap(self, to) -> int:
+        """Give every coordinate in the file (objects, landmarks and
+        characters) the place ``to(x, y)``, in game coordinates. Returns
+        lines changed."""
+        def pair(m, lead=1):
+            x, y = to(int(m.group(lead + 1)), int(m.group(lead + 3)))
+            return f"{m.group(lead) if lead else ''}{x}{m.group(lead + 2)}{y}"
         n = 0
         for o in list(self.objects):
             line = self.doc.lines[o.line]
             if o.kind == "resource":
-                new = re.sub(r"^(\s*resource\s+[^,]+,\s*)(-?\d+)(\s*,\s*)(-?\d+)",
-                             lambda m: f"{m.group(1)}{int(m.group(2)) + dx}{m.group(3)}{int(m.group(4)) + dy}", line)
+                new = re.sub(r"^(\s*resource\s+[^,]+,\s*)(-?\d+)(\s*,\s*)(-?\d+)", pair, line)
             elif o.kind == "landmark":
-                new = re.sub(r"(-?\d+)(\s*,?\s*)(-?\d+)",
-                             lambda m: f"{int(m.group(1)) + dx}{m.group(2)}{int(m.group(3)) + dy}", line, count=1)
+                new = re.sub(r"(-?\d+)(\s*,?\s*)(-?\d+)", lambda m: pair(m, 0), line, count=1)
             else:
-                new = re.sub(r"^(\s*\w+\s+)(-?\d+)(\s+)(-?\d+)",
-                             lambda m: f"{m.group(1)}{int(m.group(2)) + dx}{m.group(3)}{int(m.group(4)) + dy}", line)
+                new = re.sub(r"^(\s*\w+\s+)(-?\d+)(\s+)(-?\d+)", pair, line)
             if new != line:
                 self.doc.set(o.line, new)
                 n += 1
         for c in self.characters():
             line = self.doc.lines[c.line]
-            new = _XY.sub(lambda m: f"x {int(m.group(1)) + dx}, y {int(m.group(2)) + dy}", line, count=1)
+            new = _XY.sub(lambda m: "x {}, y {}".format(*to(int(m.group(1)), int(m.group(2)))), line, count=1)
             if new != line:
                 self.doc.set(c.line, new)
                 n += 1

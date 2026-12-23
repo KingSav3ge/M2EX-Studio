@@ -66,7 +66,7 @@ class SignedWindow(unittest.TestCase):
         p.set_target("heights")
         self.assertTrue(p._height_form.isRowVisible(p.signed_value))
         self.assertFalse(p._height_form.isRowVisible(p.height_value))
-        self.assertFalse(self.win.act_resize.isEnabled())
+        self.assertTrue(self.win.act_resize.isEnabled())
         self.assertTrue(all(not a.isEnabled() for a in self.win.legacy_height_actions))
 
     def test_brush_stroke_hover_view_undo_and_save(self):

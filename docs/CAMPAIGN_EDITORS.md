@@ -243,6 +243,24 @@ Bridges have no such call. There is one model for each kind of road, `dirt`, `st
 **Not proven in the game yet.** Look at the place on the campaign map, and in `system.log.txt` for lines that start with
 `[TWEX PLACES]`. `twex models show MOD data/models_strat/....cas --out model.png` draws a campaign map model by itself.
 
+## The size of the whole map: `twex mapsize`
+
+    twex mapsize MOD --north 40 --east 100 --save      (open sea added at those sides)
+    twex mapsize MOD --west -20 --save                  (tiles taken away; refused if a town, army or object stands there)
+    twex mapsize MOD --times 1.5 --save                 (the same land on one and a half times as many tiles each way)
+
+Every map layer, `map_heights.hgt` and `descr_terrain.txt` get the new size. In each campaign on this map, the coordinates in
+`descr_strat.txt`, `descr_events.txt`, `descr_disasters.txt` and the campaign script's commands and conditions move with the
+land, and so do historic battles, `custom_locations.txt` and TWEX's own models of places. On a finer map, a distance or
+radius grows with it, rivers stay one tile wide and still reach the sea, and ports stay on the water's edge.
+
+Squirrel and Lua scripts aren't changed, because they can work their coordinates out: the result lists the files to look at
+under `left`. On a finer map everything is further apart in tiles, so armies take more turns to get anywhere unless you raise
+`starting_action_points` in `descr_character.txt`; the coast keeps its old steps. After adding sides, draw the radar maps
+again (`twex radar draw`). Saved games from before don't fit.
+
+**Not proven in the game yet.** Start a new campaign after resizing, and try it on a copy first.
+
 ## The real world: `twex earth`
 
     twex earth fit MOD London=51.51,-0.13 Rome=41.90,12.50 Cairo=30.04,31.24 --save

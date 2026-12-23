@@ -270,9 +270,6 @@ class SignedDoc(unittest.TestCase):
             paint.water(d, ([5], [5]))
         with self.assertRaises(StudioError):
             paint.make_land(d, ([5], [H - 1]))
-        from twex.studio.edit import mapops
-        with self.assertRaises(StudioError):
-            mapops.resize_plan(d, north=2)
         # a failed step left nothing behind
         self.assertFalse(d.can_undo())
         self.assertTrue(np.array_equal(d.layers["regions"].pixels, regions))

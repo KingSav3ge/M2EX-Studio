@@ -8,8 +8,6 @@ and taken back from History like any save.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-import io
 import re
 import zipfile
 from pathlib import Path
@@ -17,14 +15,11 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from ..formats import tga
 from ..formats.text import TextDoc
 from ..game import vocab
-from ..game.strat import StratFile
-from ..game.terrain import LAYERS, Terrain, layer_size
+from ..game.terrain import LAYERS
 from . import paint
-from .mapdoc import RWM_NAME, MapDoc, StudioError
-from .save import FileChange, SavePlan
+from .mapdoc import MapDoc, StudioError
 
 
 # ---------------------------------------------------------------------------
@@ -134,140 +129,12 @@ def delete_province(doc: MapDoc, name: str, heir: str, keep_port: bool = True) -
 # ---------------------------------------------------------------------------
 # resizing
 
-@dataclass
-class ResizePlan:
-    plan: SavePlan
-    size: Tuple[int, int]
-    refused: List[str] = field(default_factory=list)
-    notes: List[str] = field(default_factory=list)
-
-
-def _sea_fill(doc: MapDoc) -> Dict[str, Tuple[int, int, int]]:
-    """The colour each layer gets in new open sea: what that layer most
-    often holds on this map's water tiles."""
-    out = dict(doc.water_colours())
-    mask = doc.water
-    for code in ("climates", "fog", "features", "trade_routes", "roughness"):
-        if not doc.usable(code):
-            continue
-        if code in ("features", "trade_routes", "roughness"):
-            out[code] = (0, 0, 0)
-            continue
-        k = doc.tile_keys(code)[mask] if mask.any() else doc.tile_keys(code).ravel()
-        vals, counts = np.unique(k, return_counts=True)
-        out[code] = vocab.unpack(int(vals[np.argmax(counts)]))
-    return out
-
-
-def resize_plan(doc: MapDoc, north: int = 0, south: int = 0, west: int = 0,
-                east: int = 0) -> ResizePlan:
-    """Add (positive) or remove (negative) tiles on each side. Every layer
-    is padded with this map's own sea or cropped, descr_terrain.txt gets the
-    new size, and every coordinate in every campaign's descr_strat.txt moves
-    with the map. Refused (``refused`` filled) if a shrink would cut off a
-    settlement, port, resource, fort, watchtower or character."""
-    if doc.unsaved():
-        raise StudioError("Save or undo your changes first: resizing writes the map files directly.")
-    if doc.signed_mode:
-        raise StudioError("This map uses signed heights (map_heights.hgt). Resizing would leave that "
-                          "file the wrong size, so it is off until it can resize the HGT too.")
-    W, H = doc.width, doc.height
-    nw, nh = W + west + east, H + north + south
-    if nw < 8 or nh < 8:
-        raise StudioError(f"A {nw} x {nh} map is too small.")
-    if nw > 32767 or nh > 32767:
-        raise StudioError(f"A {nw} x {nh} map is larger than a TGA layer can hold.")
-    if not any((north, south, west, east)):
-        raise StudioError("Every side is 0: nothing to resize.")
-    rp = ResizePlan(SavePlan(doc.mod.root, f"resize map to {nw} x {nh}"), (nw, nh))
-
-    # what would fall off
-    def kept(x: int, y: int) -> bool:          # image tile coordinates, old map
-        return -west <= x < W + east and -north <= y < H + south
-
-    for m in doc.markers():
-        if not kept(m.x, m.y):
-            rp.refused.append(f"{doc.label(m.region) if m.region else 'A province'}'s {m.kind} at "
-                              f"{m.x},{m.y}")
-    strats = {doc.campaign: doc.strat} if doc.strat else {}
-    strats.update(doc.other_strats())
-    for c, sf in strats.items():
-        for o in sf.objects:
-            x, y = doc.image_xy(o.x, o.y)
-            if not kept(x, y):
-                rp.refused.append(f"{c}: {o.kind} {o.type} at {o.x},{o.y}".replace("  ", " "))
-        for ch in sf.characters():
-            x, y = doc.image_xy(ch.x, ch.y)
-            if not kept(x, y):
-                rp.refused.append(f"{c}: {ch.name} ({ch.faction}) at {ch.x},{ch.y}")
-    if rp.refused:
-        return rp
-
-    fills = _sea_fill(doc)
-    jobs = []
-    for spec in LAYERS:
-        layer = doc.layers[spec.code]
-        if not layer.present or spec.rule == "any":
-            continue
-        if layer.problem:
-            raise StudioError(f"{spec.file} has a problem ({layer.problem}); fix it before resizing.")
-        f = 1 if spec.rule == "tile" else 2
-        px = layer.pixels
-        # crop first (negative sides), then pad (positive sides)
-        top, bottom = max(0, -north) * f, max(0, -south) * f
-        left, right = max(0, -west) * f, max(0, -east) * f
-        px = px[top:px.shape[0] - bottom, left:px.shape[1] - right]
-        pads = ((max(0, north) * f, max(0, south) * f), (max(0, west) * f, max(0, east) * f))
-        out = np.empty((px.shape[0] + sum(pads[0]), px.shape[1] + sum(pads[1]), 3), np.uint8)
-        out[:] = fills.get(spec.code, (0, 0, 0))
-        out[pads[0][0]:pads[0][0] + px.shape[0], pads[1][0]:pads[1][0] + px.shape[1]] = px
-        want = layer_size(spec.rule, nw, nh)
-        assert (out.shape[1], out.shape[0]) == want, (spec.code, out.shape, want)
-        jobs.append((layer, spec, out))
-    for (layer, spec, _), data in zip(jobs, tga.encode_many((o, l.layout) for l, _, o in jobs)):
-        rp.plan.changes.append(FileChange(doc.mod.rel(layer.path), "write", data, f"{spec.label} resized"))
-    jobs.clear()
-    terrain = Terrain.parse(doc.terrain.text().copy())
-    terrain.set("width", nw)
-    terrain.set("height", nh)
-    rp.plan.changes.append(FileChange(doc.mod.rel(doc.map_dir / "descr_terrain.txt"), "write",
-                                      terrain.doc.encode(), "new map size"))
-    # game y counts from the bottom, so rows added at the bottom (south) shift y
-    for c, sf in strats.items():
-        copy = StratFile(sf.doc.copy())
-        n = copy.shift(west, south)
-        if n:
-            rp.plan.changes.append(FileChange(doc.mod.rel(sf.doc.path), "write", copy.doc.encode(),
-                                              f"{n} coordinate line(s) moved with the map"))
-    rwm = doc.map_dir / RWM_NAME
-    if rwm.is_file():
-        rp.plan.changes.append(FileChange(doc.mod.rel(rwm), "delete", None,
-                                          "the game's compiled map is out of date"))
-    others = [p for p in script_files(doc) if _has_coordinates(p)]
-    if others:
-        rp.notes.append("These files may hold map coordinates and are not moved; check them: "
-                        + ", ".join(doc.mod.rel(p) for p in others[:8]))
-    fe = [s.file for s in LAYERS if s.rule == "any" and doc.layers[s.code].present]
-    if fe:
-        rp.notes.append(f"{', '.join(fe)} keep their own size (they are pictures, not tile layers).")
-    return rp
-
-
-def script_files(doc: MapDoc) -> List[Path]:
-    out = []
-    for c in doc.mod.campaigns():
-        out += [p for p in doc.mod.campaign_dir(c).glob("*.txt")
-                if p.name not in ("descr_strat.txt", "descr_regions_and_settlement_name_lookup.txt",
-                                  "descr_mercenaries.txt")]
-    return out
-
-
-def _has_coordinates(path: Path) -> bool:
-    try:
-        text = path.read_bytes()[:2_000_000].decode("latin-1")
-    except OSError:
-        return False
-    return bool(re.search(r"\b(position|x)\s+-?\d+\s*,?\s*(y\s+)?-?\d+", text))
+def resize_plan(doc: MapDoc, north: int = 0, south: int = 0, west: int = 0, east: int = 0, factor=None):
+    """Add (positive) or remove (negative) tiles on each side, or make every
+    tile ``factor`` tiles wide and high. See mapsize.py; the plan's
+    ``refused`` is filled when a smaller map would cut something off."""
+    from . import mapsize
+    return mapsize.plan(doc, north, south, west, east, factor)
 
 
 # ---------------------------------------------------------------------------

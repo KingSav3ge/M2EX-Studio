@@ -577,6 +577,21 @@ class MapDoc:
                     if r:
                         return r.name
             return None
+        found = self.dock(x, y)
+        if found is None:
+            return None
+        _side, ox, oy = found
+        k = int(self.keys[oy, ox])
+        if k == vocab.SETTLEMENT_KEY:
+            # the land side is a settlement pixel: the port goes with it
+            return self.marker_owner("settlement", ox, oy)
+        r = self.region_of_key.get(k)
+        return r.name if r else None
+
+    def dock(self, x: int, y: int) -> Optional[Tuple[str, int, int]]:
+        """Which side (N, E, S or W) of the port at (x, y) is its dock, and
+        the tile on the land side."""
+        h, w = self.height, self.width
         # a side is a dock when it is water and the side opposite it is
         # on the map and land; three docks pick the middle one, two pick
         # the more northerly (N, then E, then W), one picks itself
@@ -596,13 +611,7 @@ class MapDoc:
             pick = "N" if "N" in docks else ("E" if "E" in docks else "W")
         else:
             pick = next(iter(docks))
-        ox, oy = docks[pick]
-        k = int(self.keys[oy, ox])
-        if k == vocab.SETTLEMENT_KEY:
-            # the land side is a settlement pixel: the port goes with it
-            return self.marker_owner("settlement", ox, oy)
-        r = self.region_of_key.get(k)
-        return r.name if r else None
+        return (pick, *docks[pick])
 
     def marker_of(self, region: str, kind: str) -> Optional[Tuple[int, int]]:
         """Where ``region``'s settlement (or port) pixel is: the marker

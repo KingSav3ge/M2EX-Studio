@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 214 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 215 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -58,6 +58,7 @@ TWEX 1.3 serves 214 `twex_*` tools and, when numpy and Pillow are installed, the
 | Places on the campaign map and their models | `twex_places_show` (`places show`) | kind, find, own |
 | A model of its own for one settlement, port, fort, watchtower or resource, or scenery (not proven in the game: say so) | `twex_places_set`, `twex_places_clear` (`places set`, `places clear`) | place, model, second, also, size, turn, lift, picture; dry run first |
 | Another model for every bridge of a kind | `twex_places_bridge` (`places bridge`) | kind: dirt, stone, highway; model; dry run first |
+| The whole campaign map larger (sea at the sides) or finer, every coordinate in step (not proven in the game: say so) | `twex_mapsize` (`mapsize`) | north, south, west, east, or times; read `left`; dry run first |
 | Line the map up with the real world, offline | `twex_earth_fit` (`earth fit`), `twex_earth_picture` (`earth picture`) | towns (London=51.51,-0.13), save; picture, north, south, west, east, plain, out |
 | Map, provinces, heights, armies, resources, forts, diplomacy | `studio_open`, then `studio_*` edits, `studio_plan_save`, `studio_save` (`map edit`, `map info`, `map render`, `map tools`) | mod, campaign; area, tile, fields |
 | Copy a mod / new mod | `twex_copy_mod` (`copy`), `twex_new_mod` (`new mod`) | from_campaign, script |

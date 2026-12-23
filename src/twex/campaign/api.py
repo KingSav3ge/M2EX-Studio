@@ -552,6 +552,28 @@ def regions_merge(mod, region: str, into: str, keep_port: bool = True, campaign=
     return commit(plan, do_save, {"changes": said, "left": left, "regions": len(doc.regions_file.regions)})
 
 
+def map_resize(mod, north: int = 0, south: int = 0, west: int = 0, east: int = 0, times: Optional[float] = None, campaign=None,
+               do_save: bool = False) -> dict:
+    """Change the size of the whole campaign map: tiles added (or taken away, below 0) at the sides, or with times the same
+    land on that many times as many tiles each way. Every coordinate in the campaigns' files moves with it."""
+    from ..actions import commit
+    from ..studio.edit import mapops
+    from ..studio.edit.mapdoc import MapDoc, StudioError
+    try:
+        doc = MapDoc(mod, campaign)
+        rp = mapops.resize_plan(doc, north, south, west, east, times)
+    except StudioError as e:
+        raise ValueError(str(e))
+    if rp.refused:
+        raise ValueError(f"that would cut {len(rp.refused)} thing(s) off the map: " + "; ".join(rp.refused[:12])
+                         + (" ..." if len(rp.refused) > 12 else ""))
+    p = save.SavePlan(doc.mod.root, rp.plan.label, [save.FileChange(c.rel, c.action, c.data, c.why) for c in rp.plan.changes],
+                      list(rp.notes))
+    return commit(p, do_save, {"was": [doc.width, doc.height], "size": list(rp.size), "campaigns": doc.mod.sharing(doc.campaign),
+                               "moved": rp.lines, "left": rp.left, "game_ready": False,
+                               "about_that": "Not proven in the game: start a new campaign and look at the coasts, rivers and ports."})
+
+
 def radar_draw(mod, width: Optional[int] = None, borders: bool = True, base_data=None, game=None, campaign=None,
                do_save: bool = False) -> dict:
     """Draw the campaign's radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its owner's first

@@ -1,5 +1,5 @@
 """The command line for the campaign editors: twex family, rules, forms, settlements, faction, regions,
-radar, effects, campaigns, portraits, earth, models and places.
+radar, effects, campaigns, portraits, earth, models, places and mapsize.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -11,7 +11,7 @@ from ..cli_more import _json
 from . import formschema
 
 GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "radar", "effects", "campaigns",
-          "portraits", "earth", "models", "places")
+          "portraits", "earth", "models", "places", "mapsize")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -83,6 +83,12 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("region", help="the region that goes")
     q.add_argument("into", help="the neighbour that gets its land")
     q.add_argument("--drop-port", action="store_true", help="don't keep its port for a neighbour without one")
+
+    q = save_arg2(sub.add_parser("mapsize", help="make the whole campaign map larger or finer, with every coordinate in step"))
+    mod_args(q)
+    for side in ("north", "south", "west", "east"):
+        q.add_argument(f"--{side}", type=int, default=0, help="tiles of open sea to add there; below 0 takes tiles away")
+    q.add_argument("--times", type=float, help="the same land on this many times as many tiles each way, such as 2 or 1.5")
 
     rd = sub.add_parser("radar", help="the campaign's small map").add_subparsers(dest="radar_cmd", required=True)
     q = save_arg2(rd.add_parser("draw", help="radar_map1.tga and radar_map2.tga from the regions map, in owners' colours"))
@@ -332,6 +338,8 @@ def run(a):
         return actions.effects_text(a.mod, a.kind, a.name, a.overwrite, do_save=a.save, **at)
     if a.cmd == "regions":
         return actions.regions_merge(a.mod, a.region, a.into, not a.drop_port, a.campaign, do_save=a.save)
+    if a.cmd == "mapsize":
+        return actions.map_resize(a.mod, a.north, a.south, a.west, a.east, a.times, a.campaign, do_save=a.save)
     if a.cmd == "radar":
         return actions.radar_draw(a.mod, a.width, not a.no_borders, campaign=a.campaign, do_save=a.save, **at)
     raise ValueError(f"no command {a.cmd}")

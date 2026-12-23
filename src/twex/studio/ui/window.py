@@ -459,7 +459,7 @@ class MainWindow(QMainWindow):
                   *getattr(self, "gen_actions", [])):
             a.setEnabled(have)
         signed = have and self.doc.signed_mode
-        for a in getattr(self, "legacy_height_actions", []) + [self.act_resize]:
+        for a in getattr(self, "legacy_height_actions", []):
             a.setEnabled(have and not signed)
             tip = a.text().replace("&", "")
             a.setToolTip(tip + (" - off: this map uses signed heights (map_heights.hgt)" if signed else ""))
@@ -846,7 +846,7 @@ class MainWindow(QMainWindow):
         dlg.setWindowTitle("Review the resize")
         lay = QVBoxLayout(dlg)
         lay.addWidget(SaveReview(rp.plan))
-        for n in rp.notes:
+        for n in rp.notes + ([f"Look at these lines: {'; '.join(rp.left[:6])}" + (" ..." if len(rp.left) > 6 else "")] if rp.left else []):
             lab = QLabel(n)
             lab.setWordWrap(True)
             lay.addWidget(lab)

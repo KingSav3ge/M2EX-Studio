@@ -60,8 +60,10 @@ def script_rel(m, game: str) -> str:
 
 def rows(m, game: str) -> List[Row]:
     p = m.root / script_rel(m, game)
-    if not p.is_file():
-        return []
+    return read(p) if p.is_file() else []
+
+
+def read(p: Path) -> List[Row]:
     text = p.read_text(encoding="utf-8")
     if MARK not in text:
         raise ValueError(f"{p.name} is there but TWEX didn't make it; rename it first")

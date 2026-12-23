@@ -10,6 +10,11 @@ was read or used: the forms come from the feature lists, the file formats and th
 
 - `twex.campaign`: `family.py`, `rules.py` with `data/campaign_rules.json`, `formschema.py` and `dataforms.py`,
   `settlements.py`; `api.py` is what the command line, MCP (`mcp/campaign.py`) and the window (`gui/campaign_page.py`) call.
+- `studio/edit/mapsize.py`: resizing. `Sides` and `Finer` say where a tile goes; `mapops.resize_plan` and `twex mapsize` use it.
+  The height guard in both `save.py` lets `map_heights.tga` through only when the same plan writes the `.hgt` after it. A
+  river mouth is led to the water without closing a loop (`_mouth`). On a copy of the installed DLVA, 1.5 times (4800 x 2625)
+  took 33 s and 2.8 GB of memory; the map check found nothing new, and undo put every file back byte for byte. No size over
+  3200 x 1750 has been tried in the game. `.twex/realworld.json` isn't moved; the new edges are given as a note.
 - A form's fields are in the engine's order; `findings` compares a file's errors before and after, so a mod with old
   errors can still be edited. Chariot and scorpion cart lines aren't checked for order.
 - A garrison with no character goes in `garrisoned_army` inside the settlement's block. Both engines read it, and

@@ -1,7 +1,7 @@
 """Dialogs for the Map menu's whole-map operations."""
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QLabel, QSpinBox, QVBoxLayout)
 
 from ..edit import mapops
@@ -56,8 +56,8 @@ class ResizeDialog(QDialog):
         self.setWindowTitle("Resize the map")
         lay = QVBoxLayout(self)
         lab = QLabel(f"The map is {doc.width} x {doc.height} tiles. Add open sea (positive) or "
-                     f"take tiles away (negative) on each side. Every layer and every coordinate in "
-                     f"each campaign's descr_strat.txt moves with the map. The result is saved "
+                     f"take tiles away (negative) on each side, or put the same land on more tiles. Every "
+                     f"layer and every coordinate in the campaigns' files moves with the map. The result is saved "
                      f"straight away, after you review it, and History can undo it.")
         lab.setWordWrap(True)
         lay.addWidget(lab)
@@ -71,6 +71,11 @@ class ResizeDialog(QDialog):
                         f"{side.capitalize()} (bottom)" if side == "south" else
                         f"{side.capitalize()} (left)" if side == "west" else f"{side.capitalize()} (right)", sp)
             self.sides[side] = sp
+        self.times = QDoubleSpinBox()
+        self.times.setRange(1, 8)
+        self.times.setSingleStep(0.5)
+        self.times.valueChanged.connect(self._size)
+        form.addRow("Or as many times as fine", self.times)
         self.result = QLabel("")
         form.addRow("New size", self.result)
         lay.addLayout(form)
@@ -84,8 +89,17 @@ class ResizeDialog(QDialog):
 
     def _size(self) -> None:
         v = self.values()
+        for sp in self.sides.values():
+            sp.setEnabled("factor" not in v)
+        if "factor" in v:
+            from ..edit.mapsize import Finer
+            mv = Finer(self.doc.width, self.doc.height, v["factor"])
+            self.result.setText(f"{mv.nw} x {mv.nh} tiles")
+            return
         self.result.setText(f"{self.doc.width + v['west'] + v['east']} x "
                             f"{self.doc.height + v['north'] + v['south']} tiles")
 
     def values(self) -> dict:
+        if self.times.value() > 1:
+            return {"factor": self.times.value()}
         return {k: sp.value() for k, sp in self.sides.items()}

@@ -123,6 +123,14 @@ class CampaignPages(ModelPages, Map3dPages):
         self.eff_kind.addItem("Traits", "traits")
         self.eff_kind.addItem("Ancillaries", "ancillaries")
         self.eff_name.setPlaceholderText("all of them, or one name")
+        self.siz_sides = {}
+        for side in ("north", "south", "west", "east"):
+            self.siz_sides[side] = QSpinBox()
+            self.siz_sides[side].setRange(-4000, 8000)
+        self.siz_times = QDoubleSpinBox()
+        self.siz_times.setRange(1, 8)
+        self.siz_times.setSingleStep(0.5)
+        self.siz_times.setMinimumWidth(110)
         return _scroll(
             _row(self._button("Fill the lists from the mod", self.do_ced_names), "Every step below is previewed first."),
             _box("Rename a faction everywhere",
@@ -141,6 +149,13 @@ class CampaignPages(ModelPages, Map3dPages):
                        "lines that still name it are listed for you to change."),
                  _row("Region", self.mrg_region, "Joins", self.mrg_into, self.mrg_port, stretch=False),
                  _row(self._button("Preview the merge", self.do_regions_merge))),
+            _box("Size of the whole map",
+                 _note("Adds tiles of open sea at the sides (below 0 takes tiles away), or puts the same land on more tiles. "
+                       "Every map layer and every coordinate in the campaigns, events, scripts and battles moves with it. "
+                       "Squirrel and Lua lines that may hold coordinates are listed for you to change. Save games won't fit."),
+                 _row("North", self.siz_sides["north"], "South", self.siz_sides["south"], "West", self.siz_sides["west"],
+                      "East", self.siz_sides["east"]),
+                 _row("Or as many times as fine", self.siz_times, self._button("Preview the new size", self.do_map_resize))),
             _box("Radar maps",
                  _note("Draws radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its owner's first colour "
                        "at the start of the campaign."),
@@ -195,6 +210,14 @@ class CampaignPages(ModelPages, Map3dPages):
             return self._both(actions.regions_merge, mod=a["mod"], region=self.mrg_region.currentText().strip(),
                               into=self.mrg_into.currentText().strip(), keep_port=self.mrg_port.isChecked(),
                               campaign=a.get("campaign"))
+        return self.act(build)
+
+    def do_map_resize(self):
+        def build():
+            a = self.args()
+            return self._both(actions.map_resize, mod=a["mod"], campaign=a.get("campaign"),
+                              times=self.siz_times.value() if self.siz_times.value() > 1 else None,
+                              **{k: b.value() for k, b in self.siz_sides.items()})
         return self.act(build)
 
     def do_radar_draw(self):

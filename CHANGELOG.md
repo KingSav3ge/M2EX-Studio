@@ -35,6 +35,10 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - A campaign map model of its own for one settlement, port, fort, watchtower or resource, or scenery on empty ground
   (`twex places`), through a script TWEX writes for M2EX and REX; and other models for the map's bridges. Not proven in
   the game yet.
+- Change the size of the whole campaign map (`twex mapsize`, and **Resize map** on the Map page): open sea added at the sides, or
+  the same land on up to 8 times as many tiles each way. Every coordinate in the campaigns, events, disasters, script lines,
+  historic battles and custom battle places moves with it, and maps with `map_heights.hgt` can now be resized too. Squirrel and
+  Lua scripts that may hold coordinates are listed. Not proven in the game yet.
 - `.mesh` files whose first list has an object number are read and written back unchanged. Most of DLVA's are such files.
 - The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.

@@ -152,6 +152,9 @@ def _guard_height_provider(p: SavePlan) -> None:
         if legacy.name.casefold() != "map_heights.tga":
             continue
         signed = legacy.with_name("map_heights.hgt")
+        at = p.changes.index(c)
+        if any(o.action in ("write", "create") and p.root / o.rel == signed for o in p.changes[at + 1:]):
+            continue                                # both are saved, the HGT last: it stays the newer one
         if signed.exists() or signed.is_symlink():
             raise SaveError(
                 f"Cannot save {legacy.name} beside {signed.name}. "
