@@ -121,6 +121,23 @@ class Page(unittest.TestCase):
         self.save()
         self.assertEqual((self.root / STRAT).read_bytes().count(b"Peasants"), before + 2)
 
+    def test_rename_faction(self):
+        w = self.win
+        w.do_ced_names()
+        self.assertGreater(w.fac_old.count(), 1)
+        w.fac_old.setCurrentText("england")
+        w.fac_new.setText("angevins")
+        w.do_faction_rename()
+        self.save()
+        self.assertIn(b"angevins", (self.root / STRAT).read_bytes())
+
+    def test_steps_that_find_nothing_say_so(self):
+        w = self.win
+        for do in (w.do_faction_emblem, w.do_regions_merge, w.do_effects_text):
+            do()
+            self.assertFalse(w.save_btn.isEnabled())
+            self.assertTrue(w.out.toPlainText().strip())
+
 
 if __name__ == "__main__":
     unittest.main()

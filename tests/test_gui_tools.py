@@ -25,6 +25,8 @@ STRAT = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"
 CLI_TO_WINDOW = {
     "family show": "do_family_show", "family edit": "do_family_edit", "rules show": "do_rules_show",
     "rules set": "do_rules_set", "forms show": "do_form_show", "forms edit": "do_form_edit",
+    "faction rename": "do_faction_rename", "faction emblem": "do_faction_emblem", "regions merge": "do_regions_merge",
+    "radar draw": "do_radar_draw", "effects write": "do_effects_text",
     "settlements show": "do_settlements", "settlements edit": "do_settlements_edit",
     "anim overview": "do_anim_overview", "anim types": "do_anim_types", "anim type": "do_anim_type",
     "anim find": "do_anim_find", "anim slots": "do_anim_slots", "anim names": "do_anim_slots",

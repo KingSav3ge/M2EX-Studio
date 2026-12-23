@@ -161,7 +161,7 @@ by how serious they are. The colours follow Windows' light or dark mode.
 | Check and fix | Every check, by kind, in a table (double-click a finding to open its file); tick fixes and preview them |
 | Play and test | Start the game with the mod; **test that it loads** unattended; triage after a crash; read a `system.log.txt` |
 | Campaign | Build campaign edits from a form (pick the operation, fill in the boxes), then preview and save |
-| Campaign editors | Family trees, campaign rules, data forms and settlements in bulk: tables of what the files say; change a cell, preview, save |
+| Campaign editors | Family trees, campaign rules, data forms and settlements in bulk: tables of what the files say; change a cell, preview, save. Also renaming a faction, its emblem, joining regions, radar maps and effects text |
 | Simulation | One campaign, a batch, or two compared (another folder or a what-if), with every setting |
 | Scripting | Events, conditions and the Squirrel API; compare API files; check scripts; port report; new script; convert a campaign script |
 | **Script templates** | KingSav3ge's script templates, an M2EX set and a REX set: what each does and needs; add them, with what they need, to a game; check Squirrel scripts with their three checkers |
@@ -223,7 +223,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 |---|---|---|
 | Tell an M2EX mod from a REX mod; what differs between the engines | `detect`, `games` | Tested |
 | Campaign summary from `descr_strat.txt` | `campaign` | Tested on the engines' four campaigns |
-| **Campaign editors**: family trees; every setting of `descr_campaign_db.xml` explained; forms for mercenaries, rebels, events, religions, cultures, mounts, resources, names, guilds and disasters; buildings and garrisons of many settlements at once ([guide](docs/CAMPAIGN_EDITORS.md)) | `family`, `rules`, `forms`, `settlements` | Tested on small mods for both games and on copies of DLVA's files; not tried in the game |
+| **Campaign editors**: family trees; every setting of `descr_campaign_db.xml` explained; forms for mercenaries, rebels, events, religions, cultures, mounts, resources, names, guilds and disasters; buildings and garrisons of many settlements at once; a faction renamed everywhere; one emblem for all its pictures; two regions joined; radar maps in owners' colours; effects text written from the effects ([guide](docs/CAMPAIGN_EDITORS.md)) | `family`, `rules`, `forms`, `settlements`, `faction`, `regions`, `radar`, `effects` | Tested on small mods for both games and on copies of DLVA's files; not tried in the game |
 | **Check a mod**: campaign, factions, units (mounts, projectiles, cards), battle models (`battle_models.modeldb` string lengths and files), buildings, the map pictures (colours, settlement and port tiles, `map_heights.tga` size, a stale `map.rwm`), references between the campaign's files, strings files, scripts and files, following references through the mod and its base data | `check` | Tested, and run on a complete M2EX mod; see the limits below |
 | **How TWEX's own runs went**: every command, MCP tool call and window action recorded as ok, problems found, refused or crashed, with its time and error; and for each fully checked mod its open issues, what is new, back or solved since the check before | `stats [MOD] [--days N]`; Settings, crashes and engine tools > TWEX's runs | Tested; run on DLVA and AWiTW |
 | **Automatic fixes** behind a dry run, backup and undo | `fix`, `history`, `undo` | Tested |
@@ -250,7 +250,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | **The engine's files**: the 238 files the engine opens, which game reads each, what a mod has of them, who refers to a file; checks for files the engine never reads and paths that don't exist | `files ...` (4 commands); `check --only files` | Tested on made-up mods; catalogue scanned from 51f3291 |
 | **The engine's own tools**: campaign and battle editors, UI unpack and pack, modeldb decompile, the events pack rebuild, map.rwm, vegetation, script docs and more, planned with the exact command line and run on your yes; the REX-to-M2EX model and texture converters found in a checkout | `tools list`, `tools run`, `tools converters` | Plans tested; nothing run, since they need the game on Windows |
 | **Mod chains**: a mod that builds on another (`features.mod=mods/a/b`) is read through each parent before the game | every command that reads a mod | Tested on made-up chains |
-| MCP server: 194 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
+| MCP server: 199 TWEX tools and the map editor's 35 `studio_*` tools | `mcp` | Tested |
 | **Start the game** with a mod: the engine's exe, with the mod's `.cfg` or `-mod:`. If that start fails or crashes (an error exit code, a crash report or dump, or a fatal line in the log), one file on the desktop, `TWEX crash - MOD - <time>.md`, holds triage's reading, the crash report, the dump's summary, the mod's `.cfg` and the whole log; the Map page's Run and a failed `test-load` leave one too (`TWEX_CRASH_DIR` names another folder) | `play`, `game-watch` | Tested with a stand-in game on Linux; not run against a real game or on Windows |
 | **The map editor** (M2EX Studio's, ported whole): paint every layer, provinces, settlements and ports, signed heights, new maps, generators and real-world data, the campaign's factions, characters and objects, units, buildings, traits, ancillaries, factions, HUD and interface pictures, Check map with fixes, Run with the log, History, the DLVA Forge plugin | `map ...`; the window's Map page; the `studio_*` MCP tools | M2EX Studio's own 308 tests pass inside TWEX; the editor was used for real on DLVA in M2EX Studio |
 | **The map editor in a browser**: a mod's map and every view, tiles and provinces inspected, Check map and its fixes, undo, and a ZIP of the changed files with the originals; never writes to the mod | `web/build.py --serve`, `TWEX Map (browser).bat` | The bridge and build are tested under ordinary Python; M2EX Studio's version was run in Chromium on DLVA; the TWEX version in headless Chromium on a small test mod (open, views, Check map, a fix, the ZIP), not yet on a full mod or other browsers |
@@ -476,7 +476,7 @@ Thirty-three agents in all: the Foreman, five supervisors, the AI lead and twent
 install: `twex agents plugin FOLDER --save`, then `claude plugin marketplace add FOLDER` and
 `claude plugin install twex-agent@tidemarch-local`; or `twex agents install PROJECT --save` for a
 single project. The plugin's README has the Windows steps. The agent's self-test passes against TWEX
-1.1.0 and `tests/test_agent_sync.py` keeps its tool map in step with TWEX's 194 tools. It has not yet
+1.1.0 and `tests/test_agent_sync.py` keeps its tool map in step with TWEX's 199 tools. It has not yet
 been run in a real Claude Code session.
 
 ## The run log

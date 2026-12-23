@@ -580,6 +580,22 @@ class DataSession:
             self.strings.replace_span(span[0], span[1], new)
         self._skeys = None
 
+    def write_effects(self, name: str) -> List[Tuple[str, str]]:
+        """The effects text of a trait's levels or an ancillary, written from its Effect lines (one undo step):
+        [(key, text)] of those that changed."""
+        from ...campaign import effects
+        b = self.block(name)
+        got = []
+        for lv in effects.levels("\n".join(self.text.lines[b.start:b.stop])):
+            text = effects.describe(lv.effects)
+            if text and self.string(lv.key) != text:
+                got.append((lv.key, text))
+        if got:
+            self._step(f"{self.short(name)}: effects text")
+            for key, text in got:
+                self._set_string(key, text)
+        return got
+
     def string_keys(self, name: str, of_copy: Optional[str] = None) -> Tuple[List[str], List[str]]:
         """The text keys an entry shows in game, and (with ``of_copy``) the
         same keys for a copy called that."""

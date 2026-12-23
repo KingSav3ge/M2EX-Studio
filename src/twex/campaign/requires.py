@@ -32,7 +32,7 @@ class Facts:
         k, a = w[0], w[1:]
         wide = a[-1:] == ["factionwide"]
         if k == "factions":
-            return bool({"all", self.faction.lower(), self.culture.lower()} & set(a))
+            return bool({"all", self.faction.lower(), self.culture.lower()} & {x for x in a if x})
         got: Optional[bool] = None
         if k == "hidden_resource" and a and self.region_resources is not None:
             got = a[0] in self.region_resources
@@ -51,6 +51,19 @@ class Facts:
                 now, want = names.index(have), names.index(a[1])
                 got = now >= want if k.endswith("min_level") else now == want
         return got if got or not wide else None      # factionwide: another settlement may have it
+
+
+class OnlyFaction(Facts):
+    """Only who it is about: every condition but factions { } is left open."""
+
+    def test(self, w: List[str]) -> Optional[bool]:
+        return super().test(w) if w[0] == "factions" else None
+
+
+def can_have(text: str, faction: str, culture: str = "", aliases: Optional[Dict[str, str]] = None) -> bool:
+    """Whether a requires line leaves something open to this faction, whatever its other conditions say."""
+    text = re.sub(r"^\s*requires\b", "", text, flags=re.I)
+    return meets(text, OnlyFaction(faction, culture), aliases)[0] is not False
 
 
 def meets(text: str, facts: Facts, aliases: Optional[Dict[str, str]] = None) -> Answer:

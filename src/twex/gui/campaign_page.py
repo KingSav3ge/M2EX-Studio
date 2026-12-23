@@ -10,7 +10,7 @@ tables hold what the file says: change a cell, preview, save.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QSpinBox, QStyledItemDelegate, QTableWidget,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QInputDialog, QLineEdit, QSpinBox, QStyledItemDelegate, QTableWidget,
                                QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
@@ -90,8 +90,116 @@ class CampaignPages:
         tabs.addTab(self._ced_rules(), "Campaign rules")
         tabs.addTab(self._ced_forms(), "Data forms")
         tabs.addTab(self._ced_settlements(), "Settlements")
+        tabs.addTab(self._ced_tools(), "Factions, regions, radar")
         self.ced_tabs = tabs
         return tabs
+
+    # -- whole-mod steps -----------------------------------------------------------------------
+    def _ced_tools(self) -> QWidget:
+        from .window import _box, _note, _row, _scroll, PathField
+        self.fac_old, self.fac_new, self.fac_keys = _names_box(), QLineEdit(), QCheckBox("Also names used as table keys in scripts")
+        self.fac_old.lineEdit().setPlaceholderText("faction, as in descr_sm_factions.txt")
+        self.fac_new.setPlaceholderText("new name: small letters, digits, _")
+        self.fac_keys.setToolTip("In .nut and .lua scripts, england = { ... } as well as \"england\"")
+        self.emb_faction = _names_box()
+        self.emb_faction.lineEdit().setPlaceholderText("faction")
+        self.emb_picture = PathField("file", "a PNG or TGA", "Pictures (*.png *.tga)")
+        self.emb_whole = QCheckBox("Fill each menu picture")
+        self.emb_whole.setToolTip("Off: the emblem goes only where the old one is in each picture")
+        self.mrg_region, self.mrg_into, self.mrg_port = _names_box(), _names_box(), QCheckBox("Keep its port if the other has none")
+        self.mrg_region.lineEdit().setPlaceholderText("region that goes")
+        self.mrg_into.lineEdit().setPlaceholderText("neighbour that gets its land")
+        self.mrg_port.setChecked(True)
+        self.rad_width, self.rad_borders = QSpinBox(), QCheckBox("Region borders")
+        self.rad_width.setRange(0, 4096)
+        self.rad_width.setSpecialValueText("as it is now")
+        self.rad_borders.setChecked(True)
+        self.eff_kind, self.eff_name, self.eff_over = QComboBox(), QLineEdit(), QCheckBox("Also texts that are there already")
+        self.eff_kind.addItem("Traits", "traits")
+        self.eff_kind.addItem("Ancillaries", "ancillaries")
+        self.eff_name.setPlaceholderText("all of them, or one name")
+        return _scroll(
+            _row(self._button("Fill the lists from the mod", self.do_ced_names), "Every step below is previewed first."),
+            _box("Rename a faction everywhere",
+                 _note("Changes the faction's internal name in data files, texts, battle models and scripts, and moves the "
+                       "pictures the game finds by that name. Places that only have the same word stay as they are and are "
+                       "listed in the results. The name players read doesn't change. Saved campaigns from before won't load."),
+                 _row("Faction", self.fac_old, "New name", self.fac_new, self.fac_keys, stretch=False),
+                 _row(self._button("Preview the new name", self.do_faction_rename))),
+            _box("One emblem for all of a faction's pictures",
+                 _note("Give one picture, best square and see-through around the emblem. It goes into the menu buttons and "
+                       "symbols, the battle and loading symbols, the map banner and the interface logos."),
+                 _row("Faction", self.emb_faction, "Picture", self.emb_picture, self.emb_whole, stretch=False),
+                 _row(self._button("Preview the emblem", self.do_faction_emblem))),
+            _box("Join two regions",
+                 _note("The first region's land goes to its neighbour. Its settlement, names and places in lists go. Script "
+                       "lines that still name it are listed for you to change."),
+                 _row("Region", self.mrg_region, "Joins", self.mrg_into, self.mrg_port, stretch=False),
+                 _row(self._button("Preview the merge", self.do_regions_merge))),
+            _box("Radar maps",
+                 _note("Draws radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its owner's first colour "
+                       "at the start of the campaign."),
+                 _row("Width", self.rad_width, self.rad_borders, self._button("Preview the radar maps", self.do_radar_draw))),
+            _box("Effects text of traits and ancillaries",
+                 _note("Writes the words players read from the Effect lines: Command 2 and Law -1 give \"+2 Command, "
+                       "-1 Law\". The trait and ancillary forms have a button for one entry."),
+                 _row("For", self.eff_kind, self.eff_name, self.eff_over,
+                      self._button("Preview the texts", self.do_effects_text), stretch=False)))
+
+    def _ced_args(self) -> dict:
+        a = self.args()
+        a.pop("campaign", None)
+        return a
+
+    def _both(self, fn, *given, **a):
+        return lambda: fn(*given, do_save=False, **a), lambda: fn(*given, do_save=True, **a)
+
+    def do_ced_names(self):
+        def build():
+            a = self.args()
+
+            def f():
+                from ..campaign.api import _factions, _open
+                m, _g = _open(a["mod"], a.get("base_data"), a.get("game"), a.get("campaign"))
+                return {"factions": [f.name for f in _factions(m)[2]],
+                        "regions": sorted(r.name for r in m.regions(a.get("campaign") or m.default_campaign()))}
+            return f
+
+        def fill(data):
+            for box, key in ((self.fac_old, "factions"), (self.emb_faction, "factions"), (self.mrg_region, "regions"),
+                             (self.mrg_into, "regions")):
+                now = box.currentText()
+                box.clear()
+                box.addItems(data[key])
+                box.setCurrentText(now)
+        return self.act(build, fill)
+
+    def do_faction_rename(self):
+        return self.act(lambda: self._both(actions.faction_rename, old=self.fac_old.currentText().strip(),
+                                           new=self.fac_new.text().strip(), script_keys=self.fac_keys.isChecked(),
+                                           **self._ced_args()))
+
+    def do_faction_emblem(self):
+        return self.act(lambda: self._both(actions.faction_emblem, faction=self.emb_faction.currentText().strip(),
+                                           picture=self.emb_picture.text(), whole=self.emb_whole.isChecked(),
+                                           **self._ced_args()))
+
+    def do_regions_merge(self):
+        def build():
+            a = self.args()
+            return self._both(actions.regions_merge, mod=a["mod"], region=self.mrg_region.currentText().strip(),
+                              into=self.mrg_into.currentText().strip(), keep_port=self.mrg_port.isChecked(),
+                              campaign=a.get("campaign"))
+        return self.act(build)
+
+    def do_radar_draw(self):
+        return self.act(lambda: self._both(actions.radar_draw, width=self.rad_width.value() or None,
+                                           borders=self.rad_borders.isChecked(), **self.args()))
+
+    def do_effects_text(self):
+        return self.act(lambda: self._both(actions.effects_text, kind=self.eff_kind.currentData(),
+                                           name=self.eff_name.text().strip() or None, overwrite=self.eff_over.isChecked(),
+                                           **self._ced_args()))
 
     # -- family trees --------------------------------------------------------------------
     def _ced_family(self) -> QWidget:

@@ -112,3 +112,49 @@ A building's `requires` line is checked too, the way both engines read it (from 
 files. A settlement that fails is left alone, unless the operation says `"ignore_requires": true`. What depends on play (an
 event counter, a governor, who is the player) can't be told from the files: the building goes in, and the settlement is
 listed under `undecided` with what it depends on.
+
+## Rename a faction: `twex faction rename`
+
+    twex faction rename MOD england angevins --save
+
+Changes the internal name in every file of the mod that means the faction: `descr_sm_factions.txt`, names, units,
+buildings, campaigns, battles, victory conditions, traits, sounds, AI files, campaign scripts, Squirrel and Lua strings,
+text keys and `battle_models.modeldb`. The pictures the game finds by the name (unit cards, menu symbols, captains) move
+with it; those that only the game has are copied. The name players read stays.
+
+A faction's name is often another word too: a town, part of a unit's name, an event counter. Those are left alone and
+listed under `left` with file and line. Script tables that use the name as a bare key (`england = { ... }`) are listed
+too, or changed with `--script-keys`. `slave` can't be renamed, and saves from before won't load.
+
+## One emblem: `twex faction emblem`
+
+    twex faction emblem MOD england lions.png --save
+
+Puts one picture where the faction's old emblem is in the menu buttons (plain, greyed, lit, chosen), the big menu symbol,
+the battle and loading symbols, the map banner and the two logos on the interface sheets, each at that file's size. A
+square picture that is see-through around the emblem works best. `left` lists what wasn't written: DDS files, pictures
+other factions share, and old pictures that are only a narrow strip (`--whole` fills those). Needs Pillow and NumPy.
+
+## Join two regions: `twex regions merge`
+
+    twex regions merge MOD Kent_Province Essex_Province --save
+
+The first region's land goes to the second, which must touch it. Its settlement and names go, and it leaves the lists in
+mercenary pools, victory conditions and the music file. Its port stays only if the other has none (`--drop-port` takes it
+out anyway). Script lines that still name it are listed for you to change.
+
+## Radar maps: `twex radar draw`
+
+    twex radar draw MOD [--width 1600] [--no-borders] --save
+
+Draws `radar_map1.tga` and `radar_map2.tga` from `map_regions.tga`, each region in its owner's `primary_colour` at the
+start; regions without an owner are grey. The game stretches the picture over the radar, so any width works; without
+one, the size stays as it is.
+
+## Effects text: `twex effects write`
+
+    twex effects write MOD traits [--name GoodCommander] [--overwrite] --save
+
+The game shows only the text under `EffectsDescription`, not the effects themselves. This writes that text from the
+`Effect` lines (`Command 2` and `Law -1` give "+2 Command, -1 Law"), where it is missing or empty; `--overwrite` also
+replaces what is there. The trait and ancillary forms (Edit menu of the Map page) have a button for one entry.

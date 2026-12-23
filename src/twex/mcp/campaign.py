@@ -1,5 +1,5 @@
 """MCP tools for the campaign editors (twex_family_*, twex_rules_*, twex_forms_*,
-twex_settlements_*). server.py adds them to its list.
+twex_settlements_*, twex_faction_* ...). server.py adds them to its list.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -84,5 +84,40 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                               lambda a: actions.settlements_edit(a["mod"], dict(a["where"]), list(a["ops"]),
                                                                  int(a.get("army_size") or 20),
                                                                  do_save=bool(a.get("save")), **_c(a))),
+    "twex_faction_rename": ("Change a faction's internal name in every file of the mod that means the faction (data files, "
+                            "texts, battle models, campaign and Squirrel scripts), and move the pictures the game finds by "
+                            "it. Other places with the same word are listed in left, not changed. script_keys: also bare "
+                            "table keys in .nut and .lua. Old saves won't load. Dry run unless save.",
+                            sch({**MOD, "old": S, "new": S, "script_keys": {"type": "boolean"}, **SAVE},
+                                ("mod", "old", "new")),
+                            lambda a: actions.faction_rename(a["mod"], a["old"], a["new"], bool(a.get("script_keys")),
+                                                             do_save=bool(a.get("save")), **_m(a))),
+    "twex_faction_emblem": ("Put one picture (PNG or TGA path) in all of a faction's emblems: menu buttons and symbols, "
+                            "battle and loading symbols, map banner, interface logos, each at its own size. What isn't "
+                            "written is in left with the reason. whole: fill each menu picture. Dry run unless save.",
+                            sch({**MOD, "faction": S, "picture": S, "whole": {"type": "boolean"}, **SAVE},
+                                ("mod", "faction", "picture")),
+                            lambda a: actions.faction_emblem(a["mod"], a["faction"], a["picture"], bool(a.get("whole")),
+                                                             do_save=bool(a.get("save")), **_m(a))),
+    "twex_regions_merge": ("Join two neighbouring regions: region's land goes to into, and its settlement, names and list "
+                           "entries go (map, descr_regions, descr_strat, mercenary pools, victory conditions, music). "
+                           "Script lines that still name it are in left. Dry run unless save.",
+                           sch({**CAMP, "region": S, "into": S, "keep_port": {"type": "boolean"}, **SAVE},
+                               ("mod", "region", "into")),
+                           lambda a: actions.regions_merge(a["mod"], a["region"], a["into"], a.get("keep_port") is not False,
+                                                           a.get("campaign"), do_save=bool(a.get("save")))),
+    "twex_radar_draw": ("Draw a campaign's radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its "
+                        "owner's first colour. width: radar_map2's width (default: as now). Dry run unless save.",
+                        sch({**CAMP, "width": {"type": "integer"}, "borders": {"type": "boolean"}, **SAVE}, ("mod",)),
+                        lambda a: actions.radar_draw(a["mod"], a.get("width"), a.get("borders") is not False,
+                                                     do_save=bool(a.get("save")), **_c(a))),
+    "twex_effects_text": ("Write the effects text players read for traits or ancillaries from their Effect lines, where it "
+                          "is missing or empty; overwrite: everywhere. name: one trait, level or ancillary. Dry run "
+                          "unless save.",
+                          sch({**MOD, "kind": {"type": "string", "enum": ["traits", "ancillaries"]}, "name": S,
+                               "overwrite": {"type": "boolean"}, **SAVE}, ("mod", "kind")),
+                          lambda a: actions.effects_text(a["mod"], a["kind"], a.get("name"), bool(a.get("overwrite")),
+                                                         do_save=bool(a.get("save")), **_m(a))),
 }
-WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit"}
+WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit", "twex_faction_rename",
+          "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text"}

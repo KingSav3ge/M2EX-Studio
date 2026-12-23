@@ -413,9 +413,24 @@ class Window(Base):
         self.assertEqual(b.pools.rowCount(), 1)
         b.pools.item(0, 3).setText("8")                          # edit "Most"
         self.assertEqual(b.s.pools("building barracks", "muster_field")[0].maximum, "8")
+        b.pool_find.setText("archer")
+        self.assertTrue(b.pools.isRowHidden(0))
+        b.pool_find.setText("spear")
+        self.assertFalse(b.pools.isRowHidden(0))
+        self.assertEqual(b.pool_count.text(), "1 of 1")
+        b.pool_faction.addItem("venice", "venice")
+        b.pool_faction.setCurrentIndex(b.pool_faction.findData("venice"))
+        self.assertTrue(b.pools.isRowHidden(0))
         b.s._orig = (b.s.text.encode(), b.s.strings.encode())     # no unsaved-changes question on close
+        t = DataEditor(host, self.doc, "traits")
+        t.select("Trait GoodCommander")
+        t.effects_btn.click()
+        self.assertEqual(t.s.string("Fine_Commander_effects_desc"), "+1 Command")
+        t.undo()
+        self.assertFalse(t.s.unsaved())
         dlg.close()
         b.close()
+        t.close()
         app.processEvents()
 
 

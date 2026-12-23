@@ -83,6 +83,8 @@ class Mod:
         for d in self.data_dirs:
             if path.is_relative_to(d.resolve()):
                 return "data/" + path.relative_to(d.resolve()).as_posix()
+        if str(path) in self.from_packs:
+            return self.from_packs[str(path)].split(": ", 1)[1]
         raise ValueError(f"{path} is in none of the mod's data folders")
 
     def _parent_mods(self) -> List[Path]:

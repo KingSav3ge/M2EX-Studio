@@ -15,6 +15,13 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - Settlements in bulk (`twex settlements`): add, raise or remove buildings and garrison units in every settlement that
   fits a filter by owner, region, level, city or castle, or building. A building's `requires` line is checked where the
   files can settle it; the settlements that fail it, or that depend on play, are listed.
+- Rename a faction everywhere (`twex faction rename`): data files, texts, battle models, scripts and the pictures the
+  game finds by its name. Places that only have the same word are left and listed.
+- One emblem for all of a faction's pictures (`twex faction emblem`), each at its own size.
+- Join two neighbouring regions (`twex regions merge`), with mercenary pools, victory conditions and music lists.
+- Radar maps drawn from the regions map in the owners' colours (`twex radar draw`).
+- Effects text of traits and ancillaries written from their effects (`twex effects write`, and a button in both forms).
+- The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.
 - The unit, building, trait and ancillary forms say once that a text file is missing, not once for every text.
 - The unit form knows M2EX's crowd spacing lines and M2EX's and REX's `soldiers` block (several models for each armour

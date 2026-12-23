@@ -174,6 +174,11 @@ class DataEditor(QDialog):
         self.strings.itemChanged.connect(self._string_edited)
         self.strings.verticalHeader().hide()
         lay.addWidget(self.strings, 1)
+        if self.kind in ("traits", "ancillaries"):
+            self.effects_btn = QPushButton("Write the effects text from its effects")
+            self.effects_btn.setToolTip('Command 2 and Law -1 give "+2 Command, -1 Law". Undo takes it back.')
+            self.effects_btn.clicked.connect(self.write_effects)
+            lay.addWidget(self.effects_btn)
         self.tabs.addTab(w, "In game")
 
     def _owners_tab(self) -> None:
@@ -210,6 +215,21 @@ class DataEditor(QDialog):
         self.pools.currentCellChanged.connect(
             lambda r, *_: self._describe_unit(self.pools.item(r, 0).text()) if r >= 0 and self.pools.item(r, 0) else None)
         self.pools.verticalHeader().hide()
+        find = QHBoxLayout()
+        self.pool_find, self.pool_faction, self.pool_count = QLineEdit(), QComboBox(), QLabel("")
+        self.pool_find.setPlaceholderText("Show only units with this in the name")
+        self.pool_find.setClearButtonEnabled(True)
+        self.pool_faction.addItem("Any faction", "")
+        for f in self.s.md.names_of("factions"):
+            self.pool_faction.addItem(f, f)
+        self.pool_faction.setToolTip("Only what this faction could recruit, going by the line's factions { }. "
+                                     "Other conditions are not judged.")
+        self.pool_find.textChanged.connect(self.filter_pools)
+        self.pool_faction.currentIndexChanged.connect(self.filter_pools)
+        find.addWidget(self.pool_find, 1)
+        find.addWidget(self.pool_faction)
+        find.addWidget(self.pool_count)
+        right.addLayout(find)
         right.addWidget(self.pools, 1)
         row = QHBoxLayout()
         self.pool_unit = QComboBox()
@@ -481,6 +501,7 @@ class DataEditor(QDialog):
                     cell.setData(Qt.UserRole, p.at)
                     self.pools.setItem(r, c, cell)
             self.pools.resizeColumnToContents(0)
+            self.filter_pools()
         finally:
             self._busy = was
 
@@ -574,6 +595,31 @@ class DataEditor(QDialog):
             at = self._do(self.s.add_line, self.current, "ownership", ", ".join(chosen))
             if at is None:
                 return
+
+    def filter_pools(self, *_a) -> None:
+        """Hide the recruit lines that don't fit the two filters; the file isn't touched."""
+        from ...campaign.requires import can_have
+        word, faction = self.pool_find.text().strip().lower(), self.pool_faction.currentData()
+        if faction and not hasattr(self, "_culture_of"):
+            from ...formats.moddata import parse_edb_grammar
+            self._culture_of = self.s.md.faction_info()
+            self._aliases = parse_edb_grammar("\n".join(self.s.text.lines)).alias_requires
+        n, shown = self.pools.rowCount(), 0
+        for r in range(n):
+            unit, needs = self.pools.item(r, 0), self.pools.item(r, 5)
+            ok = word in (unit.text().lower() if unit else "")
+            if ok and faction and needs is not None:
+                ok = can_have(needs.text(), faction, self._culture_of.get(faction, ("", ""))[0], self._aliases)
+            self.pools.setRowHidden(r, not ok)
+            shown += ok
+        self.pool_count.setText(f"{shown} of {n}" if word or faction else "")
+
+    def write_effects(self) -> None:
+        if self.current is None:
+            return
+        got = self._do(self.s.write_effects, self.current)
+        if got == []:
+            self.status.setText("The effects text already fits its effects.")
 
     def _pool_edited(self, item) -> None:
         if self._busy or self.current is None:

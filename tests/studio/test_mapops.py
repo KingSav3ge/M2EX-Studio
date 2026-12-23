@@ -57,6 +57,23 @@ class MapOps(unittest.TestCase):
         self.assertTrue(save.plan(d).empty())
         self.assertFalse(d.unsaved())
 
+    def test_merge_with_its_lists_and_undo(self):
+        from twex import actions
+        mercs = self.root / "data/world/maps/campaign/imperial_campaign/descr_mercenaries.txt"
+        mercs.write_bytes(b"pool one\r\n\tregions A_Province B_Province\r\n")
+        nut = self.root / "script/modules/a.nut"
+        nut.parent.mkdir(parents=True)
+        nut.write_bytes(b'local r = "A_Province"\n')
+        orig = snapshot(self.root)
+        res = actions.regions_merge(self.root, "A_Province", "B_Province", do_save=True)
+        self.assertEqual(res["regions"], 1)
+        self.assertEqual(mercs.read_bytes(), b"pool one\r\n\tregions B_Province\r\n")
+        self.assertTrue(any(x.startswith("script/modules/a.nut:1") for x in res["left"]), res["left"])
+        actions.undo(self.root, res["history_entry"])
+        self.assertEqual(snapshot(self.root), orig)
+        with self.assertRaises(ValueError):
+            actions.regions_merge(self.root, "A_Province", "Nowhere")
+
     def test_resize_moves_everything_and_undoes(self):
         d, root = self.doc, self.root
         orig = snapshot(root)

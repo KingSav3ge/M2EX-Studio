@@ -35,8 +35,10 @@ def _strat(m, campaign: Optional[str]):
 
 def _commit(m, files: dict, label: str, said: List[str], own: bool, do_save: bool, extra: dict) -> dict:
     from ..actions import commit
-    p = save.plan_files(m.root, files, label[:140], {r: "; ".join(said[:8]) + ("; ..." if len(said) > 8 else "")
-                                                    for r in files})
+    def why(rel):
+        mine = [x[len(rel) + 2:] for x in said if x.startswith(rel + ": ")] or (said if len(files) == 1 else [])
+        return "; ".join(mine[:8]) + ("; ..." if len(mine) > 8 else "")
+    p = save.plan_files(m.root, files, label[:140], {r: why(r) for r in files})
     if not own:
         p.notes.append(ADOPTED)
     return commit(p, do_save, {"changes": said, **extra})
@@ -326,3 +328,240 @@ def settlements_edit(mod, where: dict, ops: List[dict], army_size: int = 20, bas
         raise ValueError(f"None of the {len(regions)} settlements could take the change: {why}")
     return _commit(m, {rel: s.sf.doc.encode()}, f"settlements: {len({x.split(':')[0] for x in s.said})} changed", s.said,
                    own, do_save, {"campaign": c, "file": rel, "skipped": s.skipped, "undecided": s.unsure, "notes": notes})
+
+
+# -- a faction's name ---------------------------------------------------------------------------
+def _factions(m):
+    from ..formats.moddata import parse_sm_factions
+    from ..formats.text import read_text
+    p = m.find("descr_sm_factions.txt")
+    if p is None:
+        raise ModError("descr_sm_factions.txt isn't in the mod or its base data. Pass the game folder")
+    text = read_text(p)
+    return p, text, parse_sm_factions(text)
+
+
+def _own_file(m, rel: str):
+    """A file under data/ as the game would read it, and its place in the mod; (None, rel) without one."""
+    p = m.find(rel)
+    if p is None:
+        return None, f"data/{rel}"
+    return p, m.rel(p) if m.is_own(p) else m.data_rel(p)
+
+
+def faction_rename(mod, old: str, new: str, script_keys: bool = False, base_data=None, game=None,
+                   do_save: bool = False) -> dict:
+    """Give a faction another internal name in every file of the mod that means the faction, and move the pictures the
+    game finds by that name (pictures of the game's own are copied). Places that only have the same word are left and
+    listed in left. script_keys also changes bare table keys (england = ...) in Squirrel and Lua scripts. The name
+    players read doesn't change."""
+    from . import renames as rn
+    m, _g = _open(mod, base_data, game)
+    p, text, facs = _factions(m)
+    old, new = old.strip().lower(), new.strip().lower()
+    names = [f.name.lower() for f in facs]
+    if text.lstrip("\ufeff \r\n\t")[:1] in ('"', "{", "["):
+        raise ValueError("This descr_sm_factions.txt is Rome Remastered's JSON form, which TWEX can't rename in yet")
+    if old not in names:
+        raise ValueError(f"no faction {old} in {m.rel(p)}")
+    if old == "slave":
+        raise ValueError("the rebels' name, slave, is fixed in the engine")
+    if not rn.NAME.fullmatch(new):
+        raise ValueError("a name is small letters, digits and _, starting with a letter")
+    if new in names:
+        raise ValueError(f"there is already a faction {new}")
+    if new in ("all", "slave", "none") or new in {str(f.fields.get("culture", "")).lower() for f in facs}:
+        raise ValueError(f"{new} already means something else in these files (a culture, or a word the game keeps)")
+    notes = ["Saved campaigns from before this won't load: they keep the old name."]
+    if old in rn.FIXED:
+        notes.append(f"Rome's engine has {old} built in for some things, which will no longer apply to this faction.")
+    if old in {str(f.fields.get("culture", "")).lower() for f in facs}:
+        notes.append(f"{old} is also a culture's name. Lists that hold both, such as ownership lines, now say {new}; "
+                     "check those.")
+    r = rn.Rename(old, new, names, m.campaigns(), script_keys)
+    todo = {m.rel(q): q for q in rn.text_files(m.root)}
+    own = {k.lower() for k in todo}
+    wanted = [(x, m.find(x)) for x in rn.GAME_FILES]
+    camp = m.data / "world" / "maps" / "campaign"
+    mine = [c for c in m.campaigns() if (camp / c).is_dir()] or [m.default_campaign()]
+    for c in mine:                                   # the game's own campaigns stay as they are
+        wanted += [(x, m.campaign_file(c, x)) for x in rn.MAP_FILES]
+    adopted = []
+    for _x, q in wanted:
+        if q is not None and not m.is_own(q) and m.data_rel(q).lower() not in own:
+            todo[m.data_rel(q)] = q
+            adopted.append(m.data_rel(q))
+    files, said = {}, []
+    for rel, q in sorted(todo.items()):
+        raw = q.read_bytes()
+        if not rn.has_word(raw, old):
+            continue
+        d = TextDoc.decode(raw, q)
+        n = r.text(rel, d)
+        if n:
+            files[rel] = d.encode()
+            said.append(f"{rel}: {n} line(s)")
+    db, rel = _own_file(m, rn.MODELS)
+    if db is not None:
+        data, n = r.modeldb(db.read_bytes())
+        if n:
+            files[rel] = data
+            said.append(f"{rel}: {n} place(s)")
+    took = sorted(x for x in adopted if x in files)
+    if took:
+        notes.append(f"{ADOPTED} ({', '.join(took[:12])}{' ...' if len(took) > 12 else ''})")
+    moved, copied = _rename_pictures(m, r, files)
+    if moved or copied:
+        said.append(f"pictures: {moved} moved, {copied} copied from the game")
+    if m.text_file("expanded.txt") is None:
+        notes.append("There is no expanded.txt, only the game's compiled text, so the faction's texts keep their old "
+                     f"keys. Turn it into text first (twex strings-bin), then the names under {{{old.upper()}}} can follow.")
+    left = [x for x in r.left if x["file"] in files or x["file"].lower() in own]
+    out = _commit(m, files, f"faction {old} is now {new}", said, True, do_save,
+                  {"faction": new, "was": old, "left": left[:400], "left_count": len(left)})
+    out["plan"]["notes"] += notes
+    return out
+
+
+def _rename_pictures(m, r, files: dict) -> tuple:
+    """Add the faction's pictures to files under the new name; returns how many are moved and how many copied."""
+    seen, moved, copied = set(), 0, 0
+    tops = ("menu/symbols", "ui", "world/maps")
+    for k, base in enumerate(m.data_dirs):
+        for top in tops:
+            for q in sorted((base / top).rglob("*")) if (base / top).is_dir() else ():
+                low = q.relative_to(base).as_posix().lower()
+                if r.old not in low or low in seen or not q.is_file():
+                    continue
+                to = r.file_name(q.relative_to(base).as_posix())
+                if to is None:
+                    continue
+                seen.add(low)
+                if k == 0:
+                    here = m.data.relative_to(m.root).as_posix()
+                    pre = "" if here == "." else here + "/"
+                    files[pre + q.relative_to(base).as_posix()] = None
+                    files[pre + to] = q.read_bytes()
+                    moved += 1
+                else:
+                    files["data/" + to] = q.read_bytes()
+                    copied += 1
+    for name in m.pack_names():
+        low = name[5:] if name.startswith("data/") else name
+        to = r.file_name(low) if r.old in low and low not in seen else None
+        if to:
+            q = m.find(low)
+            if q is not None:
+                files["data/" + to] = q.read_bytes()
+                copied += 1
+    return moved, copied
+
+
+# -- a faction's emblem ---------------------------------------------------------------------------
+def faction_emblem(mod, faction: str, picture, whole: bool = False, base_data=None, game=None, do_save: bool = False) -> dict:
+    """One picture for all of a faction's emblems: the menu's buttons and symbols, the battle and loading symbols, the
+    banner on the campaign map and the logos on the interface sheets. Each keeps its own size, and the emblem goes where
+    the old one was; whole fills each menu picture instead. What isn't written is listed in left."""
+    from pathlib import Path
+    from ..studio.game.moddata import ModData
+    from . import emblem as em
+    m, _g = _open(mod, base_data, game)
+    p, text, _facs = _factions(m)
+    look = em.look_of(text, faction.strip().lower())
+    if look is None:
+        raise ValueError(f"no faction {faction} in {m.rel(p)}")
+    src = Path(picture)
+    if not src.is_file():
+        raise ValueError(f"no picture {picture}")
+    got, said, left = em.pictures(ModData(m.data), faction.strip().lower(), look, src.read_bytes(), whole)
+    here = m.data.relative_to(m.root).as_posix()
+    files = {("" if here == "." else here + "/") + k: v for k, v in got.items()}
+    return _commit(m, files, f"emblem of {faction}: {src.name}", said, True, do_save, {"faction": faction, "left": left})
+
+
+# -- effects text -----------------------------------------------------------------------------------
+def _shown_names(m) -> dict:
+    """Factions' and religions' names as players read them, by internal name."""
+    from .effects import spans
+    out = {}
+    for name in ("expanded.txt", "religions.txt"):
+        p = m.text_file(name)
+        if p is None:
+            continue
+        d = TextDoc.read(p)
+        for k, (a, _b) in spans(d).items():
+            v = d.lines[a].split("}", 1)[1].strip()
+            if v and "%" not in v:
+                out.setdefault(k, v)
+    return out
+
+
+def effects_text(mod, kind: str, name: Optional[str] = None, overwrite: bool = False, base_data=None, game=None,
+                 do_save: bool = False) -> dict:
+    """Write the effects text of traits or ancillaries from their Effect lines. Without a name, all of them. Only
+    texts that are missing or empty, unless overwrite."""
+    from . import effects as ef
+    if kind not in ef.FILES:
+        raise ValueError("kind is traits or ancillaries")
+    m, _g = _open(mod, base_data, game)
+    data, strings = ef.FILES[kind]
+    src, _rel, _own = _own_or_base(m, data)
+    todo = ef.levels(TextDoc.read(src).text)
+    if name:
+        todo = [x for x in todo if name.lower() in (x.owner.lower(), x.name.lower())]
+        if not todo:
+            raise ValueError(f"no {kind[:-1] if kind == 'traits' else 'ancillary'} {name} with an EffectsDescription in {data}")
+    places = [q for q in (m.find(f"text/{strings}", own=True), m.find(f"text/english/{strings}", own=True)) if q]
+    own = bool(places)
+    if not places:
+        q = m.text_file(strings)
+        if q is None:
+            raise ModError(f"{strings} isn't in the mod or its base data as text")
+        places = [q]
+    names, files, said, rows = _shown_names(m), {}, [], []
+    for q in places:
+        d = TextDoc.read(q)
+        got = ef.write(d, todo, overwrite, names)
+        rel = m.rel(q) if own else m.data_rel(q)
+        if got:
+            files[rel] = d.encode()
+            said += [f"{rel}: {x['key']}: {x['text']}" for x in got]
+            rows += got
+    return _commit(m, files, f"effects text of {name or kind}", said, own, do_save,
+                   {"kind": kind, "texts": rows[:300], "count": len(rows)})
+
+
+# -- the map ----------------------------------------------------------------------------------------
+def regions_merge(mod, region: str, into: str, keep_port: bool = True, campaign=None, do_save: bool = False) -> dict:
+    """Join two neighbouring regions: region's land goes to into, and its settlement, port (kept when into has none),
+    names, armies' lines and list entries go. Lines in scripts and events that still name it are listed."""
+    from ..studio.edit import mapops, save as ssave
+    from ..studio.edit.mapdoc import MapDoc, StudioError
+    from . import merge
+    try:
+        doc = MapDoc(mod, campaign)
+        said, left = merge.merge(doc, region, into, keep_port, mapops)
+        p = ssave.plan(doc, f"merge {region} into {into}")
+        merge.other_files(doc, region, into, p, said)
+    except StudioError as e:
+        raise ValueError(str(e))
+    plan = save.SavePlan(doc.mod.root, p.label, [save.FileChange(c.rel, c.action, c.data, c.why) for c in p.changes],
+                         list(p.notes))
+    from ..actions import commit
+    return commit(plan, do_save, {"changes": said, "left": left, "regions": len(doc.regions_file.regions)})
+
+
+def radar_draw(mod, width: Optional[int] = None, borders: bool = True, base_data=None, game=None, campaign=None,
+               do_save: bool = False) -> dict:
+    """Draw the campaign's radar_map1.tga and radar_map2.tga from map_regions.tga, each region in its owner's first
+    colour at the campaign's start."""
+    from . import radar
+    m, _g = _open(mod, base_data, game, campaign)
+    c, p, _rel, _own = _strat(m, campaign)
+    q = m.campaign_file(c, "map_regions.tga")
+    if q is None:
+        raise ModError("no map_regions.tga in the mod or its base data")
+    files, said, notes = radar.files(m, c, q, width, borders)
+    out = _commit(m, files, f"radar maps of {c}", said, True, do_save, {"campaign": c})
+    out["plan"]["notes"] += notes
+    return out
