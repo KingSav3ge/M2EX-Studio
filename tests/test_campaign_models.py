@@ -108,7 +108,7 @@ class Models(unittest.TestCase):
         self.assertEqual(pic[0, 0, 3], 0)                                       # see-through around it
         self.assertTrue(any("skeleton" in n for n in r["notes"]))                # none packed here: as it was made
         xs = np.nonzero((pic[..., 3] > 200) & (pic[..., 1] > 100))[1]
-        self.assertLess(xs.max(), 60)                                            # its shield is on our left: seen from the front
+        self.assertGreater(xs.min(), 60)                                         # what is at -x is on our right: left-handed axes
         self.assertEqual(self.colours(self.shot("red", picks={"shield0": "none"})[1]), {"red"})
         wide = (self.shot("red", picks={"Head": "h1"})[1][..., 3] > 0).sum()
         self.assertGreater(wide, (self.shot("red", picks={"Head": 2})[1][..., 3] > 0).sum())

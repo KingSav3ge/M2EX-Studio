@@ -4,7 +4,7 @@ One renderer serves the window, the files and the tests, so it needs no graphics
 
 Facts it rests on: a unit's two texture sheets share one set of coordinates, the figure's in the left half (u below 0.5)
 and the attachments' in the right; a model without an attachment sheet uses the whole width. Every group shows one of its
-variations at a time. The bind pose is the one skeletons.dat keeps, else the first frame of the skeleton's default clip.
+variations at a time. The axes are left-handed. The bind pose is the one skeletons.dat keeps, else the first frame of the skeleton's default clip.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 """
@@ -268,7 +268,8 @@ def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera
     colour, depth = np.zeros((h * w, 4), np.float32), np.full(h * w, -np.inf, np.float32)
     a, b = np.radians(c.yaw), np.radians(c.pitch)
     turn = np.array([[1, 0, 0], [0, np.cos(b), -np.sin(b)], [0, np.sin(b), np.cos(b)]]) @ np.array(
-        [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+        [[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) @ np.diag([-1.0, 1.0, 1.0])
+    # the game's axes are left-handed: seen from the front, a man's right hand is on our left
     lo, hi = frame or bounds(parts)
     mid = (lo + hi) / 2
     box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - mid
