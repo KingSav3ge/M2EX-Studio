@@ -342,6 +342,12 @@ class TraitsAndAncillaries(Base):
         for key in s.string_keys("Trait Brave")[0]:
             s.set_string(key, "x")
         self.assertEqual(s.problems("Trait Brave"), [])
+        path, held = s.strings_path, s.strings_path.read_bytes()
+        path.unlink()
+        said = self.session("traits").problems("Trait GoodCommander")
+        self.assertEqual(len(said), 1, said)
+        self.assertIn("has no text/", said[0])
+        path.write_bytes(held)
         trig = s.new_entry("BraveTest", "Trigger")
         self.assertEqual(trig, "Trigger BraveTest")
 

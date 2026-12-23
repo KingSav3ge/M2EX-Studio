@@ -272,7 +272,11 @@ def problems(session, name: str) -> List[str]:
         out += _trait_problems(session, name)
     elif word == "Ancillary":
         out += _ancillary_problems(session, name)
-    for key in string_keys(session, name):
+    keys = string_keys(session, name)
+    if keys and not session.has_strings():              # said once, not once for every key
+        return out + [f"This mod has no text/{session.kind.strings}, so this entry's texts aren't checked: the game uses "
+                      "its own copy, if it has one."]
+    for key in keys:
         if session.string(key) is None:
             out.append(f"No text {{{key}}} in {session.kind.strings}: the game shows the key itself.")
     return out

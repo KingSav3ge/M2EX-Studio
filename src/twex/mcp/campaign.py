@@ -72,11 +72,12 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                               sch({**CAMP, "where": {"type": "object"}}, ("mod",)),
                               lambda a: actions.settlements_show(a["mod"], a.get("where"), **_c(a))),
     "twex_settlements_edit": ("Change buildings and garrisons of every settlement that fits where, in one go: {op: "
-                              "building, building, level, lower?} (adds or raises it; lower lets it go down) | {op: "
+                              "building, building, level, lower?, ignore_requires?} (adds or raises it; lower lets it go down) | {op: "
                               "remove_building, building} | {op: add_units, unit, count?, exp?, armour?, weapon_lvl?} "
                               "| {op: remove_units, unit?, count?}. " + WHERE_TEXT + " {all: true} takes every one. "
                               "Those that can't take a change (too small, a castle, not the faction's unit, a full "
-                              "army) are left alone and listed in skipped. army_size: most units, 20 or up to 40. Dry "
+                              "army, a requires line it fails) are left alone and listed in skipped; undecided lists those whose "
+                              "requires line depends on play. army_size: most units, 20 or up to 40. Dry "
                               "run unless save.",
                               sch({**CAMP, "where": {"type": "object"}, **OPS, "army_size": {"type": "integer"},
                                    **SAVE}, ("mod", "where", "ops")),

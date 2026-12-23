@@ -252,24 +252,37 @@ def forms_edit(mod, kind: str, ops: List[dict], base_data=None, game=None, campa
 
 # -- settlements in bulk ----------------------------------------------------------------------
 def _settlements(m, g: str, campaign: Optional[str]):
-    from ..formats.moddata import parse_sm_factions
+    from ..formats.mapscan import _owner
+    from ..formats.moddata import parse_edb_grammar, parse_sm_factions
     from ..formats.text import read_text
     from ..formats.tga import read_tga
-    from ..sim.data import parse_buildings
+    from ..sim.data import parse_buildings, parse_region_religions
     from . import settlements as st
     c, p, rel, own = _strat(m, campaign)
     sf = es.StratFile(TextDoc.read(p), g)
-    notes, tiles = [], {}
+    notes, tiles, regions = [], {}, m.regions(c)
+    about = {r.name: {"region_resources": {x.lower() for x in r.resources},
+                      "religions": parse_region_religions(r.religions)} for r in regions}
     q = m.campaign_file(c, "map_regions.tga")
     if q is None:
         notes.append("No map_regions.tga was found, so armies standing in settlements aren't counted.")
     else:
-        tiles = st.city_tiles(read_tga(q), {r.rgb: r.name for r in m.regions(c)})
+        img, colours = read_tga(q), {r.rgb: r.name for r in regions}
+        tiles = st.city_tiles(img, colours)
+        for r in about.values():
+            r["map_resources"] = set()
+        for what, x, y in m.strat(c).resources:
+            if 0 <= x < img.width and 0 <= y < img.height:
+                here = about.get(colours.get(_owner(img, x, img.height - 1 - y)))
+                if here:
+                    here["map_resources"].add(what.lower())
     edb, sm = m.find("export_descr_buildings.txt"), m.find("descr_sm_factions.txt")
     if edb is None:
         notes.append("No export_descr_buildings.txt was found, so buildings aren't checked. Pass the game folder.")
     cultures = {f.name: f.fields.get("culture") for f in parse_sm_factions(read_text(sm))} if sm else {}
-    return (st.Settlements(sf, tiles, parse_buildings(read_text(edb)) if edb else {}, m.units(), cultures),
+    text = read_text(edb) if edb else ""
+    return (st.Settlements(sf, tiles, parse_buildings(text) if edb else {}, m.units(), cultures, about,
+                           parse_edb_grammar(text).alias_requires),
             c, p, rel, own, notes)
 
 
@@ -285,9 +298,10 @@ def settlements_show(mod, where: Optional[dict] = None, base_data=None, game=Non
 def settlements_edit(mod, where: dict, ops: List[dict], army_size: int = 20, base_data=None, game=None, campaign=None,
                      do_save: bool = False) -> dict:
     """Change the buildings and garrisons of every settlement that fits where (see settlements_show; {all: true} for
-    every one): {op: building, building, level, lower?} | {op: remove_building, building} | {op: add_units, unit,
+    every one): {op: building, building, level, lower?, ignore_requires?} | {op: remove_building, building} | {op: add_units, unit,
     count?, exp?, armour?, weapon_lvl?} | {op: remove_units, unit?, count?}. A settlement that can't take a change is
-    left as it was and listed in skipped."""
+    left as it was and listed in skipped. A building whose requires line depends on play (an event counter, a
+    governor) is put there and listed in undecided."""
     from ..edit.strat import lint
     m, g = _open(mod, base_data, game, campaign)
     if not isinstance(where, dict) or not any(where.values()):
@@ -311,4 +325,4 @@ def settlements_edit(mod, where: dict, ops: List[dict], army_size: int = 20, bas
         why = "; ".join(f"{x['region']}: {x['why']}" for x in s.skipped[:5])
         raise ValueError(f"None of the {len(regions)} settlements could take the change: {why}")
     return _commit(m, {rel: s.sf.doc.encode()}, f"settlements: {len({x.split(':')[0] for x in s.said})} changed", s.said,
-                   own, do_save, {"campaign": c, "file": rel, "skipped": s.skipped, "notes": notes})
+                   own, do_save, {"campaign": c, "file": rel, "skipped": s.skipped, "undecided": s.unsure, "notes": notes})

@@ -209,6 +209,7 @@ class EdbGrammar:
     tags: Dict[str, int] = field(default_factory=dict)                   # declared tag -> line
     tags_line: int = 0
     aliases: Dict[str, Tuple[int, Optional[str]]] = field(default_factory=dict)  # name -> (line, display_string)
+    alias_requires: Dict[str, str] = field(default_factory=dict)         # name -> its condition
     building_tags: List[Tuple[str, str, int]] = field(default_factory=list)       # building, tag, line
     classifications: List[Tuple[str, str, int]] = field(default_factory=list)     # building, value, line
     tagged_refs: List[Tuple[str, int]] = field(default_factory=list)              # no_building_tagged X
@@ -262,6 +263,12 @@ def parse_edb_grammar(text: str) -> EdbGrammar:
                 m = re.search(r"\bdisplay_string\s+(\S+)", inner, re.I)
                 if m:
                     g.aliases[block[1]] = (g.aliases[block[1]][0], m.group(1))
+                m = re.search(r"\brequires\s+(.*?)\s*(?:\bdisplay_string\b.*)?$", s, re.I)
+                if m:
+                    text = m.group(1)
+                    while text.count("}") > text.count("{"):
+                        text = text[:text.rindex("}")].rstrip()
+                    g.alias_requires[block[1]] = text
                 for m in re.finditer(r"\bno_building_tagged\s+(\w+)", inner, re.I):
                     g.tagged_refs.append((m.group(1).lower(), n))
             if depth <= 0:

@@ -562,6 +562,10 @@ class DataSession:
         first = re.sub(r"^\s*\{[^}]*\}", "", self.strings.lines[i], count=1)
         return "\n".join([first] + self.strings.lines[i + 1:stop]).rstrip()
 
+    def has_strings(self) -> bool:
+        """The text table is on disk, or has been written to since."""
+        return self.strings_path.is_file() or bool(self._string_index())
+
     def set_string(self, key: str, value: str) -> None:
         self._step(f"text {key}")
         self._set_string(key, value)

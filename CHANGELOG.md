@@ -13,7 +13,10 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - Data forms (`twex forms`): mercenaries, rebels, events, religions, cultures, mounts, resources, names, guilds and
   disasters, line by line. Lines TWEX doesn't know are kept as they are and shown so.
 - Settlements in bulk (`twex settlements`): add, raise or remove buildings and garrison units in every settlement that
-  fits a filter by owner, region, level, city or castle, or building.
+  fits a filter by owner, region, level, city or castle, or building. A building's `requires` line is checked where the
+  files can settle it; the settlements that fail it, or that depend on play, are listed.
+- The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.
+- The unit, building, trait and ancillary forms say once that a text file is missing, not once for every text.
 - The unit form knows M2EX's crowd spacing lines and M2EX's and REX's `soldiers` block (several models for each armour
   level), and puts a new line where the engine reads it.
 

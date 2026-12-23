@@ -470,6 +470,63 @@ class Settlements(Base):
         self.edit({"has": "barracks"}, {"op": "remove_building", "building": "barracks"})
         self.assertEqual(self.lines(self.m2, STRAT), before)
 
+    def test_requires_line(self):
+        from twex.campaign.requires import Facts, meets
+        f = Facts("England", "northern", {"timber", "holy"}, {"gold"}, {"catholic": 0.8}, {"market": "fair"},
+                  {"market": ["corn_exchange", "market", "fair"]})
+        for text, want in (("", True), ("factions { northern, }", True), ("factions { france, eastern, }", False),
+                           ("factions { all, } and not hidden_resource holy", False), ("resource gold", True),
+                           ("resource wine", False), ("region_religion catholic 80", True),
+                           ("region_religion islam 5", False), ("building_present market", True),
+                           ("building_present_min_level market market", True),
+                           ("building_present_specific_level market market", False),
+                           ("building_present port factionwide", None), ("event_counter gunpowder 1", None),
+                           ("factions { france, } and event_counter gunpowder 1", False),
+                           ("factions { england, } or event_counter gunpowder 1", True),
+                           ("event_counter gunpowder 1 or resource wine", None),
+                           ("factions { france, } and resource gold or resource gold", False),     # a and (b or c)
+                           ("(factions { france, } and resource gold) or resource gold", True),
+                           ("not is_player", None), ("rich", True), ("not rich", False), ("resource gold resource", True),
+                           ("resource gold and", None)):
+            self.assertIs(meets(text, f, {"rich": "resource gold and factions { all, }"})[0], want, text)
+        self.assertEqual(meets("factions { all, } and event_counter gunpowder 1", f)[1], "event_counter gunpowder 1")
+
+    def test_buildings_check_their_requires_line(self):
+        edb = "data/export_descr_buildings.txt"
+        guard = b"town_watch city requires factions { northern, }"
+        op = {"op": "building", "building": "barracks", "level": "town_watch"}
+        where, old = {"faction": "england"}, (self.m2 / edb).read_bytes()
+        self.assertEqual(old.count(guard), 1)
+        (self.m2 / edb).write_bytes(old.replace(guard, guard + b" and hidden_resource nowhere"))
+        with self.assertRaisesRegex(ValueError, "requires hidden_resource nowhere"):
+            self.edit(where, op)
+        rep = self.edit(where, {**op, "ignore_requires": True})
+        self.assertEqual((len(rep["changes"]), rep["undecided"]), (1, []))
+        actions.undo(self.m2, rep["history_entry"])
+        (self.m2 / edb).write_bytes(old.replace(guard, guard + b" and event_counter printing 1"))
+        rep = self.edit(where, op)
+        self.assertEqual([(x["building"], x["depends_on"]) for x in rep["undecided"]],
+                         [("barracks town_watch", "event_counter printing 1")])
+
+    def test_garrison_lines_count_everywhere(self):
+        from twex.inspect import campaign_summary
+        from twex.mod import Mod
+        from twex.sim.world import build_world
+        before = campaign_summary(Mod(self.m2))
+        ff.edit(self.m2 / STRAT, "x 1, y %d" % (fixtures.H - 3), "x 3, y 4")
+        self.edit({"faction": "england"}, {"op": "add_units", "unit": "Peasants", "count": 3})
+        units = {f["faction"]: f["units"] for f in campaign_summary(Mod(self.m2))["factions"]}
+        self.assertEqual(units["england"], {f["faction"]: f["units"] for f in before["factions"]}["england"] + 3)
+        w = build_world(Mod(self.m2))
+        w = w[0] if isinstance(w, tuple) else w
+        mine = next(r for r in w.regions.values() if r.owner == "england")
+        self.assertGreaterEqual(sum(u.type == "Peasants" for u in mine.forces["england"]), 3)
+        path = self.m2 / STRAT
+        path.write_bytes(path.read_bytes().replace(b"garrisoned_army\r\n\tunit\t\tPeasants", b"garrisoned_army\r\n\tunit\t\tElves"))
+        said = [x for x in actions.check(self.m2)["findings"] if x["code"] == "strat.unit_unknown"]
+        self.assertEqual(len(said), 1)
+        self.assertIn("garrison has 'Elves'", said[0]["message"])
+
     def test_units_join_the_army_there_or_the_garrison(self):
         for root, unit in ((self.m2, "Peasants"), (self.rex, "peasant")):
             before = self.lines(root, STRAT)

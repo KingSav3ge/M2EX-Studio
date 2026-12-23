@@ -131,7 +131,8 @@ def _settlements(st) -> Dict[str, dict]:
     for f in st.factions if st else []:
         for s in f.settlements:
             out[s.region] = {"owner": f.name, "level": s.level, "castle": s.castle, "population": s.population,
-                             "creator": s.creator, "buildings": sorted(f"{a} {b}" for a, b in s.buildings)}
+                             "creator": s.creator, "buildings": sorted(f"{a} {b}" for a, b in s.buildings),
+                             "garrison": [u.type for u in s.garrison]}
     return out
 
 

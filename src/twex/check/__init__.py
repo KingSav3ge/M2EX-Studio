@@ -263,16 +263,16 @@ def _strat_army_size(c: Context) -> None:
         return
     small, large = limits.army_cap(False), limits.army_cap(True)
     for f in st.factions:
-        for ch in f.characters:
-            n = len(ch.units)
+        for name, n, line in ([(f"{ch.name}'s army", len(ch.units), ch.line) for ch in f.characters]
+                              + [(f"{s.region}'s garrison", len(s.garrison), s.line) for s in f.settlements]):
             if n > large:
                 c.add("strat.army_over_cap", "error",
-                      f"{f.name}: {ch.name}'s army has {n} units; no army can hold more than {large}, so the "
-                      f"engine skips the last {n - large}.", c.strat_path, ch.line)
+                      f"{f.name}: {name} has {n} units; no army can hold more than {large}, so the "
+                      f"engine skips the last {n - large}.", c.strat_path, line)
             elif n > small:
                 c.add("strat.army_over_classic_cap", "warning",
-                      f"{f.name}: {ch.name}'s army has {n} units. Players on the 20-unit army size lose the last "
-                      f"{n - small}; only the 40-unit modes keep them all.", c.strat_path, ch.line)
+                      f"{f.name}: {name} has {n} units. Players on the 20-unit army size lose the last "
+                      f"{n - small}; only the 40-unit modes keep them all.", c.strat_path, line)
 
 
 @rule("strat")
@@ -327,15 +327,16 @@ def _strat_units(c: Context) -> None:
     known = {u.type for u in c.units} | c.eop_units
     low = {**{u.lower(): u for u in c.eop_units}, **{u.type.lower(): u.type for u in c.units}}
     for f in st.factions:
-        for ch in f.characters:
-            for u in ch.units:
+        for who, units in ([(f"{ch.name} of {f.name} leads", ch.units) for ch in f.characters]
+                           + [(f"{s.region}'s garrison has", s.garrison) for s in f.settlements]):
+            for u in units:
                 if u.type in known:
                     continue
                 if u.type.lower() in low:
-                    _unit_case(c, "strat.unit_case", f"{ch.name} of {f.name} leads", u.type, low[u.type.lower()], p, u.line)
+                    _unit_case(c, "strat.unit_case", who, u.type, low[u.type.lower()], p, u.line)
                 else:
                     c.add("strat.unit_unknown", "fatal",
-                          f"{ch.name} of {f.name} leads '{u.type}', which export_descr_unit.txt doesn't have.", p, u.line)
+                          f"{who} '{u.type}', which export_descr_unit.txt doesn't have.", p, u.line)
 
 
 @rule("strat")

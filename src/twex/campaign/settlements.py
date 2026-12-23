@@ -16,6 +16,7 @@ from typing import Dict, List, Optional, Tuple
 from ..edit import strat as es
 from ..formats.mapscan import CITY, _owner
 from ..formats.text import indent_of, strip_comment
+from .requires import Facts, meets
 
 LEVELS = ("village", "town", "large_town", "city", "large_city", "huge_city")
 FILTERS = ("faction", "region", "level", "kind", "has", "without", "all")
@@ -64,11 +65,15 @@ def city_tiles(img, colours: Dict[Tuple[int, int, int], str]) -> Dict[str, Tuple
 
 class Settlements:
     def __init__(self, sf: es.StratFile, tiles: Dict[str, Tuple[int, int]], chains=None, units=None,
-                 cultures: Optional[Dict[str, str]] = None):
-        """chains: sim.data.parse_buildings; units: name -> UnitType; cultures: faction -> culture."""
+                 cultures: Optional[Dict[str, str]] = None, about: Optional[Dict[str, dict]] = None,
+                 aliases: Optional[Dict[str, str]] = None):
+        """chains: sim.data.parse_buildings; units: name -> UnitType; cultures: faction -> culture; about: region ->
+        what requires.Facts wants of it (region_resources, map_resources, religions); aliases: name -> condition."""
         self.sf, self.tiles = sf, tiles
         self.chains, self.unit_types, self.cultures = chains or {}, units or {}, cultures or {}
+        self.about, self.aliases = about or {}, aliases or {}
         self.said: List[str] = []
+        self.unsure: List[dict] = []
         self.skipped: List[dict] = []
 
     def places(self) -> List[Place]:
@@ -152,7 +157,8 @@ class Settlements:
             if not level or names and level.lower() not in names:
                 raise ValueError(f"{chain}'s level is one of {', '.join(names) or '(unknown)'}, not {level!r}")
             info = next((lv for lv in known.levels if lv.name == level.lower()), None) if known else None
-            return lambda p: self._put_building(p, chain, level, names, info, bool(op.get("lower")))
+            return lambda p: self._put_building(p, chain, level, names, info, bool(op.get("lower")),
+                                                bool(op.get("ignore_requires")))
         unit = str(op.get("unit") or "").strip()
         if kind == "remove_units":
             many = None if op.get("count") in (None, "", "all") else _whole(op["count"], "count", 1, 40)
@@ -170,7 +176,7 @@ class Settlements:
         top = _whole(army, "army size", 1, 40)
         return lambda p: self._add_units(p, unit, line, n, u, top)
 
-    def _put_building(self, p: Place, chain, level, names, info, lower: bool) -> str:
+    def _put_building(self, p: Place, chain, level, names, info, lower: bool, anyway: bool) -> str:
         have = p.buildings()
         now = next((v for k, v in have.items() if k.lower() == chain.lower()), None)
         if now == level:
@@ -186,6 +192,12 @@ class Settlements:
             if info.settlement_min in LEVELS and p.s.level in LEVELS and \
                     LEVELS.index(p.s.level) < LEVELS.index(info.settlement_min):
                 raise _Skip(f"{level} needs a {info.settlement_min}, and it is a {p.s.level}")
+            ok, why = (True, "") if anyway else self.meets(p, info.requires)
+            if ok is False:
+                raise _Skip(f"{level} requires {why}; pass ignore_requires to put it there all the same")
+            if ok is None:
+                self.unsure.append({"region": p.s.region, "faction": p.s.faction, "building": f"{chain} {level}",
+                                    "depends_on": why})
         doc = self.sf.doc
         if now:
             i = self._type_line(p, chain)
@@ -196,6 +208,13 @@ class Settlements:
             at = p.garrison
         self.edits.append((at, 0, [f"{ind}building", ind + "{", f"{ind}\ttype {chain} {level}", ind + "}"]))
         return f"{chain} {level} added"
+
+    def meets(self, p: Place, text: str):
+        """requires.meets for this settlement."""
+        return meets(text, Facts(p.s.faction, self.cultures.get(p.s.faction) or "",
+                                 buildings={k.lower(): v.lower() for k, v in p.buildings().items()},
+                                 levels={k: [lv.name for lv in c.levels] for k, c in self.chains.items()},
+                                 **self.about.get(p.s.region, {})), self.aliases)
 
     def _end(self, p: Place) -> Tuple[int, str]:
         """(its closing brace's line, how its lines are indented)"""

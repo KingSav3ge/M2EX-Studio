@@ -20,8 +20,9 @@ def campaign_summary(mod: Mod, campaign: Optional[str] = None, game: Optional[st
             "ai_label": f.ai_label, "superfaction": f.superfaction, "denari": f.denari,
             "kings_purse": f.kings_purse, "settlements": [s.region for s in f.settlements],
             "characters": len(f.characters), "armies": len(armies),
-            "units": sum(len(ch.units) for ch in armies), "flags": f.flags})
-    used = {u.type for f in c.factions for ch in f.characters for u in ch.units}
+            "units": sum(len(x) for x in [ch.units for ch in armies] + [s.garrison for s in f.settlements]), "flags": f.flags})
+    used = {u.type for f in c.factions for x in [ch.units for ch in f.characters] + [s.garrison for s in f.settlements]
+            for u in x}
     return {
         "mod": str(mod.root), "campaign": campaign, "campaigns": mod.campaigns(),
         "game": game or detected["game"], "game_detection": detected,

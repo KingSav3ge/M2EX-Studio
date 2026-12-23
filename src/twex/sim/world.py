@@ -538,7 +538,26 @@ def build_world(mod: Mod, campaign: Optional[str] = None, game: Optional[str] = 
     off_map = 0
     fleets_raw: List[tuple] = []
     by_name: Dict[Tuple[str, str], Character] = {}
+
+    def stand(where: str, faction: str, units) -> None:
+        stack = regions[where].forces.setdefault(faction, [])
+        for u in units:
+            stt = unit_types.get(u.type)
+            if stt is None:
+                if unit_types:
+                    unknown_units.add(u.type)
+                stt = generic
+            if stt.is_ship:
+                continue
+            men = u.soldiers if u.soldiers is not None else max(1, round(stt.soldiers * cfg.unit_scale))
+            stack.append(Unit(type=u.type, stats=stt, soldiers=men, full=men, exp=u.exp))
+        if not stack:
+            del regions[where].forces[faction]
+
     for f in strat.factions:
+        for s in f.settlements:
+            if s.garrison and s.region in regions and regions[s.region].owner == f.name:
+                stand(s.region, f.name, s.garrison)
         st = factions[f.name]
         home = f.settlements[0].region if f.settlements and f.settlements[0].region in regions else None
         st.capital = home or ""
@@ -574,19 +593,7 @@ def build_world(mod: Mod, campaign: Optional[str] = None, game: Optional[str] = 
                 st.court.append(c)
             if ch.kind not in AGENTS_WITH_ARMIES or not ch.units or where is None:
                 continue
-            stack = regions[where].forces.setdefault(f.name, [])
-            for u in ch.units:
-                stt = unit_types.get(u.type)
-                if stt is None:
-                    if unit_types:
-                        unknown_units.add(u.type)
-                    stt = generic
-                if stt.is_ship:
-                    continue
-                men = u.soldiers if u.soldiers is not None else max(1, round(stt.soldiers * cfg.unit_scale))
-                stack.append(Unit(type=u.type, stats=stt, soldiers=men, full=men, exp=u.exp))
-            if not stack:
-                del regions[where].forces[f.name]
+            stand(where, f.name, ch.units)
         for rec in f.records:
             if not rec.alive:
                 continue

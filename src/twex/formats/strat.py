@@ -64,6 +64,7 @@ class SettlementStart:
     population: int = 0
     creator: str = ""
     buildings: List[Tuple[str, str]] = field(default_factory=list)
+    garrison: List["UnitStart"] = field(default_factory=list)          # its garrisoned_army lines
     line: int = 0
 
 
@@ -147,6 +148,15 @@ def _date(val: str) -> Tuple[Optional[float], str]:
         return float(p[0]), (p[1].lower() if len(p) > 1 else "")
     except (ValueError, IndexError):
         return None, ""
+
+
+def _unit(s: str, ln: int) -> Optional[UnitStart]:
+    m = _UNIT.match(s.strip())
+    if not m:
+        return None
+    sm = _SOLDIERS.search(m.group(5))
+    return UnitStart(type=m.group(1).strip(), exp=int(m.group(2)), armour=int(m.group(3)), weapon=int(m.group(4)),
+                     soldiers=int(sm.group(1)) if sm else None, line=ln)
 
 
 def parse_strat(text: str) -> Campaign:
@@ -235,7 +245,7 @@ def parse_strat(text: str) -> Campaign:
             st = SettlementStart(line=ln, castle="castle" in val.lower().split())
             if st.castle:
                 score["m2ex"] += 2
-            depth = 0
+            depth, garrison = 0, False
             while i < n:
                 _, t = lines[i]
                 i += 1
@@ -243,6 +253,14 @@ def parse_strat(text: str) -> Campaign:
                 tp = t.replace("{", " ").replace("}", " ").split()
                 if tp:
                     k = tp[0].lower()
+                    if k == "unit" and garrison:
+                        u = _unit(t, lines[i - 1][0])
+                        if u:
+                            st.garrison.append(u)
+                        else:
+                            c.problems.append(f"line {lines[i - 1][0]}: unit line not understood")
+                        continue
+                    garrison = k == "garrisoned_army"
                     if k == "level" and len(tp) > 1:
                         st.level = tp[1]
                     elif k == "region" and len(tp) > 1:
@@ -314,13 +332,11 @@ def parse_strat(text: str) -> Campaign:
         elif key == "traits" and char is not None:
             char.traits = val
         elif key == "unit":
-            m = _UNIT.match(s)
-            if not m or char is None:
+            u = _unit(s, ln)
+            if u is None or char is None:
                 c.problems.append(f"line {ln}: unit line not understood or outside an army")
                 continue
-            sm = _SOLDIERS.search(m.group(5))
-            char.units.append(UnitStart(type=m.group(1).strip(), exp=int(m.group(2)), armour=int(m.group(3)),
-                                        weapon=int(m.group(4)), soldiers=int(sm.group(1)) if sm else None, line=ln))
+            char.units.append(u)
         elif key in ("faction_relationships", "core_attitudes", "faction_standings"):
             a, _, rest = val.partition(",")
             a = a.strip()

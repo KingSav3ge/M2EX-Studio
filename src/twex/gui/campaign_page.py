@@ -417,7 +417,8 @@ class CampaignPages:
             _note("Pick the settlements, look them over, untick any to leave alone, then say what to do to all of them. "
                   "A settlement that can't take the change (too small, a castle, not that faction's unit, a full army) "
                   "is left alone and named in the results. Units join the army of whoever stands there, or else the "
-                  "settlement's own garrison. A building's other conditions aren't checked."),
+                  "settlement's own garrison. A building's requires line is checked too; where it depends on play, "
+                  "such as an event counter, the building goes in and the results say so."),
             _row("Owner", self.set_faction, "Level", self.set_level, "Kind", self.set_kind, stretch=False),
             _row("Region", self.set_region, "Has", self.set_has, "Lacks", self.set_without,
                  self._button("Show the settlements", self.do_settlements), stretch=False),

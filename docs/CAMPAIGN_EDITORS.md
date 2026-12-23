@@ -105,5 +105,10 @@ Units join the army of a character standing on the settlement's tile. With nobod
 `garrisoned_army` lines, which both engines read, so no captain is needed. An army on the map always keeps one unit.
 
 A settlement that can't take a change is left as it was and named with the reason: too small for the building, a castle, a
-unit its faction can't have, more than 20 units (`--army-size 40` for players on the larger armies). A building's
-`requires` line is not checked.
+unit its faction can't have, more than 20 units (`--army-size 40` for players on the larger armies).
+
+A building's `requires` line is checked too, the way both engines read it (from the right: `a and b or c` is `a` and either
+`b` or `c`). TWEX can tell factions, resources, hidden resources, religions and the settlement's other buildings from the
+files. A settlement that fails is left alone, unless the operation says `"ignore_requires": true`. What depends on play (an
+event counter, a governor, who is the player) can't be told from the files: the building goes in, and the settlement is
+listed under `undecided` with what it depends on.
