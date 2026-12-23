@@ -23,6 +23,9 @@ STRAT = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"
 
 # every command of the command line, and the window method that reaches it
 CLI_TO_WINDOW = {
+    "family show": "do_family_show", "family edit": "do_family_edit", "rules show": "do_rules_show",
+    "rules set": "do_rules_set", "forms show": "do_form_show", "forms edit": "do_form_edit",
+    "settlements show": "do_settlements", "settlements edit": "do_settlements_edit",
     "anim overview": "do_anim_overview", "anim types": "do_anim_types", "anim type": "do_anim_type",
     "anim find": "do_anim_find", "anim slots": "do_anim_slots", "anim names": "do_anim_slots",
     "anim cas": "do_anim_cas", "anim pose": "do_anim_cas", "anim compare": "do_anim_compare",

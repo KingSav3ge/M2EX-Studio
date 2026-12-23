@@ -91,8 +91,10 @@ class Page(unittest.TestCase):
         w = self.win
         w.do_settlements()
         self.assertEqual(w.set_table.rowCount(), 4)
+        w.set_faction.clear()
         w.set_faction.setCurrentText("england")
         w.do_settlements()
+        self.assertEqual(w.set_faction.currentText(), "england")
         self.assertEqual(w.set_table.rowCount(), 1)
         w.set_do.setCurrentIndex(w.set_do.findData("add_units"))
         w.set_name.setText("Peasants")

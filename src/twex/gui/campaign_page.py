@@ -425,7 +425,9 @@ class CampaignPages:
             t.setColumnWidth(6, 320)
             t.setColumnWidth(7, 260)
             if not self.set_faction.count():
+                now = self.set_faction.currentText()
                 self.set_faction.addItems([""] + sorted({s["faction"] for s in data["settlements"]}))
+                self.set_faction.setCurrentText(now)
         return self.act(build, fill)
 
     def do_settlements_edit(self):
