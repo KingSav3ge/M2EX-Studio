@@ -11,7 +11,7 @@ from twex.campaign import family, formschema, rules
 from twex.cli import main
 from twex.mcp.server import TOOLS
 
-from . import fixtures_full as ff
+from . import fixtures, fixtures_full as ff
 
 STRAT = "data/world/maps/campaign/imperial_campaign/descr_strat.txt"
 NAMES = ("faction: england\r\n\r\n\tcharacters\r\n\t\tWilliam\r\n\t\tEdward\r\n\t\tHenry\r\n\r\n\tsurnames\r\n\t\tBeauclerc\r\n"
@@ -376,6 +376,120 @@ class Forms(Base):
         self.assertFalse(self.js("forms", "edit", self.m2, "guilds", json.dumps(op))[1]["saved"])
         self.assertTrue(TOOLS["twex_forms_edit"][2]({"mod": str(self.m2), "form": "guilds", "ops": [op],
                                                      "save": True})["saved"])
+
+EDB = b"""
+building barracks
+{
+    levels town_watch town_guard
+    {
+        town_watch city requires factions { northern, }
+        {
+            capability
+            {
+            }
+            settlement_min town
+        }
+        town_guard city requires factions { northern, }
+        {
+            capability
+            {
+            }
+            settlement_min large_town
+        }
+    }
+}
+""".replace(b"\n", b"\r\n")
+
+
+class Settlements(Base):
+    def setUp(self):
+        super().setUp()
+        for root in (self.m2, self.rex):
+            with open(root / "data/export_descr_buildings.txt", "ab") as f:
+                f.write(EDB)
+            ff.edit(root / STRAT, "x 2, y 4", "x 1, y %d" % (fixtures.H - 3))          # onto the settlement's tile
+
+    def edit(self, where, *ops, root=None, **kw):
+        return actions.settlements_edit(root or self.m2, where, list(ops), do_save=True, **kw)
+
+    def show(self, root=None, **where):
+        return {s["region"]: s for s in actions.settlements_show(root or self.m2, where)["settlements"]}
+
+    def test_filters(self):
+        r = {s["faction"]: k for k, s in self.show().items()}
+        self.assertEqual(len(self.show()), 4)
+        self.assertEqual(list(self.show(faction="england")), [r["england"]])
+        self.assertEqual(list(self.show(kind="castle")), [r["france"]])
+        self.assertEqual(len(self.show(level=["village", "town"])), 3)
+        self.assertEqual(self.show(faction="england")[r["england"]]["garrison"], ["Feudal Knights", "Peasants", "Peasants"])
+        for bad in ({"level": "hamlet"}, {"faction": "elves"}, {"colour": "red"}):
+            with self.assertRaises(ValueError):
+                self.show(**bad)
+
+    def test_buildings_go_where_they_fit(self):
+        before = self.lines(self.m2, STRAT)
+        rep = self.edit({"all": True}, {"op": "building", "building": "barracks", "level": "town_watch"})
+        self.assertEqual((len(rep["changes"]), len(rep["skipped"])), (1, 3))       # a castle and two villages
+        gone, new = self.changed(self.m2, STRAT, before)
+        self.assertEqual((gone, sorted(x.strip() for x in new)), ([], ["building", "type barracks town_watch", "{", "}"]))
+        self.assertEqual(self.edit({"has": "barracks"}, {"op": "building", "building": "barracks",
+                                                         "level": "town_guard"})["skipped"], [])
+        with self.assertRaisesRegex(ValueError, "pass lower"):
+            self.edit({"has": "barracks"}, {"op": "building", "building": "barracks", "level": "town_watch"})
+        self.edit({"has": "barracks"}, {"op": "remove_building", "building": "barracks"})
+        self.assertEqual(self.lines(self.m2, STRAT), before)
+
+    def test_units_join_the_army_there_or_the_garrison(self):
+        for root, unit in ((self.m2, "Peasants"), (self.rex, "peasant")):
+            before = self.lines(root, STRAT)
+            strat = (root / STRAT).read_bytes()
+            sizes = {k: len(s["garrison"]) for k, s in self.show(root).items()}
+            rep = self.edit({"all": True}, {"op": "add_units", "unit": unit, "count": 2, "exp": 1}, root=root)
+            hit = {c.split(":")[0] for c in rep["changes"]}
+            self.assertTrue(hit)
+            for k, s in self.show(root).items():
+                self.assertEqual(len(s["garrison"]), sizes[k] + 2 * (k in hit), k)
+            gone, new = self.changed(root, STRAT, before)
+            self.assertEqual(gone, [])
+            self.assertEqual({x.strip() for x in new}, {f"unit\t\t{unit}\t\texp 1 armour 0 weapon_lvl 0"}
+                             | ({"garrisoned_army"} if any("garrison" in c for c in rep["changes"]) else set()))
+            actions.undo(root, rep["history_entry"])
+            self.assertEqual((root / STRAT).read_bytes(), strat)
+
+    def test_an_empty_settlement_gets_a_garrison_and_loses_it(self):
+        ff.edit(self.m2 / STRAT, "x 1, y %d" % (fixtures.H - 3), "x 3, y 4")
+        before = self.lines(self.m2, STRAT)
+        self.edit({"faction": "england"}, {"op": "add_units", "unit": "Peasants", "count": 3})
+        self.assertIn("garrisoned_army", [x.strip() for x in self.lines(self.m2, STRAT)])
+        self.assertEqual(len(next(iter(self.show(faction="england").values()))["garrison"]), 3)
+        self.edit({"faction": "england"}, {"op": "building", "building": "barracks", "level": "town_watch"},
+                  {"op": "remove_building", "building": "barracks"}, {"op": "remove_units"})
+        self.assertEqual(self.lines(self.m2, STRAT), before)
+
+    def test_limits_and_refusals(self):
+        with self.assertRaisesRegex(ValueError, "would pass 20"):
+            self.edit({"faction": "england"}, {"op": "add_units", "unit": "Peasants", "count": 18})
+        self.edit({"faction": "england"}, {"op": "add_units", "unit": "Peasants", "count": 18}, army_size=40)
+        with self.assertRaisesRegex(ValueError, "can't have"):
+            self.edit({"faction": "france"}, {"op": "add_units", "unit": "Feudal Knights"})
+        for where, op, why in (({}, {"op": "remove_units"}, "which settlements"),
+                               ({"all": True}, {"op": "add_units", "unit": "Elves"}, "no unit"),
+                               ({"all": True}, {"op": "add_units", "unit": "Cog"}, "a ship"),
+                               ({"all": True}, {"op": "building", "building": "barracks", "level": "x"}, "is one of"),
+                               ({"all": True}, {"op": "building", "building": "pub", "level": "x"}, "no building"),
+                               ({"all": True}, {"op": "burn"}, "op is one of")):
+            with self.assertRaisesRegex(ValueError, why):
+                self.edit(where, op)
+
+    def test_command_and_tool(self):
+        self.assertEqual(self.js("settlements", "show", self.m2, "--faction", "england")[1]["count"], 1)
+        op = {"op": "remove_units", "unit": "Peasants", "count": 1}
+        rep = self.js("settlements", "edit", self.m2, "--faction", "england", json.dumps(op))[1]
+        self.assertFalse(rep["saved"])
+        rep = TOOLS["twex_settlements_edit"][2]({"mod": str(self.m2), "where": {"faction": "england"}, "ops": [op],
+                                                 "save": True})
+        self.assertEqual(len(rep["changes"]), 1)
+        self.assertEqual(next(iter(self.show(faction="england").values()))["garrison"], ["Feudal Knights", "Peasants"])
 
 
 if __name__ == "__main__":

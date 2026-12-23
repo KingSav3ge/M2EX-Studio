@@ -247,3 +247,67 @@ def forms_edit(mod, kind: str, ops: List[dict], base_data=None, game=None, campa
     return _commit(m, {rel: d.doc.encode()}, f"{form.label.lower()}: " + "; ".join(said), said, own, do_save,
                    {"form": kind, "file": rel, "findings": [x for x in d.findings(refs) if x["severity"] != "info"
                                                             and x["entry"] in touched]})
+
+
+# -- settlements in bulk ----------------------------------------------------------------------
+def _settlements(m, g: str, campaign: Optional[str]):
+    from ..formats.moddata import parse_sm_factions
+    from ..formats.text import read_text
+    from ..formats.tga import read_tga
+    from ..sim.data import parse_buildings
+    from . import settlements as st
+    c, p, rel, own = _strat(m, campaign)
+    sf = es.StratFile(TextDoc.read(p), g)
+    notes, tiles = [], {}
+    q = m.campaign_file(c, "map_regions.tga")
+    if q is None:
+        notes.append("No map_regions.tga was found, so armies standing in settlements aren't counted.")
+    else:
+        tiles = st.city_tiles(read_tga(q), {r.rgb: r.name for r in m.regions(c)})
+    edb, sm = m.find("export_descr_buildings.txt"), m.find("descr_sm_factions.txt")
+    if edb is None:
+        notes.append("No export_descr_buildings.txt was found, so buildings aren't checked. Pass the game folder.")
+    cultures = {f.name: f.fields.get("culture") for f in parse_sm_factions(read_text(sm))} if sm else {}
+    return (st.Settlements(sf, tiles, parse_buildings(read_text(edb)) if edb else {}, m.units(), cultures),
+            c, p, rel, own, notes)
+
+
+def settlements_show(mod, where: Optional[dict] = None, base_data=None, game=None, campaign=None) -> dict:
+    """Settlements with their buildings and garrisons, narrowed by where: {faction, region, level, kind: city or
+    castle, has: building, without: building}, each a word or a list."""
+    m, g = _open(mod, base_data, game, campaign)
+    s, c, p, _rel, _own, notes = _settlements(m, g, campaign)
+    got = [x.as_dict() for x in s.pick(where or {})]
+    return {"campaign": c, "file": m.rel(p), "game": g, "count": len(got), "settlements": got, "notes": notes}
+
+
+def settlements_edit(mod, where: dict, ops: List[dict], army_size: int = 20, base_data=None, game=None, campaign=None,
+                     do_save: bool = False) -> dict:
+    """Change the buildings and garrisons of every settlement that fits where (see settlements_show; {all: true} for
+    every one): {op: building, building, level, lower?} | {op: remove_building, building} | {op: add_units, unit,
+    count?, exp?, armour?, weapon_lvl?} | {op: remove_units, unit?, count?}. A settlement that can't take a change is
+    left as it was and listed in skipped."""
+    from ..edit.strat import lint
+    m, g = _open(mod, base_data, game, campaign)
+    if not isinstance(where, dict) or not any(where.values()):
+        raise ValueError("Say which settlements: a faction, region, level, kind, has or without; or all")
+    if not ops:
+        raise ValueError("give at least one operation")
+    s, c, p, rel, own, notes = _settlements(m, g, campaign)
+    before = {why for _i, why in lint(s.sf.doc, g)}
+    regions = [x.s.region for x in s.pick(where)]           # chosen once: a change doesn't move the filter
+    if not regions:
+        raise ValueError("no settlement fits the filter")
+    for n, op in enumerate(ops, 1):
+        try:
+            s.apply({"region": regions}, op, army_size)
+        except ValueError as e:
+            raise ValueError(f"change {n}: {e}. Nothing was changed")
+    new = [f"line {i + 1}: {why}" for i, why in lint(s.sf.doc, g) if why not in before]
+    if new:
+        raise ValueError("The result would not read cleanly, so nothing is planned: " + "; ".join(new[:6]))
+    if not s.said:
+        why = "; ".join(f"{x['region']}: {x['why']}" for x in s.skipped[:5])
+        raise ValueError(f"None of the {len(regions)} settlements could take the change: {why}")
+    return _commit(m, {rel: s.sf.doc.encode()}, f"settlements: {len({x.split(':')[0] for x in s.said})} changed", s.said,
+                   own, do_save, {"campaign": c, "file": rel, "skipped": s.skipped, "notes": notes})

@@ -87,6 +87,21 @@ class Page(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"mine\tm.CAS\n\ntype\tgold\ntrade_value\t12\nitem\tg.CAS\nicon\tg.tga\n"
                                             b"has_mine\nodd\tline\n")
 
+    def test_settlements(self):
+        w = self.win
+        w.do_settlements()
+        self.assertEqual(w.set_table.rowCount(), 4)
+        w.set_faction.setCurrentText("england")
+        w.do_settlements()
+        self.assertEqual(w.set_table.rowCount(), 1)
+        w.set_do.setCurrentIndex(w.set_do.findData("add_units"))
+        w.set_name.setText("Peasants")
+        w.set_count.setValue(2)
+        before = (self.root / STRAT).read_bytes().count(b"Peasants")
+        w.do_settlements_edit()
+        self.save()
+        self.assertEqual((self.root / STRAT).read_bytes().count(b"Peasants"), before + 2)
+
 
 if __name__ == "__main__":
     unittest.main()

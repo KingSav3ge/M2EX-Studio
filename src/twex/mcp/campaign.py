@@ -1,4 +1,5 @@
-"""MCP tools for the campaign editors (twex_family_*, twex_rules_*, twex_forms_*). server.py adds them to its list.
+"""MCP tools for the campaign editors (twex_family_*, twex_rules_*, twex_forms_*,
+twex_settlements_*). server.py adds them to its list.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -13,6 +14,8 @@ from .more import MOD, S, SAVE, _m, sch
 
 CAMP = {**MOD, "campaign": {"type": "string", "description": "Campaign folder name (default imperial_campaign)."}}
 FORM = {"type": "string", "enum": list(formschema.FORMS)}
+WHERE_TEXT = ("where: {faction, region, level, kind: city or castle, has: building, without: building}, each a word or "
+              "a list.")
 OPS = {"ops": {"type": "array", "items": {"type": "object"}}}
 
 
@@ -64,5 +67,21 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                         sch({**CAMP, "form": FORM, **OPS, **SAVE}, ("mod", "form", "ops")),
                         lambda a: actions.forms_edit(a["mod"], a["form"], list(a["ops"]), do_save=bool(a.get("save")),
                                                      **_c(a))),
+    "twex_settlements_show": ("Settlements in descr_strat.txt with owner, level, population, buildings, garrison and the "
+                              "characters standing there. " + WHERE_TEXT + " Reads only.",
+                              sch({**CAMP, "where": {"type": "object"}}, ("mod",)),
+                              lambda a: actions.settlements_show(a["mod"], a.get("where"), **_c(a))),
+    "twex_settlements_edit": ("Change buildings and garrisons of every settlement that fits where, in one go: {op: "
+                              "building, building, level, lower?} (adds or raises it; lower lets it go down) | {op: "
+                              "remove_building, building} | {op: add_units, unit, count?, exp?, armour?, weapon_lvl?} "
+                              "| {op: remove_units, unit?, count?}. " + WHERE_TEXT + " {all: true} takes every one. "
+                              "Those that can't take a change (too small, a castle, not the faction's unit, a full "
+                              "army) are left alone and listed in skipped. army_size: most units, 20 or up to 40. Dry "
+                              "run unless save.",
+                              sch({**CAMP, "where": {"type": "object"}, **OPS, "army_size": {"type": "integer"},
+                                   **SAVE}, ("mod", "where", "ops")),
+                              lambda a: actions.settlements_edit(a["mod"], dict(a["where"]), list(a["ops"]),
+                                                                 int(a.get("army_size") or 20),
+                                                                 do_save=bool(a.get("save")), **_c(a))),
 }
-WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit"}
+WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit"}

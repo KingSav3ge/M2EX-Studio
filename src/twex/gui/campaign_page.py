@@ -10,13 +10,14 @@ tables hold what the file says: change a cell, preview, save.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
+from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
-from ..campaign import family as fam, formschema, rules
+from ..campaign import family as fam, formschema, rules, settlements as sett
 
 RULE_COLS = ("Section", "Setting", "Value now", "New value", "Default", "Range", "What it does")
 FORM_COLS = ("Line", "Value", "What it means", "Remove")
+PLACE_COLS = ("Change", "Region", "Owner", "Level", "Kind", "People", "Buildings", "Garrison", "Who is there")
 FAMILY_COLS = ("Name", "Sex", "Age", "Life", "Role", "Father", "Husband or wife", "Portrait", "Where", "Remove")
 
 
@@ -60,6 +61,7 @@ class CampaignPages:
         tabs.addTab(self._ced_family(), "Family trees")
         tabs.addTab(self._ced_rules(), "Campaign rules")
         tabs.addTab(self._ced_forms(), "Data forms")
+        tabs.addTab(self._ced_settlements(), "Settlements")
         self.ced_tabs = tabs
         return tabs
 
@@ -349,3 +351,98 @@ class CampaignPages:
                 raise ValueError("Show an entry first.")
             return [{"op": "delete", "entry": self.dform_shown}]
         return self._form_do(make)
+
+    # -- settlements in bulk ---------------------------------------------------------------
+    def _ced_settlements(self) -> QWidget:
+        from .window import _box, _note, _row, _scroll
+        self.set_faction, self.set_level, self.set_kind = _names_box(), QComboBox(), QComboBox()
+        self.set_region, self.set_has, self.set_without = QLineEdit(), QLineEdit(), QLineEdit()
+        for b, first, rest in ((self.set_level, "any level", sett.LEVELS), (self.set_kind, "city or castle",
+                                                                           ("city", "castle"))):
+            b.addItem(first, "")
+            for x in rest:
+                b.addItem(x, x)
+        self.set_faction.lineEdit().setPlaceholderText("any owner")
+        self.set_region.setPlaceholderText("any region; several with commas")
+        self.set_has.setPlaceholderText("such as barracks")
+        self.set_without.setPlaceholderText("such as port")
+        self.set_table = _table(PLACE_COLS)
+        self.set_do = QComboBox()
+        for text, op in (("Add or raise a building", "building"), ("Take a building out", "remove_building"),
+                         ("Add units", "add_units"), ("Take units out", "remove_units")):
+            self.set_do.addItem(text, op)
+        self.set_name, self.set_to = QLineEdit(), QLineEdit()
+        self.set_name.setPlaceholderText("building or unit, as in the mod's files")
+        self.set_to.setPlaceholderText("building's level, such as port")
+        self.set_count, self.set_exp = QSpinBox(), QSpinBox()
+        self.set_count.setRange(1, 40)
+        self.set_exp.setRange(0, 9)
+        self.set_do.currentIndexChanged.connect(self._set_fields)
+        self._set_fields()
+        return _scroll(_box(
+            "Buildings and garrisons, many settlements at once",
+            _note("Pick the settlements, look them over, untick any to leave alone, then say what to do to all of them. "
+                  "A settlement that can't take the change (too small, a castle, not that faction's unit, a full army) "
+                  "is left alone and named in the results. Units join the army of whoever stands there, or else the "
+                  "settlement's own garrison. A building's other conditions aren't checked."),
+            _row("Owner", self.set_faction, "Level", self.set_level, "Kind", self.set_kind, stretch=False),
+            _row("Region", self.set_region, "Has", self.set_has, "Lacks", self.set_without,
+                 self._button("Show the settlements", self.do_settlements), stretch=False),
+            self.set_table,
+            _row("Do", self.set_do, self.set_name, "Level", self.set_to, "How many", self.set_count, "Experience",
+                 self.set_exp, stretch=False),
+            _row(self._button("Preview the changes", self.do_settlements_edit))))
+
+    def _set_fields(self, *_a) -> None:
+        op = self.set_do.currentData()
+        self.set_to.setEnabled(op == "building")
+        self.set_count.setEnabled(op in ("add_units", "remove_units"))
+        self.set_exp.setEnabled(op == "add_units")
+
+    def do_settlements(self):
+        def build():
+            a = self.args()
+            where = {"faction": self.set_faction.currentText().strip(), "level": self.set_level.currentData(),
+                     "kind": self.set_kind.currentData(),
+                     **{k: [x.strip() for x in w.text().split(",") if x.strip()] for k, w in
+                        (("region", self.set_region), ("has", self.set_has), ("without", self.set_without))}}
+            return lambda: actions.settlements_show(where={k: v for k, v in where.items() if v}, **a)
+
+        def fill(data):
+            t = self.set_table
+            t.setRowCount(len(data["settlements"]))
+            for i, s in enumerate(data["settlements"]):
+                army: dict = {}
+                for u in s["garrison"]:
+                    army[u] = army.get(u, 0) + 1
+                t.setItem(i, 0, _tick(True))
+                for j, v in enumerate((s["region"], s["faction"], s["level"], s["kind"], s["population"],
+                                       ", ".join(s["buildings"].values()),
+                                       ", ".join(f"{n} {u}" for u, n in army.items()), ", ".join(s["characters"])), 1):
+                    t.setItem(i, j, _cell(v, False, str(v)))
+            for j in range(6):
+                t.resizeColumnToContents(j)
+            t.setColumnWidth(6, 320)
+            t.setColumnWidth(7, 260)
+            if not self.set_faction.count():
+                self.set_faction.addItems([""] + sorted({s["faction"] for s in data["settlements"]}))
+        return self.act(build, fill)
+
+    def do_settlements_edit(self):
+        def build():
+            a, t = self.args(), self.set_table
+            regions = [t.item(i, 1).text() for i in range(t.rowCount()) if t.item(i, 0).checkState() == Qt.Checked]
+            if not regions:
+                raise ValueError("Show the settlements first, and leave at least one ticked.")
+            op, name = {"op": self.set_do.currentData()}, self.set_name.text().strip()
+            op["building" if "building" in op["op"] else "unit"] = name
+            if op["op"] == "building":
+                op["level"] = self.set_to.text().strip()
+            if op["op"] in ("add_units", "remove_units"):
+                op["count"] = self.set_count.value()
+            if op["op"] == "add_units":
+                op["exp"] = self.set_exp.value()
+            where = {"region": regions}
+            return (lambda: actions.settlements_edit(where=where, ops=[op], do_save=False, **a),
+                    lambda: actions.settlements_edit(where=where, ops=[op], do_save=True, **a))
+        return self.act(build)

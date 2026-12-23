@@ -1,4 +1,4 @@
-"""The command line for the campaign editors: twex family, twex rules, twex forms.
+"""The command line for the campaign editors: twex family, twex rules, twex forms, twex settlements.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -9,7 +9,7 @@ from .. import actions
 from ..cli_more import _json
 from . import formschema
 
-GROUPS = ("family", "rules", "forms")
+GROUPS = ("family", "rules", "forms", "settlements")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -45,6 +45,22 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("form", choices=list(formschema.FORMS))
     q.add_argument("ops", help="JSON or @file: a list of operations")
 
+    se = sub.add_parser("settlements", help="buildings and garrisons of many settlements at once").add_subparsers(
+        dest="settlements_cmd", required=True)
+    for name, text in (("show", "settlements with their buildings and garrisons"),
+                       ("edit", "change every settlement that fits (see docs/CAMPAIGN_EDITORS.md)")):
+        q = se.add_parser(name, help=text)
+        if name == "edit":
+            save_arg2(q)
+        mod_args(q)
+        for k, h in (("faction", "its owner"), ("region", "its region"), ("level", "village, town, large_town ..."),
+                     ("kind", "city or castle"), ("has", "with this building"), ("without", "without this building")):
+            q.add_argument(f"--{k}", action="append", help=f"{h}; may be given more than once")
+        if name == "edit":
+            q.add_argument("--all", action="store_true", help="every settlement")
+            q.add_argument("--army-size", type=int, default=20, help="most units in a settlement (20, or up to 40)")
+            q.add_argument("ops", help="JSON or @file: a list of operations")
+
 
 def _pair(text):
     key, eq, value = text.partition("=")
@@ -75,4 +91,10 @@ def run(a):
         if a.forms_cmd == "show":
             return actions.forms_show(a.mod, a.form, a.entry, a.find, **at)
         return actions.forms_edit(a.mod, a.form, _ops(a.ops), do_save=a.save, **at)
+    if a.cmd == "settlements":
+        at["campaign"] = a.campaign
+        where = {k: getattr(a, k) for k in ("faction", "region", "level", "kind", "has", "without") if getattr(a, k)}
+        if a.settlements_cmd == "show":
+            return actions.settlements_show(a.mod, where, **at)
+        return actions.settlements_edit(a.mod, {**where, "all": a.all}, _ops(a.ops), a.army_size, do_save=a.save, **at)
     raise ValueError(f"no command {a.cmd}")
