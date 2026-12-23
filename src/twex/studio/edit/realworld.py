@@ -183,7 +183,7 @@ def load_box(doc: MapDoc) -> Tuple[Optional[Box], str]:
 def box_file(doc: MapDoc) -> Path:
     """The base map's box is BOX_FILE; a campaign's own map keeps its own."""
     if getattr(doc, "own_map", False):
-        return doc.mod.root / BOX_FILE.parent / f"realworld-{doc.campaign}.json"
+        return doc.mod.root / BOX_FILE.parent / f"realworld-{doc.campaign.replace('/', '-')}.json"
     return doc.mod.root / BOX_FILE
 
 

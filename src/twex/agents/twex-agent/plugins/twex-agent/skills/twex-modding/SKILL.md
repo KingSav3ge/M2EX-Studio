@@ -25,7 +25,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 199 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 206 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -49,6 +49,9 @@ TWEX 1.3 serves 199 `twex_*` tools and, when numpy and Pillow are installed, the
 | Rename a faction everywhere; one emblem for all its pictures | `twex_faction_rename` (`faction rename`), `twex_faction_emblem` (`faction emblem`) | old, new, script_keys; faction, picture, whole; save; read `left` |
 | Join two regions; radar maps in owners' colours | `twex_regions_merge` (`regions merge`), `twex_radar_draw` (`radar draw`) | region, into, keep_port; width, borders; save |
 | Effects text of traits and ancillaries | `twex_effects_text` (`effects write`) | kind, name, overwrite, save |
+| Several campaigns in one mod: list, copy, rename, menu texts | `twex_campaigns_list` (`campaigns list`), `twex_campaigns_new` (`campaigns new`), `twex_campaigns_rename` (`campaigns rename`), `twex_campaigns_text` (`campaigns text`) | name, source, title, description, script; old; faction; save. The menu lists only campaigns in `campaign/custom` |
+| Unit list for Feral's unit card scene for Blender | `twex_portraits_list` (`portraits list`) | units, faction, folder, out |
+| Line the map up with the real world, offline | `twex_earth_fit` (`earth fit`), `twex_earth_picture` (`earth picture`) | towns (London=51.51,-0.13), save; picture, north, south, west, east, plain, out |
 | Map, provinces, heights, armies, resources, forts, diplomacy | `studio_open`, then `studio_*` edits, `studio_plan_save`, `studio_save` (`map edit`, `map info`, `map render`, `map tools`) | mod, campaign; area, tile, fields |
 | Copy a mod / new mod | `twex_copy_mod` (`copy`), `twex_new_mod` (`new mod`) | from_campaign, script |
 | Read or unpack archives | `twex_archive_list`, `twex_archive_extract` (`archive list`, `archive extract`) | archives, dest, match, save |

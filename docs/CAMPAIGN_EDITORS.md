@@ -158,3 +158,40 @@ one, the size stays as it is.
 The game shows only the text under `EffectsDescription`, not the effects themselves. This writes that text from the
 `Effect` lines (`Command 2` and `Law -1` give "+2 Command, -1 Law"), where it is missing or empty; `--overwrite` also
 replaces what is there. The trait and ancillary forms (Edit menu of the Map page) have a button for one entry.
+
+## Several campaigns: `twex campaigns`
+
+    twex campaigns list MOD
+    twex campaigns new MOD early_1100 --from imperial_campaign --title "The Year 1100" --save
+    twex campaigns text MOD --campaign custom/early_1100 --faction england --title "England" --description "..." --save
+    twex campaigns rename MOD custom/early_1100 start_1100 --save
+
+The menu's campaign button starts `imperial_campaign`. Other campaigns show only when their folder is in
+`data/world/maps/campaign/custom`, so that is where TWEX puts them. A copy has the first one's `descr_strat.txt`, script,
+events and pictures, and texts under its own name. It uses the same map and region names until you give it a map of its
+own. `--no-script` starts it with an empty `campaign_script.txt`.
+
+`imperial_campaign` can't be renamed; change its title. After a rename, `left` lists script and `.cfg` lines with the old
+name. TWEX's other tools take the new campaign as `--campaign custom/early_1100`.
+
+## Unit list for unit cards: `twex portraits list`
+
+    twex portraits list MOD --faction england --folder my_mod --out C:/cards/inputfile.txt
+
+Writes the list that [Feral Interactive's unit card scene for Blender](https://github.com/FeralInteractive/medieval2-unitcards)
+reads: a line per unit and faction, with the model and textures from `battle_models.modeldb`. The scene needs the models as
+`<model>_lod0.dae` and the textures as `.dds`, in its `source_assets` folders. The pose is the first of each kind of unit
+(1 on foot, 200 mounted, 500 engines, 600 ships). Mounts and engines are left as `/`: their names are the scene's own.
+
+## The real world: `twex earth`
+
+    twex earth fit MOD London=51.51,-0.13 Rome=41.90,12.50 Cairo=30.04,31.24 --save
+    twex earth picture MOD europe.png --north 72 --south 20 --west -25 --east 60 --out over_the_map.png
+
+`fit` works out where on Earth the map lies from two or more of its towns, and says how far each is from its true place, in
+tiles and km. `--save` keeps the answer in `.twex/realworld.json`, where the Map page finds it. `picture` redraws a map
+picture of your own, with known edges, so that it lies over the campaign map, with borders and towns on it. Add `--plain`
+when its latitudes are evenly spaced; web maps are Mercator. A map in no regular
+projection doesn't fit any box; then give the towns again with `--town London=51.51,-0.13` (as often as needed), and the
+picture is bent to pass through them. Show it on the Map page with View > Tracing picture. Nothing
+is downloaded.

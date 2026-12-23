@@ -565,3 +565,168 @@ def radar_draw(mod, width: Optional[int] = None, borders: bool = True, base_data
     out = _commit(m, files, f"radar maps of {c}", said, True, do_save, {"campaign": c})
     out["plan"]["notes"] += notes
     return out
+
+
+# -- several campaigns -------------------------------------------------------------------------------
+def campaigns_list(mod, base_data=None, game=None) -> dict:
+    """The campaigns of a mod: folder, title, which menu shows it, its map and how many faction texts it has."""
+    from . import campaigns as cs
+    m, _g = _open(mod, base_data, game)
+    names = [f.name for f in _factions(m)[2]]
+    return {"campaigns": [cs.show(m, c, names) for c in m.campaigns()],
+            "menus": "main is the menu's own campaign button; custom campaigns is the list of the folders in "
+                     "data/world/maps/campaign/custom; none means no menu offers it, only a .cfg's default campaign."}
+
+
+def campaigns_new(mod, name: str, source: Optional[str] = None, title: str = "", description: Optional[str] = None,
+                  script: bool = True, base_data=None, game=None, do_save: bool = False) -> dict:
+    """A new campaign, copied from another, in the menu's list of custom campaigns. script False: with an empty
+    campaign_script.txt. It uses the same map until it is given one of its own."""
+    from . import campaigns as cs
+    m, _g = _open(mod, base_data, game)
+    new, files, said, own = cs.copy(m, source or m.default_campaign(), name, title.strip(), description, script,
+                                    [f.name for f in _factions(m)[2]])
+    return _commit(m, files, f"new campaign {new}", said, own, do_save, {"campaign": new})
+
+
+def campaigns_rename(mod, campaign: str, name: str, title: str = "", base_data=None, game=None,
+                     do_save: bool = False) -> dict:
+    """Move a campaign of the mod to custom/<name>, with its texts. Script and .cfg lines that name it are in left."""
+    from . import campaigns as cs
+    m, _g = _open(mod, base_data, game)
+    if campaign.lower() == "imperial_campaign":
+        raise ValueError("the menu's main campaign has to stay imperial_campaign; change its title instead, or copy it")
+    if campaign not in m.campaigns() or not (m.data_dirs[0] / cs.ROOT / campaign).is_dir():
+        raise ValueError(f"{campaign}: not a campaign of this mod's own; it has {', '.join(m.campaigns())}")
+    new, files, said, own = cs.copy(m, campaign, name, title.strip(), None, True, [f.name for f in _factions(m)[2]], True)
+    return _commit(m, files, f"campaign {campaign} is now {new}", said, own, do_save,
+                   {"campaign": new, "left": cs.users(m, campaign)})
+
+
+def campaigns_text(mod, campaign: Optional[str] = None, title: Optional[str] = None, description: Optional[str] = None,
+                   faction: Optional[str] = None, base_data=None, game=None, do_save: bool = False) -> dict:
+    """What the menu says of a campaign, or of one faction in it. Without a title or description, only show it."""
+    from . import campaigns as cs
+    m, _g = _open(mod, base_data, game)
+    c, strat, _rel, _own = _strat(m, campaign)
+    names = {f.name.lower() for f in _factions(m)[2]}
+    if faction and faction.lower() not in names:
+        raise ValueError(f"no faction {faction} in descr_sm_factions.txt")
+    docs, own = cs.strings(m)
+    token = cs.token_line(TextDoc.read(strat))[1].upper()
+    files, said, texts = {}, [], {}
+    keys = {"title": f"{token}_{faction}_TITLE".upper() if faction else f"{cs.leaf(c)}_TITLE".upper()}
+    if faction:
+        keys["description"] = f"{token}_{faction}_DESCR".upper()
+    now = {k: cs.value(docs[0][1], cs.spans(docs[0][1]), key) for k, key in keys.items()}
+    if not faction:
+        q = m.find(f"{cs.ROOT}/{c}/description.txt")
+        now["description"] = TextDoc.read(q).text.strip() if q else None
+    if title is not None:
+        texts[keys["title"]] = title.strip()
+    if description is not None and faction:
+        texts[keys["description"]] = description.strip()
+    if texts:
+        for rel, d in docs:
+            done = cs.put(d, texts)
+            if done:
+                files[rel] = d.encode()
+                said.append(f"{rel}: {', '.join(done)}")
+    if description is not None and not faction:
+        files[f"data/{cs.ROOT}/{c}/description.txt"] = (description.strip() + "\r\n").encode("utf-8")
+        said.append("description.txt")
+    return _commit(m, files, f"texts of {c}" + (f", {faction}" if faction else ""), said, own, do_save,
+                   {"campaign": c, "faction": faction, "now": now})
+
+
+# -- unit cards and the real world -------------------------------------------------------------------
+def _write_out(out, data: bytes, replace: bool = False) -> str:
+    from pathlib import Path
+    p = Path(out)
+    if p.exists() and not replace:
+        raise ValueError(f"{p} is there already; give another name")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+    return str(p)
+
+
+def portraits_list(mod, out=None, units: Optional[List[str]] = None, faction: Optional[str] = None,
+                   folder: Optional[str] = None, base_data=None, game=None, do_save: bool = True) -> dict:
+    """The unit list (inputfile.txt) for Feral Interactive's unit card scene for Blender: a line per unit and faction
+    with its model and textures. out: where to write it. folder: the scene's game folder (default: the mod's name)."""
+    from pathlib import Path
+    from ..studio.game.moddata import ModData
+    from . import portraits as po
+    m, g = _open(mod, base_data, game)
+    if g not in ("m2ex", "m2tw"):
+        raise ValueError("the unit card scene is Medieval II's")
+    rows, left = po.rows(ModData(m.data), (folder or m.root.name).replace(" ", "_"), units, faction)
+    text = po.text(rows)
+    res = {"cards": len(rows), "models": len({r["model"] for r in rows}), "left": left[:300], "left_count": len(left),
+           "first": rows[:20],
+           "next": "Put the models as <model>_lod0.dae in source_assets/models/human/<game folder> and the textures as "
+                   ".dds in source_assets/textures/human/<game folder>. Poses are the first of each kind; mounts and "
+                   "engines are left as / for you to name."}
+    if out and do_save:
+        p = Path(out)
+        res["wrote"] = _write_out(p / "inputfile.txt" if p.is_dir() else p, text.encode("utf-8"))
+    return res
+
+
+def _earth(mod, campaign):
+    from ..studio.edit.mapdoc import MapDoc
+    from . import earth
+    return MapDoc(mod, campaign), earth
+
+
+def earth_fit(mod, towns: List[str], campaign=None, do_save: bool = False) -> dict:
+    """Work out where on Earth the campaign map lies from two or more towns (London=51.51,-0.13), and how far each
+    town is from its place. Saving keeps the box in .twex/realworld.json, which the map editor uses."""
+    from ..studio.edit import realworld as rw
+    from ..studio.edit.mapdoc import StudioError
+    try:
+        doc, earth = _earth(mod, campaign)
+        given = [earth.town(t) for t in towns]
+        pts = [(*earth.tile_of(doc, n)[1:], lat, lon) for n, lat, lon in given]
+        box = earth.fit(pts, doc.width, doc.height)
+        off = earth.off_by(box, pts, [n for n, _a, _o in given], doc.width, doc.height)
+        if do_save:
+            rw.save_box(doc, box)
+    except StudioError as e:
+        raise ValueError(str(e))
+    far = max(t["tiles_off"] for t in off)
+    note = ("" if far <= 6 else f"A town is {far:g} tiles off, so this map is in no regular projection. Give the same towns "
+            "with the picture, and it is bent to pass through them.")
+    return {"note": note, "box": {k: round(getattr(box, k), 4) for k in ("north", "south", "west", "east")}, "towns": off,
+            "saved": do_save, "file": rw.box_file(doc).relative_to(doc.mod.root).as_posix()}
+
+
+def earth_picture(mod, picture, north: float, south: float, west: float, east: float, out, plain: bool = False,
+                  lines: bool = True, towns: Optional[List[str]] = None, campaign=None,
+                  do_save: bool = True) -> dict:
+    """Redraw a map picture with known corners (degrees) so that it lies over the campaign map, with the map's
+    borders, coasts and towns on it. plain: the picture has evenly spaced latitudes, not Mercator. towns
+    (London=51.51,-0.13): bend it to pass through these, for a map that is in no regular projection."""
+    import io
+    from PIL import Image
+    from ..studio.edit import realworld as rw
+    from ..studio.edit.mapdoc import StudioError
+    try:
+        doc, earth = _earth(mod, campaign)
+        box, _where = rw.load_box(doc)
+        given = [earth.town(t) for t in towns or ()]
+        pts = [(*earth.tile_of(doc, n)[1:], lat, lon) for n, lat, lon in given]
+        if box is None and len(pts) > 1:
+            box = earth.fit(pts, doc.width, doc.height)
+        if box is None:
+            raise ValueError("where the campaign map lies on Earth isn't known yet; give some towns first (twex earth fit)")
+        scale = max(1, min(8, 3000 // max(doc.width, doc.height)))
+        with Image.open(picture) as im:
+            got = earth.warp(im, rw.Box(north, south, west, east), box, doc.width, doc.height, scale, plain, pts)
+        if lines:
+            got = earth.draw_map(got, doc, scale)
+    except StudioError as e:
+        raise ValueError(str(e))
+    b = io.BytesIO()
+    got.save(b, format="PNG")
+    return {"wrote": _write_out(out, b.getvalue()) if do_save else None, "size": list(got.size), "pixels_per_tile": scale}

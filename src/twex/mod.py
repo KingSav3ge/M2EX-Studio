@@ -163,15 +163,16 @@ class Mod:
         names = []
         for d in self.data_dirs:
             camp = d / "world" / "maps" / "campaign"
-            if camp.is_dir():
-                for p in sorted(camp.iterdir()):
-                    if p.is_dir() and _find(p, "descr_strat.txt") and p.name not in names:
-                        names.append(p.name)
+            for folder, pre in ((camp, ""), (camp / "custom", "custom/")):       # custom: the menu's custom campaigns
+                if folder.is_dir():
+                    for p in sorted(folder.iterdir()):
+                        if p.is_dir() and _find(p, "descr_strat.txt") and pre + p.name not in names:
+                            names.append(pre + p.name)
         pre = "data/world/maps/campaign/"
         for n in self.pack_names():
             if n.startswith(pre) and n.endswith("/descr_strat.txt"):
                 c = n[len(pre):-len("/descr_strat.txt")]
-                if "/" not in c and c not in [x.lower() for x in names]:
+                if "/" not in c.removeprefix("custom/") and c not in [x.lower() for x in names]:
                     names.append(c)
         return names
 

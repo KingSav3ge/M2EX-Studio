@@ -71,6 +71,9 @@ class ModFolder:
         if "imperial_campaign" in found:
             found.remove("imperial_campaign")
             found.insert(0, "imperial_campaign")
+        own = d / "custom"                           # the campaigns the menu lists as custom ones
+        if own.is_dir():
+            found += sorted(f"custom/{c.name}" for c in own.iterdir() if (c / "descr_strat.txt").is_file())
         return found
 
     def campaign_dir(self, campaign: str) -> Path:

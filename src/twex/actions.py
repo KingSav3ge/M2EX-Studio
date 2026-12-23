@@ -1247,7 +1247,8 @@ from .settings.api import (cfg_catalogue, cfg_new, cfg_options, cfg_preset, cfg_
                            cfg_set)
 from .files.api import files_catalogue, files_mod, files_refs, files_rescan  # noqa: E402,F401
 from .engine.tools import model_converters as tools_converters, tools_list, tools_run  # noqa: E402,F401
-from .campaign.api import (effects_text, faction_emblem, faction_rename, family_edit, family_show, forms_edit, forms_show,
+from .campaign.api import (campaigns_list, campaigns_new, campaigns_rename, campaigns_text, earth_fit, earth_picture, portraits_list,  # noqa: E402,F401
+                           effects_text, faction_emblem, faction_rename, family_edit, family_show, forms_edit, forms_show,
                            radar_draw, regions_merge, rules_set, rules_show, settlements_edit, settlements_show)  # noqa: E402,F401
 
 

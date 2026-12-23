@@ -10,7 +10,7 @@ tables hold what the file says: change a cell, preview, save.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QInputDialog, QLineEdit, QSpinBox, QStyledItemDelegate, QTableWidget,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QInputDialog, QLineEdit, QPlainTextEdit, QSpinBox, QStyledItemDelegate, QTableWidget,
                                QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
@@ -91,6 +91,7 @@ class CampaignPages:
         tabs.addTab(self._ced_forms(), "Data forms")
         tabs.addTab(self._ced_settlements(), "Settlements")
         tabs.addTab(self._ced_tools(), "Factions, regions, radar")
+        tabs.addTab(self._ced_more(), "Campaigns, cards, real map")
         self.ced_tabs = tabs
         return tabs
 
@@ -200,6 +201,117 @@ class CampaignPages:
         return self.act(lambda: self._both(actions.effects_text, kind=self.eff_kind.currentData(),
                                            name=self.eff_name.text().strip() or None, overwrite=self.eff_over.isChecked(),
                                            **self._ced_args()))
+
+    # -- several campaigns, unit card list, the real map -----------------------------------------
+    def _ced_more(self) -> QWidget:
+        from .window import _box, _note, _row, _scroll, PathField
+        self.cam_from, self.cam_name, self.cam_title = _names_box(), QLineEdit(), QLineEdit()
+        self.cam_from.lineEdit().setPlaceholderText("campaign, such as imperial_campaign")
+        self.cam_name.setPlaceholderText("new folder name: letters, digits, _")
+        self.cam_title.setPlaceholderText("what the menu calls it")
+        self.cam_script = QCheckBox("With its campaign script")
+        self.cam_script.setChecked(True)
+        self.cam_faction, self.cam_text = _names_box(), QPlainTextEdit()
+        self.cam_faction.lineEdit().setPlaceholderText("the campaign itself, or a faction")
+        self.cam_text.setPlaceholderText("description")
+        self.cam_text.setFixedHeight(90)
+        self.por_faction, self.por_out = _names_box(), PathField("save", "inputfile.txt to write", "Text (*.txt)")
+        self.por_faction.lineEdit().setPlaceholderText("all factions")
+        self.geo_towns = QPlainTextEdit()
+        self.geo_towns.setPlaceholderText("London=51.51,-0.13\nRome=41.90,12.50\nCairo=30.04,31.24")
+        self.geo_towns.setFixedHeight(90)
+        self.geo_picture = PathField("file", "a map picture", "Pictures (*.png *.jpg *.jpeg *.bmp *.tga *.tif *.tiff)")
+        self.geo_out = PathField("save", "the new picture", "PNG (*.png)")
+        self.geo_plain = QCheckBox("Evenly spaced latitudes")
+        self.geo_plain.setToolTip("Off: Mercator, as web maps are")
+        self.geo_sides = {}
+        for side, most, now in (("north", 85, 60), ("south", 85, 30), ("west", 180, -15), ("east", 180, 45)):
+            b = self.geo_sides[side] = QDoubleSpinBox()
+            b.setRange(-most, most)
+            b.setDecimals(4)
+            b.setValue(now)
+        return _scroll(
+            _box("Campaigns",
+                 _note("The menu lists the campaigns in data/world/maps/campaign/custom. A new one is copied from another and "
+                       "uses the same map until you give it one of its own."),
+                 _row(self._button("Show the campaigns", self.do_campaigns), "Campaign", self.cam_from),
+                 _row("Name", self.cam_name, "Title", self.cam_title, self.cam_script, stretch=False),
+                 _row(self._button("Preview a copy", self.do_campaign_new),
+                      self._button("Preview the new name", self.do_campaign_rename))),
+            _box("What the menu says",
+                 _row("Of", self.cam_faction, self._button("Show it", self.do_campaign_text_show)),
+                 self.cam_text,
+                 _row(self._button("Preview the title and description", self.do_campaign_text))),
+            _box("Unit list for the unit card scene",
+                 _note("Writes inputfile.txt for Feral Interactive's Medieval II unit card scene for Blender: a line per unit "
+                       "and faction with its model and textures."),
+                 _row("Faction", self.por_faction, "File", self.por_out, stretch=False),
+                 _row(self._button("Make the list", self.do_portraits))),
+            _box("The real map",
+                 _note("Give two or more towns with latitude and longitude, one a line, to find where the map lies on Earth. "
+                       "Then a map picture with known corners can be redrawn to lie over it, bent to pass through those towns. The Map page's Tracing picture "
+                       "shows it. Nothing is downloaded."),
+                 self.geo_towns,
+                 _row(self._button("Preview the place on Earth", self.do_earth_fit)),
+                 _row("Picture", self.geo_picture, self.geo_plain, stretch=False),
+                 _row("North", self.geo_sides["north"], "South", self.geo_sides["south"], "West", self.geo_sides["west"],
+                      "East", self.geo_sides["east"]),
+                 _row("Write to", self.geo_out, self._button("Make the picture", self.do_earth_picture), stretch=False)))
+
+    def do_campaigns(self):
+        def fill(data):
+            now = self.cam_from.currentText()
+            self.cam_from.clear()
+            self.cam_from.addItems([c["campaign"] for c in data["campaigns"]])
+            self.cam_from.setCurrentText(now or "imperial_campaign")
+        return self.act(lambda: (lambda a=self._ced_args(): actions.campaigns_list(**a)), fill)
+
+    def do_campaign_new(self):
+        return self.act(lambda: self._both(actions.campaigns_new, name=self.cam_name.text().strip(),
+                                           source=self.cam_from.currentText().strip() or None,
+                                           title=self.cam_title.text().strip(), script=self.cam_script.isChecked(),
+                                           **self._ced_args()))
+
+    def do_campaign_rename(self):
+        return self.act(lambda: self._both(actions.campaigns_rename, campaign=self.cam_from.currentText().strip(),
+                                           name=self.cam_name.text().strip(), title=self.cam_title.text().strip(),
+                                           **self._ced_args()))
+
+    def _cam_of(self) -> dict:
+        return {**self._ced_args(), "campaign": self.cam_from.currentText().strip() or None,
+                "faction": self.cam_faction.currentText().strip() or None}
+
+    def do_campaign_text_show(self):
+        def fill(data):
+            self.cam_title.setText(data["now"].get("title") or "")
+            self.cam_text.setPlainText((data["now"].get("description") or "").replace("\\n", "\n"))
+        return self.act(lambda: (lambda a=self._cam_of(): actions.campaigns_text(**a)), fill)
+
+    def do_campaign_text(self):
+        return self.act(lambda: self._both(actions.campaigns_text, title=self.cam_title.text().strip() or None,
+                                           description=self.cam_text.toPlainText().strip() or None, **self._cam_of()))
+
+    def do_portraits(self):
+        return self.act(lambda: (lambda a=self._ced_args(), f=self.por_faction.currentText().strip() or None,
+                                 out=self.por_out.text() or None: actions.portraits_list(faction=f, out=out, **a)))
+
+    def _geo_args(self) -> dict:
+        a = self.args()
+        return {"mod": a["mod"], "campaign": a.get("campaign")}
+
+    def do_earth_fit(self):
+        return self.act(lambda: self._both(actions.earth_fit, towns=[
+            t.strip() for t in self.geo_towns.toPlainText().splitlines() if t.strip()], **self._geo_args()))
+
+    def do_earth_picture(self):
+        def build():
+            if not self.geo_picture.text() or not self.geo_out.text():
+                raise ValueError("Give the map picture and the file to write.")
+            a = {**self._geo_args(), "picture": self.geo_picture.text(), "out": self.geo_out.text(),
+                 "plain": self.geo_plain.isChecked(), "lines": False, "towns": [
+                     t.strip() for t in self.geo_towns.toPlainText().splitlines() if t.strip()], **{k: b.value() for k, b in self.geo_sides.items()}}
+            return lambda: actions.earth_picture(**a)
+        return self.act(build)
 
     # -- family trees --------------------------------------------------------------------
     def _ced_family(self) -> QWidget:

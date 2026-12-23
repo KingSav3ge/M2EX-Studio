@@ -26,8 +26,14 @@ was read or used: the forms come from the feature lists, the file formats and th
   `twex check` had no finding it didn't have before.
 - An emblem isn't put where the old picture is a narrow strip (DLVA's menu buttons) unless `whole` is given, nor in a
   loading logo or sprite that other factions share, nor in DDS files.
-- Not in yet: Rome's `descr_beliefs.txt`; several campaigns in one mod.
-- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
+- Third part: `campaigns.py`, `portraits.py`, `earth.py`. Both engines list only `maps/campaign/custom/<folder>` in the
+  menu; `Mod.campaigns()` now gives those as `custom/<folder>`. A copied campaign shares the map and region names.
+- The unit list's fourteen columns are those of Feral's public scene (MIT). Poses are the first of each kind; mounts and
+  engines are left as `/`, because the scene's own names for them aren't in the mod.
+- Skipped: an OpenTWEMP preset. Its presets are small JSON files, but the format isn't described anywhere public, and
+  OpenTWEMP keeps the presets, not the mod.
+- Not in yet: Rome's `descr_beliefs.txt`.
+- Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
   the game.
 
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files

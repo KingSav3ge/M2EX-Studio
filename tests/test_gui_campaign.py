@@ -138,6 +138,29 @@ class Page(unittest.TestCase):
             self.assertFalse(w.save_btn.isEnabled())
             self.assertTrue(w.out.toPlainText().strip())
 
+    def test_campaigns(self):
+        w = self.win
+        w.do_campaigns()
+        self.assertEqual(w.cam_from.currentText(), "imperial_campaign")
+        w.cam_name.setText("early")
+        w.cam_title.setText("Early")
+        w.do_campaign_new()
+        self.save()
+        self.assertTrue((self.root / STRAT.replace("imperial_campaign", "custom/early")).is_file())
+        w.cam_from.setCurrentText("custom/early")
+        w.do_campaign_text_show()
+        self.assertEqual(w.cam_title.text(), "Early")
+        w.cam_text.setPlainText("One\nTwo")
+        w.cam_faction.setCurrentText("england")
+        w.do_campaign_text()
+        self.save()
+        w.cam_name.setText("later")
+        w.do_campaign_rename()
+        self.save()
+        for do in (w.do_portraits, w.do_earth_fit, w.do_earth_picture):       # nothing filled in: said, not raised
+            do()
+            self.assertTrue(w.out.toPlainText().strip())
+
 
 if __name__ == "__main__":
     unittest.main()

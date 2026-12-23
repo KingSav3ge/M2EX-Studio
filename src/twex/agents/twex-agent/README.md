@@ -172,7 +172,7 @@ You need Claude Code and TWEX 1.1.0 or later.
    claude plugin marketplace add C:\Tools\twex-agent
    claude plugin install twex-agent@tidemarch-local
    ```
-   Restart Claude Code. `/mcp` should list `plugin:twex-agent:twex` with 234 tools (199 `twex_*`,
+   Restart Claude Code. `/mcp` should list `plugin:twex-agent:twex` with 241 tools (206 `twex_*`,
    and 35 `studio_*` when numpy and Pillow are installed, as TWEX.bat does), and
    `/twex-agent:setup` checks everything from inside Claude Code.
    To try it without installing, start one session with

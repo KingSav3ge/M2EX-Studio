@@ -1,5 +1,5 @@
 """The command line for the campaign editors: twex family, rules, forms, settlements, faction, regions,
-radar and effects.
+radar, effects, campaigns, portraits and earth.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Written for TWEX; no code, text or layout of RMCE is used.
@@ -10,7 +10,8 @@ from .. import actions
 from ..cli_more import _json
 from . import formschema
 
-GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "radar", "effects")
+GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "radar", "effects", "campaigns",
+          "portraits", "earth")
 
 
 def add_parsers(sub, mod_args, save_arg2) -> None:
@@ -97,6 +98,51 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--name", help="only this trait, level or ancillary")
     q.add_argument("--overwrite", action="store_true", help="also texts that are there already")
 
+    ca = sub.add_parser("campaigns", help="several campaigns in one mod: list, copy, rename, menu texts").add_subparsers(
+        dest="campaigns_cmd", required=True)
+    mod_args(ca.add_parser("list", help="every campaign: title, menu, map, faction texts"), campaign=False)
+    q = save_arg2(ca.add_parser("new", help="a new campaign, copied from another, in the menu's custom campaigns"))
+    mod_args(q, campaign=False)
+    q.add_argument("name", help="its folder's name: letters, digits and _")
+    q.add_argument("--from", dest="source", help="the campaign to copy (default: the main one)")
+    q.add_argument("--title", default="", help="what the menu calls it")
+    q.add_argument("--description")
+    q.add_argument("--no-script", action="store_true", help="start with an empty campaign_script.txt")
+    q = save_arg2(ca.add_parser("rename", help="give a campaign another folder name, with its texts"))
+    mod_args(q, campaign=False)
+    q.add_argument("old")
+    q.add_argument("name")
+    q.add_argument("--title", default="")
+    q = save_arg2(ca.add_parser("text", help="show or set the menu's title and description, also for one faction"))
+    mod_args(q)
+    q.add_argument("--faction")
+    q.add_argument("--title")
+    q.add_argument("--description")
+
+    po = sub.add_parser("portraits", help="unit list for Feral's unit card scene for Blender").add_subparsers(
+        dest="portraits_cmd", required=True)
+    q = po.add_parser("list", help="write inputfile.txt: a line per unit and faction with its model and textures")
+    mod_args(q, campaign=False)
+    q.add_argument("--unit", action="append", help="only this unit (type or dictionary name); as often as needed")
+    q.add_argument("--faction")
+    q.add_argument("--folder", help="the scene's game folder (default: the mod's name)")
+    q.add_argument("--out", help="a file, or a folder for inputfile.txt")
+
+    ea = sub.add_parser("earth", help="line the map up with the real world, without the internet").add_subparsers(
+        dest="earth_cmd", required=True)
+    q = save_arg2(ea.add_parser("fit", help="work out where the map lies on Earth from two or more towns"))
+    mod_args(q)
+    q.add_argument("towns", nargs="+", help="town=latitude,longitude, for example London=51.51,-0.13")
+    q = ea.add_parser("picture", help="redraw a map picture with known corners to lie over the campaign map")
+    mod_args(q)
+    q.add_argument("picture")
+    for side in ("north", "south", "west", "east"):
+        q.add_argument(f"--{side}", type=float, required=True, help="the picture's edge in degrees")
+    q.add_argument("--plain", action="store_true", help="evenly spaced latitudes, not Mercator")
+    q.add_argument("--town", action="append", help="bend the picture to pass through this town=latitude,longitude")
+    q.add_argument("--no-lines", action="store_true", help="without the map's borders and towns")
+    q.add_argument("--out", required=True, help="the PNG to write")
+
 
 def _pair(text):
     key, eq, value = text.partition("=")
@@ -137,6 +183,22 @@ def run(a):
         if a.faction_cmd == "rename":
             return actions.faction_rename(a.mod, a.old, a.new, a.script_keys, do_save=a.save, **at)
         return actions.faction_emblem(a.mod, a.faction, a.picture, a.whole, do_save=a.save, **at)
+    if a.cmd == "campaigns":
+        if a.campaigns_cmd == "list":
+            return actions.campaigns_list(a.mod, **at)
+        if a.campaigns_cmd == "new":
+            return actions.campaigns_new(a.mod, a.name, a.source, a.title, a.description, not a.no_script,
+                                         do_save=a.save, **at)
+        if a.campaigns_cmd == "rename":
+            return actions.campaigns_rename(a.mod, a.old, a.name, a.title, do_save=a.save, **at)
+        return actions.campaigns_text(a.mod, a.campaign, a.title, a.description, a.faction, do_save=a.save, **at)
+    if a.cmd == "portraits":
+        return actions.portraits_list(a.mod, a.out, a.unit, a.faction, a.folder, **at)
+    if a.cmd == "earth":
+        if a.earth_cmd == "fit":
+            return actions.earth_fit(a.mod, a.towns, a.campaign, do_save=a.save)
+        return actions.earth_picture(a.mod, a.picture, a.north, a.south, a.west, a.east, a.out, a.plain,
+                                     not a.no_lines, a.town, a.campaign)
     if a.cmd == "effects":
         return actions.effects_text(a.mod, a.kind, a.name, a.overwrite, do_save=a.save, **at)
     if a.cmd == "regions":

@@ -21,6 +21,12 @@ Four editors on a new window page, **Campaign editors**, each with a command and
 - Join two neighbouring regions (`twex regions merge`), with mercenary pools, victory conditions and music lists.
 - Radar maps drawn from the regions map in the owners' colours (`twex radar draw`).
 - Effects text of traits and ancillaries written from their effects (`twex effects write`, and a button in both forms).
+- Several campaigns in one mod (`twex campaigns`): list them, copy one into the menu's custom campaigns, rename it, and
+  set the menu's title and description for the campaign and for each faction. TWEX now also finds the campaigns in
+  `campaign/custom`.
+- The unit list for Feral Interactive's Medieval II unit card scene for Blender (`twex portraits list`).
+- Line the map up with the real world without the internet (`twex earth`): work out where the map lies from a few towns,
+  and redraw a map picture with known corners to lie over it.
 - The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.
 - The unit, building, trait and ancillary forms say once that a text file is missing, not once for every text.

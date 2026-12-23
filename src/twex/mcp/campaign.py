@@ -16,6 +16,7 @@ CAMP = {**MOD, "campaign": {"type": "string", "description": "Campaign folder na
 FORM = {"type": "string", "enum": list(formschema.FORMS)}
 WHERE_TEXT = ("where: {faction, region, level, kind: city or castle, has: building, without: building}, each a word or "
               "a list.")
+N = {"type": "number"}
 OPS = {"ops": {"type": "array", "items": {"type": "object"}}}
 
 
@@ -118,6 +119,51 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                "overwrite": {"type": "boolean"}, **SAVE}, ("mod", "kind")),
                           lambda a: actions.effects_text(a["mod"], a["kind"], a.get("name"), bool(a.get("overwrite")),
                                                          do_save=bool(a.get("save")), **_m(a))),
+    "twex_campaigns_list": ("The campaigns of a mod: folder, title, which menu shows each, its map, faction texts.",
+                            sch(MOD, ("mod",)), lambda a: actions.campaigns_list(a["mod"], **_m(a))),
+    "twex_campaigns_new": ("A new campaign copied from another (source, default the main one), put in the menu's list of "
+                           "custom campaigns. script false: with an empty campaign_script.txt. Dry run unless save.",
+                           sch({**MOD, "name": S, "source": S, "title": S, "description": S, "script": {"type": "boolean"},
+                                **SAVE}, ("mod", "name")),
+                           lambda a: actions.campaigns_new(a["mod"], a["name"], a.get("source"), a.get("title") or "",
+                                                           a.get("description"), a.get("script") is not False,
+                                                           do_save=bool(a.get("save")), **_m(a))),
+    "twex_campaigns_rename": ("Move a mod's own campaign to custom/<name>, with its menu texts. Lines in scripts and .cfg "
+                              "files that name it are in left. Dry run unless save.",
+                              sch({**MOD, "old": S, "name": S, "title": S, **SAVE}, ("mod", "old", "name")),
+                              lambda a: actions.campaigns_rename(a["mod"], a["old"], a["name"], a.get("title") or "",
+                                                                 do_save=bool(a.get("save")), **_m(a))),
+    "twex_campaigns_text": ("Show or set the title and description the menu has for a campaign, or for one faction in it. "
+                            "Dry run unless save.",
+                            sch({**CAMP, "faction": S, "title": S, "description": S, **SAVE}, ("mod",)),
+                            lambda a: actions.campaigns_text(a["mod"], a.get("campaign"), a.get("title"),
+                                                             a.get("description"), a.get("faction"),
+                                                             do_save=bool(a.get("save")), **_m(a))),
+    "twex_portraits_list": ("The unit list (inputfile.txt) for Feral Interactive's Medieval II unit card scene for Blender: "
+                            "a line per unit and faction with model and textures. out: file or folder, "
+                            "written with save. units, faction: narrow it.",
+                            sch({**MOD, "out": S, "units": {"type": "array", "items": S}, "faction": S, "folder": S, **SAVE},
+                                ("mod",)),
+                            lambda a: actions.portraits_list(a["mod"], a.get("out"), a.get("units"), a.get("faction"),
+                                                             a.get("folder"), do_save=bool(a.get("save")), **_m(a))),
+    "twex_earth_fit": ("Work out where on Earth the campaign map lies from two or more towns (London=51.51,-0.13) and how "
+                       "far each is off. save keeps it for the map editor in .twex/realworld.json.",
+                       sch({**CAMP, "towns": {"type": "array", "items": S}, **SAVE}, ("mod", "towns")),
+                       lambda a: actions.earth_fit(a["mod"], a["towns"], a.get("campaign"), do_save=bool(a.get("save")))),
+    "twex_earth_picture": ("Redraw a map picture with known corners (degrees) to lie over the campaign map, with borders, "
+                           "coasts and towns on it, as a new PNG. plain: evenly spaced latitudes, not Mercator. Needs the "
+                           "map's place on Earth (twex_earth_fit) or towns. towns: bend it to pass through them, for maps "
+                           "in no regular projection.",
+                           sch({**CAMP, "picture": S, "north": N, "south": N, "west": N, "east": N, "out": S,
+                                "plain": {"type": "boolean"}, "lines": {"type": "boolean"},
+                                "towns": {"type": "array", "items": S}, **SAVE},
+                               ("mod", "picture", "north", "south", "west", "east", "out")),
+                           lambda a: actions.earth_picture(a["mod"], a["picture"], a["north"], a["south"], a["west"],
+                                                           a["east"], a["out"], bool(a.get("plain")),
+                                                           a.get("lines") is not False, a.get("towns"), a.get("campaign"),
+                                                           bool(a.get("save")))),
 }
 WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlements_edit", "twex_faction_rename",
-          "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text"}
+          "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text",
+          "twex_campaigns_new", "twex_campaigns_rename", "twex_campaigns_text", "twex_earth_fit",
+          "twex_earth_picture", "twex_portraits_list"}
