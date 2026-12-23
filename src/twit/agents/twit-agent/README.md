@@ -1,4 +1,4 @@
-# The TWIT Agent (twit-agent) 1.7.3
+# The TWIT Agent (twit-agent) 1.7.4
 
 One Claude Code plugin that mods Medieval II on M2EX and Rome on REX end to end, through TWIT.
 By KingSav3ge / Ian Cameron of T!DEMarch Studios. Free, under CC BY-NC-SA 4.0 plus source
@@ -7,7 +7,12 @@ availability (see `plugins/twit-agent/LICENSE.md` and `NOTICE.md` for credits).
 TWIT ships this agent (since TWEX 0.7), so the copy inside TWIT and this folder are the same
 version. `twit agents plugin FOLDER --save` writes this whole folder from TWIT.
 
-## What's new in 1.7.3
+## What's new in 1.7.4
+
+- The edit guard reads each backup back before a hand edit and stops the edit when the backup isn't right. It compares the
+  session's backup again before every later edit (TWIT 1.3.5).
+
+## What was new in 1.7.3
 
 - The agent, its helpers, commands and tools are called twit now, as TWEX became TWIT in 1.3.4. It is a new plugin to
   Claude Code: install twit-agent and uninstall twex-agent (see "Coming from twex-agent" below).
@@ -160,7 +165,7 @@ TWEX-FEEDBACK.md                  TWIT gaps and bugs found while building and te
 
 ## Install on Windows
 
-You need Claude Code and TWIT 1.3.4 or later.
+You need Claude Code and TWIT 1.3.5 or later.
 
 1. **TWIT.** Unzip TWIT somewhere permanent, for example `C:\Tools\TWIT`, and double-click
    `TWIT.bat` once. The first run makes TWIT's own Python in `C:\Tools\TWIT\.venv`. Close the

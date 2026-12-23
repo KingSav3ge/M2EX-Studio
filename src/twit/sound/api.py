@@ -118,7 +118,7 @@ def sound_pack_extract(path, dest, match: str = "", limit: int = 0, do_save: boo
     """Unpack samples from a pack into dest (each at its path, e.g. dest/data/sounds/...). Dry run until do_save;
     files already in dest are left as they are."""
     sp = pk.read(path)
-    if not sp.loads():
+    if not sp.loads() and not (sp.old_build and sum(x.startswith("refused") for x in sp.problems) == 1):
         raise ValueError(f"{Path(path).name}: the engine wouldn't load this pack ({'; '.join(sp.problems)})")
     pats = [x.strip().lower() for x in match.split(",") if x.strip()]
     files: Dict[str, bytes] = {}

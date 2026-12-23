@@ -1,7 +1,7 @@
 # TWIT Agent for Codex
 
-This Windows x64 bundle adapts TWIT Agent 1.7.3 for local Codex. It includes
-TWIT 1.3.4 source from the TWIT-EMT repository, a private Python runtime,
+This Windows x64 bundle adapts TWIT Agent 1.7.4 for local Codex. It includes
+TWIT 1.3.5 source from the TWIT-EMT repository, a private Python runtime,
 the modding skill and references, 33 custom agents, six workflow skills, and an edit-backup hook.
 
 ## Install

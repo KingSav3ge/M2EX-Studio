@@ -96,7 +96,11 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWIT is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.4** ([CHANGELOG 1.3.4](CHANGELOG.md#twit-134-a-new-name)): TWEX is now called TWIT, with new
+> **Status: version 1.3.5** ([CHANGELOG 1.3.5](CHANGELOG.md#twit-135-backups-are-checked-and-sound-packs)): every backup
+> is read back before a file is overwritten or deleted, and Medieval II sound packs are built right. Build packs made with
+> any earlier version again.
+>
+> 1.3.4 ([CHANGELOG 1.3.4](CHANGELOG.md#twit-134-a-new-name)): TWEX is now called TWIT, with new
 > command, tool and agent names. Your saves, settings and run log carry over.
 >
 > 1.3.3 ([CHANGELOG 1.3.3](CHANGELOG.md#twex-133-a-campaign-hud-view-of-twexs-own)): the map
@@ -234,7 +238,7 @@ Unofficial fan tool. Not affiliated with Creative Assembly, SEGA or Feral Intera
 | **How TWIT's own runs went**: every command, MCP tool call and window action recorded as ok, problems found, refused or crashed, with its time and error; and for each fully checked mod its open issues, what is new, back or solved since the check before | `stats [MOD] [--days N]`; Settings, crashes and engine tools > TWIT's runs | Tested; run on DLVA and AWiTW |
 | **Automatic fixes** behind a dry run, backup and undo | `fix`, `history`, `undo` | Tested |
 | **Triage**: checks, the game's last log and crash report, the last error before the crash, the three likeliest causes with a test for each, and what to do first | `triage`, `log` | Tested; the log reader is ported from M2EX Studio |
-| **The TWIT Agent for Claude Code** (twit-agent 1.7.3 by KingSav3ge / Ian Cameron): the Foreman twit-modder, five supervisors and the AI lead, and twenty-five helpers ([the team](#the-twit-agent-team)), its skill, commands and edit guard, all working through twit | `agents list`, `agents install`, `agents plugin` | Its self-test passes against 1.1.0, and `tests/test_agent_sync.py` fails if its tool map and TWIT's commands and tools drift apart; not yet run in a real Claude Code session |
+| **The TWIT Agent for Claude Code** (twit-agent 1.7.4 by KingSav3ge / Ian Cameron): the Foreman twit-modder, five supervisors and the AI lead, and twenty-five helpers ([the team](#the-twit-agent-team)), its skill, commands and edit guard, all working through twit | `agents list`, `agents install`, `agents plugin` | Its self-test passes against 1.1.0, and `tests/test_agent_sync.py` fails if its tool map and TWIT's commands and tools drift apart; not yet run in a real Claude Code session |
 | **Edit a campaign** with operations as data; only the lines concerned change | `strat ops`, `strat edit` | Tested on both games |
 | **New mod** for M2EX or REX, optionally with a campaign copied in and a first script | `new mod`, `copy` | Tested |
 | **Scripting**: events and conditions per engine, what one engine lacks, the Squirrel API, text script to Squirrel or Lua, a first module or plugin | `script ...` | Tested; the converter is Warrior_Queen's, carried unchanged |
@@ -438,7 +442,7 @@ repository with the Python you run it with; the Windows bundle carries its own P
 
 ## The TWIT Agent team
 
-The TWIT Agent (twit-agent 1.7.3) is a Claude Code plugin that ships inside TWIT. It works the way a
+The TWIT Agent (twit-agent 1.7.4) is a Claude Code plugin that ships inside TWIT. It works the way a
 crew does: the Foreman takes the job, hands each part to the supervisor for that area, and each
 supervisor runs its helpers. Every one of them works only through TWIT's tools, so every change has a
 preview, a backup and an undo.

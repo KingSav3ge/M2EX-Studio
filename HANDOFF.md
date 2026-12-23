@@ -3,6 +3,18 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-23 — Claude — TWIT 1.3.5: backups are checked, and sound packs
+
+Two fixes from TWEX 2.0.1 and 2.0.2, and nothing else from 2.x.
+
+- `studio/edit/backup.py` copies a file, reads the copy back and compares hashes. `save.apply` and the map editor's
+  `edit/save.py` use it, so everything that saves through a plan does too, engine installs and test packs included; so do
+  `goodcopy`, `gamelog.keep_previous_log` and undo (`sha_before` in save.json; entries without it are undone as before).
+- The guards of Claude and Codex note each backup's hash in edits.json and stop an edit without a right backup.
+- `sound/pack.py`: three spare bytes behind each name in version 5 packs, counted in the game's five packs and one of a mod.
+  Version 4 (Rome) is unchanged: no pack of Rome's was there to look at. A pack without them is still read and named.
+- The TWIT Agent is 1.7.4. tests/test_backup_check.py, tests/test_sound_packs.py.
+
 ## 2026-12-23 — Claude — TWIT 1.3.4: TWEX renamed to TWIT
 
 Ian renamed the public repository to TWIT-EMT and asked for the naming to follow; TWEX goes on as the name of 2.0. Two

@@ -285,7 +285,7 @@ class Agents(Base):
                          "twit-release-packager", "twit-porter", "twit-cai-designer", "twit-bai-designer"} <= names)
         for a in got:
             self.assertTrue(a["description"], a)
-        self.assertEqual(agents.version(), "1.7.3")
+        self.assertEqual(agents.version(), "1.7.4")
         self.assertFalse(list(Path(agents.__file__).parent.glob("*.md")))   # the old loose agents are gone
 
     def test_every_twit_tool_the_agent_names_is_served(self):

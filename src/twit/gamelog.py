@@ -33,12 +33,13 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+from .studio.edit import backup             # standard library only
 
 HEAD = re.compile(r"^(\d\d:\d\d:\d\d\.\d+) \[([^\]]+)\] \[(\w+)\] ?(.*)$")
 LEVELS = {"fatal": 0, "error": 1, "warning": 2, "info": 3, "debug": 4, "trace": 5}
@@ -438,11 +439,14 @@ def keep_previous_log(s: Setup) -> Optional[Path]:
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(s.log.stat().st_mtime))
         dest = folder / f"system.log.{stamp}.txt"
         if not dest.exists():
-            shutil.copy2(s.log, dest)
+            backup.copy(s.log, dest, s.log.name)
         old = sorted(folder.glob("system.log.*.txt"), key=lambda p: p.name)
         for p in old[:-KEEP_LOGS]:
             p.unlink()
         return dest
+    except backup.BackupError:
+        dest.unlink(missing_ok=True)            # a bad copy would stand in the way of a good one
+        return None
     except OSError:
         return None
 

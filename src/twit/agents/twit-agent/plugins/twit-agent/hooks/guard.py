@@ -13,9 +13,11 @@ Before Claude hand-edits a file in a Medieval II / Rome mod:
   folder, so `twit history` shows the session and `twit undo` puts the files
   back (and removes the ones the session created).
 
-It never blocks anything else, and if anything goes wrong it lets the edit go
-ahead unchanged (exit 0, no output). Standard library only.
+The copy is read back, and compared again before each later edit of the session.
+If it isn't right, the edit is refused, so the original can't be lost. It never blocks anything else, and if anything else
+goes wrong it lets the edit go ahead unchanged (exit 0, no output). Standard library only.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -52,7 +54,26 @@ def mod_root(path: Path):
     return None
 
 
-def record(folder: Path, rel: Path, existed: bool, session: str) -> None:
+def back_up(path: Path, dest: Path) -> str:
+    """Copies the file to dest and reads the copy back. The hash both have; OSError when they differ."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    try:
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        shutil.copy2(path, tmp)
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != sha:
+            raise OSError("the copy isn't the same as the file")
+        os.replace(tmp, dest)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+    return sha
+
+
+def record(folder: Path, rel: Path, existed: bool, session: str, sha=None) -> None:
     """Add a file to the session's edits.json, the first time the session touches it.
     'existed' says whether it was there before; undo removes the ones that weren't."""
     try:
@@ -64,15 +85,59 @@ def record(folder: Path, rel: Path, existed: bool, session: str) -> None:
         data.setdefault("time", time.strftime("%Y-%m-%d %H:%M:%S"))
         files = data.setdefault("files", [])
         key = rel.as_posix()
-        if any(f.get("rel") == key for f in files):
+        there = next((f for f in files if f.get("rel") == key), None)
+        if there and (there.get("sha") or not sha):
             return
-        files.append({"rel": key, "existed": existed, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+        if there:                                   # made in this session, and now backed up before its next edit
+            files.remove(there)
+        files.append({"rel": key, "existed": existed, "sha": sha, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
         folder.mkdir(parents=True, exist_ok=True)
         tmp = manifest.with_name(MANIFEST + ".tmp")
         tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
         os.replace(tmp, manifest)
     except Exception:
         pass        # the backup copy still happens; the edit is never blocked
+
+
+def noted(folder: Path, rel: Path):
+    """What edits.json says of a file, or None."""
+    manifest = folder / MANIFEST
+    if not manifest.is_file():
+        return None
+    files = json.loads(manifest.read_text(encoding="utf-8")).get("files", [])
+    return next((f for f in files if f.get("rel") == rel.as_posix()), None)
+
+
+def backed_up(path: Path, folder: Path, rel: Path, session: str) -> bool:
+    """Makes sure there is a right backup from before the session's first edit. True when it was made now; ValueError with the reason when
+    there is none. An earlier one is compared with the hash noted for it. It is never made again: the file has been edited since."""
+    dest = folder / rel
+    try:
+        was = noted(folder, rel)
+    except (OSError, ValueError, AttributeError) as e:
+        raise ValueError(f"the session's list {folder / MANIFEST} can't be read ({e})")
+    if was and was.get("existed", True) and not dest.is_file():
+        raise ValueError(f"the backup made earlier in this session, {dest}, is missing. A new copy would hold the edited file, not the original")
+    if dest.is_file():
+        try:
+            if was and was.get("sha") and hashlib.sha256(dest.read_bytes()).hexdigest() != was["sha"]:
+                raise ValueError(f"the backup made earlier in this session, {dest}, was changed or damaged. A new copy would hold the edited file, "
+                                 "not the original")
+        except OSError as e:
+            raise ValueError(f"the backup made earlier in this session, {dest}, can't be read ({e})")
+        return False
+    try:
+        sha = back_up(path, dest)
+    except OSError as e:
+        raise ValueError(f"the copy couldn't be made or isn't right ({e}). Is the disk full, or does another program use the file?")
+    record(folder, rel, True, session, sha)
+    try:
+        if (noted(folder, rel) or {}).get("sha") == sha:
+            return True
+    except (OSError, ValueError, AttributeError):
+        pass
+    dest.unlink()
+    raise ValueError(f"it couldn't be noted in {folder / MANIFEST}")
 
 
 def out(obj):
@@ -105,15 +170,17 @@ def main():
     note = ""
     session = (event.get("session_id") or "session")[:8]
     folder = root / BACKUP_DIR / f"{time.strftime('%Y%m%d')}_{session}"
-    record(folder, rel, path.is_file(), session)
-    if path.is_file():
+    if not path.is_file():
+        record(folder, rel, False, session)
+    else:
         dest = folder / rel
-        if not dest.exists():
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, dest)
-            note = f"twit-agent backed up {rel} before this edit, to {dest}. `twit history` lists the session and `twit undo` puts it back."
-        else:
-            note = f"The session's backup of {rel} (from before its first edit) is at {dest}."
+        try:
+            new = backed_up(path, folder, rel, session)
+        except ValueError as e:
+            out({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason":
+                 f"twit-agent stopped this edit of {rel}, because there is no right backup: {e}. The file wasn't touched. Tell the user."}})
+        note = (f"twit-agent backed up {rel} before this edit, to {dest}. `twit history` lists the session and `twit undo` puts it back." if new else
+                f"The session's backup of {rel} (from before its first edit) is at {dest}.")
 
     if name in ASK:
         out({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",

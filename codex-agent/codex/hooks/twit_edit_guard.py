@@ -3,6 +3,7 @@
 Each session's backups go in <mod>/.twex-agent-backups/<date>_<session>/, with an
 edits.json listing every file the session edited or created, so `twit history`
 lists the session and `twit undo` puts the files back."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -67,7 +68,24 @@ def approved(root, session, rel):
         return False
 
 
-def record(folder, rel, existed, session):
+def back_up(path, dest):
+    """Copy the file to dest and read the copy back. The hash both have; OSError when they differ."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    try:
+        with path.open("rb") as src, tmp.open("wb") as dst:
+            shutil.copyfileobj(src, dst)
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != sha:
+            raise OSError("the copy isn't the same as the file")
+        shutil.copystat(path, tmp)
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return sha
+
+
+def record(folder, rel, existed, session, sha=None):
     """Add a file to the session's edits.json the first time the session touches it."""
     try:
         manifest = folder / MANIFEST
@@ -76,15 +94,59 @@ def record(folder, rel, existed, session):
         data.setdefault("time", time.strftime("%Y-%m-%d %H:%M:%S"))
         files = data.setdefault("files", [])
         key = rel.as_posix()
-        if any(f.get("rel") == key for f in files):
+        there = next((f for f in files if f.get("rel") == key), None)
+        if there and (there.get("sha") or not sha):
             return
-        files.append({"rel": key, "existed": existed, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+        if there:  # made in this session, and now backed up before its next edit
+            files.remove(there)
+        files.append({"rel": key, "existed": existed, "sha": sha, "time": time.strftime("%Y-%m-%d %H:%M:%S")})
         folder.mkdir(parents=True, exist_ok=True)
         tmp = manifest.with_name(MANIFEST + ".tmp")
         tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
         os.replace(tmp, manifest)
     except (OSError, ValueError, TypeError):
         pass  # the backup copy still happens and the edit is never blocked by this
+
+
+def noted(folder, rel):
+    """What edits.json says of a file, or None."""
+    manifest = folder / MANIFEST
+    if not manifest.is_file():
+        return None
+    files = json.loads(manifest.read_text(encoding="utf-8")).get("files", [])
+    return next((f for f in files if f.get("rel") == rel.as_posix()), None)
+
+
+def backed_up(path, folder, rel, session):
+    """Makes sure there is a right backup from before the session's first edit. True when it was made now; ValueError with the reason when
+    there is none. An earlier one is compared with the hash noted for it. It is never made again: the file has been edited since."""
+    dest = folder / rel
+    try:
+        was = noted(folder, rel)
+    except (OSError, ValueError, AttributeError) as e:
+        raise ValueError(f"the session's list {folder / MANIFEST} can't be read ({e})")
+    if was and was.get("existed", True) and not dest.is_file():
+        raise ValueError(f"the backup made earlier in this session, {dest}, is missing. A new copy would hold the edited file, not the original")
+    if dest.is_file():
+        try:
+            if was and was.get("sha") and hashlib.sha256(dest.read_bytes()).hexdigest() != was["sha"]:
+                raise ValueError(f"the backup made earlier in this session, {dest}, was changed or damaged. A new copy would hold the edited file, "
+                                 "not the original")
+        except OSError as e:
+            raise ValueError(f"the backup made earlier in this session, {dest}, can't be read ({e})")
+        return False
+    try:
+        sha = back_up(path, dest)
+    except OSError as e:
+        raise ValueError(f"the copy couldn't be made or isn't right ({e}). Is the disk full, or does another program use the file?")
+    record(folder, rel, True, session, sha)
+    try:
+        if (noted(folder, rel) or {}).get("sha") == sha:
+            return True
+    except (OSError, ValueError, AttributeError):
+        pass
+    dest.unlink()
+    raise ValueError(f"it couldn't be noted in {folder / MANIFEST}")
 
 
 def main():
@@ -121,21 +183,15 @@ def main():
     notes = []
     for path, root, rel in targets:
         folder = root / BACKUPS / f"{time.strftime('%Y%m%d')}_{session_label}"
-        record(folder, rel, path.is_file(), session_label)
         if not path.is_file():
+            record(folder, rel, False, session_label)
             continue
         dest = folder / rel
         try:
             dest.resolve().relative_to(root.resolve() / BACKUPS)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                with path.open("rb") as src, dest.open("xb") as dst:
-                    shutil.copyfileobj(src, dst)
-                shutil.copystat(path, dest)
-            except FileExistsError:
-                pass
+            backed_up(path, folder, rel, session_label)
         except (OSError, ValueError) as exc:
-            emit_denial(f"Could not back up {path}: {exc}")
+            emit_denial(f"The edit of {path} was stopped, because there is no right backup: {exc}. The file wasn't touched. Tell the user.")
             return
         notes.append(str(dest))
     if notes:

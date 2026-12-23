@@ -2,6 +2,25 @@
 
 Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWIT 1.3.5: backups are checked, and sound packs
+
+2026-12-23. Details in [HANDOFF.md](HANDOFF.md).
+
+- **Medieval II sound packs built with any earlier version (TWEX 1.1.0 to TWIT 1.3.4) are faulty: build them again.** The
+  game's own packs have three spare bytes behind each name, and TWIT left them out. It also misread every sound after the
+  first in the game's packs. `twit sound pack PACK.idx` says whether a pack is one of these. To build it again from the
+  loose sounds in the mod: `twit sound pack-build MOD SFX --save` (or `Music` or `Voice`). If the loose sounds are gone, get
+  them out of the faulty pack first with `twit sound unpack PACK.idx FOLDER --save`, and add `--source FOLDER` to the build.
+  MP3 entries now hold 0 for sample rate, bits and channels, as the game's own do. Rome's packs are written as before.
+- **Every backup is read back before a file is overwritten or deleted.** If a copy came out empty or cut short (a full disk,
+  for example), the save went on and the original was lost. Now nothing is changed and TWIT says which file it was. This
+  holds for every save in TWIT and in the map editor, test packs and engine installs included, for the TWIT Agent's hand
+  edits and for the last good start. A backup damaged later isn't put back by undo either.
+- **Undoing the TWIT Agent's hand edits names a file whose backup is missing** and changes nothing, instead of leaving it out
+  in silence.
+- `twit script convert --out` and `twit ex eop-convert --out` no longer write over a file that is there.
+- **The TWIT Agent 1.7.4** carries the new guard, for Claude and Codex. The licence's title has the new name; its terms are the same.
+
 ## TWIT 1.3.4: a new name
 
 2026-12-23. Details in [HANDOFF.md](HANDOFF.md).
