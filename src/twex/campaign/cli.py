@@ -187,7 +187,8 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     mod_args(q, campaign=False)
     q.add_argument("name", help="the new model's name")
     q.add_argument("model", help="the model or unit it starts from")
-    q.add_argument("--take", action="append", default=[], help="model:part,part - parts from another model; as often as needed")
+    q.add_argument("--take", action="append", default=[], help="model:part,part - parts from another model or a Milkshape .ms3d file; as often as needed")
+    q.add_argument("--skin", default="", help="the picture of the .ms3d parts (default: the one it names, beside it)")
     q.add_argument("--drop", action="append", default=[], help="leave out this part of the first model")
     q.add_argument("--faction", action="append", help="only for this faction (default: all the first model has)")
     q.add_argument("--weapons-from", default="", help="the model whose skeletons and way of fighting it gets")
@@ -263,8 +264,8 @@ def _wide(text):
 def _taken(texts):
     out = {}
     for t in texts:
-        model, colon, parts = t.partition(":")
-        if not colon or not parts.strip():
+        model, colon, parts = t.rpartition(":")                       # C:/head.ms3d:head has two
+        if not colon or not parts.strip() or "/" in parts or "\\" in parts:
             raise ValueError(f"{t!r}: write model:part,part, for example varangian_guard:shield0,primaryactive0")
         out.setdefault(model.strip(), []).extend(p.strip() for p in parts.split(",") if p.strip())
     return out
@@ -338,7 +339,7 @@ def run(a):
             looks = len(a.what) == 1 and a.what[0].lower().endswith(".spr")
             return actions.models_sprites(a.mod, a.what, a.missing, a.faction, a.out, a.most, do_save=a.save or looks, **at)
         return actions.models_mix(a.mod, a.name, a.model, _taken(a.take), a.drop, a.faction, a.weapons_from, a.folder,
-                                  a.out, do_save=a.save, sprites=not a.no_sprites, **at)
+                                  a.out, do_save=a.save, sprites=not a.no_sprites, skin=a.skin, **at)
     if a.cmd == "places":
         if a.places_cmd == "map":
             w, h = _wide(a.size)

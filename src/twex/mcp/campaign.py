@@ -198,17 +198,18 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                                               "yaw", "pitch", "weapons", "most", "ship") if k in a},
                                                          **_m(a))),
     "twex_models_mix": ("A new Medieval II battle model from parts of several: base (a unit or battle model) with the parts in "
-                        "take ({model: [parts]}, see twex_models_show) put in and those in drop left out. Writes .mesh "
+                        "take ({model: [parts]}, see twex_models_show; a model can be the path of a Milkshape .ms3d, its "
+                        "picture beside it or in skin) put in and those in drop left out. Writes .mesh "
                         "files, joined textures, sprites for far away and an entry in battle_models.modeldb. weapons_from: the model whose "
                         "skeletons and way of fighting it gets. out: a PNG of it, with save. Not proven in the game: say "
                         "so to the user. Dry run unless save.",
                         sch({**MOD, "name": S, "base": S, "take": {"type": "object"}, "drop": {"type": "array", "items": S},
-                             "factions": {"type": "array", "items": S}, "weapons_from": S, "folder": S, "out": S, **SAVE},
+                             "factions": {"type": "array", "items": S}, "weapons_from": S, "folder": S, "skin": S, "out": S, **SAVE},
                             ("mod", "name", "base")),
                         lambda a: actions.models_mix(a["mod"], a["name"], a["base"], a.get("take") or {}, a.get("drop") or (),
                                                      a.get("factions"), a.get("weapons_from", ""), a.get("folder", ""),
                                                      a.get("out") if a.get("save") else None,
-                                                     do_save=bool(a.get("save")), **_m(a))),
+                                                     do_save=bool(a.get("save")), skin=a.get("skin", ""), **_m(a))),
     "twex_models_sprites": ("Unit sprites, the flat pictures a battle shows far away (Medieval II). what: units or battle models "
                             "to draw them for, from the models themselves; battle_models.modeldb is pointed at them. missing: "
                             "every model whose .spr isn't there. what with one .spr: its movements, sheets and faults. Nothing: "

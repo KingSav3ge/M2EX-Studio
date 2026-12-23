@@ -4,6 +4,7 @@ Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https:/
 """
 from array import array
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 
@@ -255,6 +256,70 @@ class Models(unittest.TestCase):
         page.write_bytes(kept)
         actions.undo(self.root, r["history_entry"])
         self.assertEqual(self.state(), was)
+
+    @staticmethod
+    def ms3d(parts, joints, picture=""):
+        """A .ms3d from [(name, [((x, y, z), (s, t), [(joint, percent)])...three a triangle])]."""
+        pts = [c for _n, cs in parts for c in cs]
+        b = b"MS3D000000" + struct.pack("<iH", 4, len(pts))
+        for p, _uv, w in pts:
+            b += struct.pack("<B3fbB", 0, *p, w[0][0], 1)
+        b += struct.pack("<H", len(pts) // 3)
+        for k in range(0, len(pts), 3):
+            uv = [pts[k + i][1] for i in range(3)]
+            b += struct.pack("<H3H9f3f3fBB", 0, k, k + 1, k + 2, *(0, 0, -1) * 3, *(u[0] for u in uv), *(u[1] for u in uv), 1, 0)
+        b += struct.pack("<H", len(parts))
+        at = 0
+        for n, cs in parts:
+            m = len(cs) // 3
+            b += struct.pack(f"<B32sH{m}Hb", 0, n.encode(), m, *range(at, at + m), 0)
+            at += m
+        b += struct.pack("<H32s16fffB128s128s", 1, b"skin", *(0,) * 18, 0, picture.encode(), b"")
+        b += struct.pack("<ffiH", 24, 0, 1, len(joints))
+        for j in joints:
+            b += struct.pack("<B32s32s6fHH4f", 0, j.encode(), b"", *(0,) * 6, 1, 0, *(0,) * 4)
+        b += struct.pack("<i4i", 1, 0, 0, 0, 0) + struct.pack("<i", 1)
+        for _p, _uv, w in pts:
+            more = [x for x, _s in w[1:]] + [-1] * (4 - len(w))
+            b += struct.pack("<3b3B", *more[:3], *([s for _x, s in w] + [0, 0, 0])[:3])
+        return b
+
+    def test_mix_a_milkshape_part(self):
+        from twex.anim import ms3d
+        d = self.root.parent / "ms"
+        d.mkdir()
+        corners = [((-.4, 1.5, 0), (0, 0)), ((.4, 1.5, 0), (1, 0)), ((.4, 2.4, 0), (1, 1)), ((-.4, 1.5, 0), (0, 0)), ((.4, 2.4, 0), (1, 1)), ((-.4, 2.4, 0), (0, 1))]
+        hat = [(p, t, [(1, 70), (0, 30)]) for p, t in corners]
+        f = d / "hat.ms3d"
+        f.write_bytes(self.ms3d([("head_new", hat), ("plume", hat[:3])], ["bone_pelvis", "Bone_Head"], ".\\green.tga"))
+        o = ms3d.read(f.read_bytes())
+        self.assertEqual((len(o.vertices), [g.name for g in o.groups], o.weights[0]), (9, ["head_new", "plume"], [(1, .7), (0, .3)]))
+        k = dict(take={str(f): ["Head", "plume"]}, sprites=False, factions_=["milan"], **self.a)
+        with self.assertRaisesRegex(ValueError, "green.tga beside it"):
+            actions.models_mix(self.root, "hatted", "red", **k)
+        Image.new("RGB", (16, 16), (0, 230, 0)).save(d / "green.dds")
+        out = d / "o.png"
+        r = actions.models_mix(self.root, "hatted", "red", out=out, do_save=True, **k)
+        self.assertEqual((r["from"], r["parts"]["Head"], r["parts"]["plume"]), ({"hat.ms3d": ["head", "plume"]}, ["head_new"], ["plume"]))
+        self.assertTrue(any("flat" in w for w in r["warnings"]))
+        with Image.open(out) as im:
+            self.assertIn("green", self.colours(im.convert("RGBA")))
+        ml = mm.read(self.root / "data/unit_models/_Units/hatted/hatted_lod0.mesh")
+        self.assertEqual(mm.problems(ml), [])
+        m = ml.meshes[0]
+        v = next(v for v in m.variations if v.name == "head_new")
+        at = lambda sem: np.frombuffer(m.stream(sem).data, np.uint32 if m.stream(sem).kind == "C32" else np.float32).reshape(m.num_vertices, -1)
+        self.assertEqual(len(set(v.tris)), 4)                                         # the shared corners are joined
+        np.testing.assert_allclose(at(mm.POSITION)[v.tris[0]], (.4, 1.5, 0), atol=1e-6)       # mirrored
+        np.testing.assert_allclose(at(mm.BLEND_WEIGHTS)[v.tris[0]], (.7, .3), atol=1e-6)
+        self.assertEqual(int(at(mm.BLEND_INDICES)[v.tris[0], 0]) >> 8, 1 << 8 | 0)
+        for bad, words in ((self.ms3d([("head", hat)], ["bone_pelvis", "bone_tail"]), "bone_tail"), (f.read_bytes()[:200], "too early"),
+                           (b"nothing", "isn't a Milkshape")):
+            (d / "bad.ms3d").write_bytes(bad)
+            with self.assertRaisesRegex(ValueError, words):
+                actions.models_mix(self.root, "x", "red", take={str(d / "bad.ms3d"): ["head"]}, skin=str(d / "green.dds"), **self.a)
+        from twex.campaign.cli import _taken
+        self.assertEqual(_taken(["C:/a/hat.ms3d:head,plume"]), {"C:/a/hat.ms3d": ["head", "plume"]})
 
     def test_mix_leaves_out_and_refuses(self):
         r = actions.models_mix(self.root, "bare", "red", drop=["Shield0"], weapons_from="blue", factions_=["slave"], do_save=True, **self.a)

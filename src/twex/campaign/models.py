@@ -570,7 +570,7 @@ def models_cards(mod, units_: Optional[List[str]] = None, faction: Optional[str]
 
 
 def mixed(lib: Library, name: str, base: str, take: Dict[str, List[str]], factions_=None, weapons_from: str = "", drop=(),
-          folder: str = "", sprites: bool = True):
+          folder: str = "", sprites: bool = True, skin: str = ""):
     """mixparts.build, and what goes in battle_models.modeldb: (files, new model, facts, warnings, own)"""
     from ..studio.formats.modeldb import ModelDb, serialize
     from . import mixparts
@@ -580,7 +580,7 @@ def mixed(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
         raise ValueError("there is no battle_models.modeldb; parts are mixed for Medieval II only")
     if name.lower() in lib.worn():
         raise ValueError(f"there is a battle model {name} already")
-    files, new, facts, warn = mixparts.build(lib, name, base, take, factions_, weapons_from, drop, folder)
+    files, new, facts, warn = mixparts.build(lib, name, base, take, factions_, weapons_from, drop, folder, skin)
     there = [f for f in files if m.find(f[5:], own=True)]
     if there:
         raise ValueError(f"{there[0]} is there already; give the model another name")
@@ -604,14 +604,15 @@ def mixed(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
 
 def models_mix(mod, name: str, base: str, take: Optional[Dict[str, List[str]]] = None, drop=(), factions_: Optional[List[str]] = None,
                weapons_from: str = "", folder: str = "", out=None, base_data=None, game=None, do_save: bool = False,
-               sprites: bool = True) -> dict:
-    """A new battle model from parts of several: base's, with the parts in take ({model: [parts]}) put in, and those in
+               sprites: bool = True, skin: str = "") -> dict:
+    """A new battle model from parts of several: base's, with the parts in take ({model: [parts]}; a model can be a Milkshape
+    .ms3d file, whose picture is beside it or in skin) put in, and those in
     drop left out. New .mesh files, textures, sprites for far away and an entry in battle_models.modeldb. out: a PNG of it, also in a dry
     run. Not proven in the game; the result says so."""
     from .api import _commit, _write_out
     from . import mixparts
     lib = library(mod, base_data, game)
-    files, new, facts, warn, own = mixed(lib, name, base, take or {}, factions_, weapons_from, drop, folder, sprites)
+    files, new, facts, warn, own = mixed(lib, name, base, take or {}, factions_, weapons_from, drop, folder, sprites, skin)
     extra = {**facts, "warnings": warn, "game_ready": False, "about_that": mixparts.NOT_READY,
              "next": f"Give it to a unit: put {name} in its soldier line (and armour_ug_models), with the unit form."}
     if out:

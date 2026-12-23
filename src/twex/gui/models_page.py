@@ -142,6 +142,8 @@ class ModelPages:
         self.mix_name.setPlaceholderText("new model's name: letters, digits, _")
         self.mix_like.lineEdit().setPlaceholderText("as the model shown")
         self.mix_all.setToolTip("Off: only for the faction above. Each different set of textures makes a file of 3 to 11 MB.")
+        self.mix_ms3d = PathField("file", "a Milkshape file with the game's bones", "Milkshape 3D (*.ms3d)")
+        self.mix_skin = PathField("file", "its picture, when it isn't beside it", "Pictures (*.texture *.dds *.tga *.png)")
         self.spr_all, self.spr_missing = QCheckBox("For every faction"), QCheckBox("All models that lack theirs")
         self.spr_all.setChecked(True)
         self.mdl_hands.currentIndexChanged.connect(lambda _i: self.mdl_redraw())
@@ -175,6 +177,8 @@ class ModelPages:
                        "The last row adds a part this model lacks. It gets its own sprites for far away. The result "
                        "is not proven in the game, so look at it in a battle."),
                  self.mdl_parts,
+                 _row("Milkshape", self.mix_ms3d, self._button("Use its parts", self.do_mix_ms3d), stretch=False),
+                 _row("Its picture", self.mix_skin, stretch=False),
                  _row("Name", self.mix_name, "Fights like", self.mix_like, stretch=False),
                  _row(self.mix_all),
                  _row(self._button("Preview the new model", self.do_model_mix))))
@@ -337,6 +341,36 @@ class ModelPages:
                               factions=None if self.spr_all.isChecked() else [f], **self._ced_args())
         return self.act(build)
 
+    def _mix_row(self, part: str, source: str) -> None:
+        from .campaign_page import _cell, _tick
+        t = self.mdl_parts
+        r = max(t.rowCount() - 1, 0)
+        t.insertRow(r)
+        for c, it in enumerate((_cell(part, True), _cell("", False), QTableWidgetItem(source), _tick(usable=False))):
+            t.setItem(r, c, it)
+
+    def do_mix_ms3d(self):
+        """Puts the .ms3d in the table: beside the parts of the same name, and in new rows for the others."""
+        def build():
+            f = self.mix_ms3d.text()
+            if self._mdl_lib is None or not f:
+                raise ValueError("Show the model to start from, then choose the .ms3d file.")
+
+            def work():
+                from ..campaign import mixparts
+                return {"file": f, "parts": mixparts.parts_of(self._mdl_lib, f, self._mdl_worn.name),
+                        "next": "Take the file out beside a part you don't want from it."}
+            return work
+
+        def fill(data):
+            t, left = self.mdl_parts, {g.lower(): g for g in data["parts"]}
+            for r in range(t.rowCount()):
+                if left.pop(t.item(r, 0).text().strip().lower(), None):
+                    t.item(r, 2).setText(data["file"])
+            for g in left.values():
+                self._mix_row(g, data["file"])
+        return self.act(build, fill)
+
     def mix_parts(self):
         """({model: [parts]}, [parts to leave out]) from the table"""
         take, drop, t = {}, [], self.mdl_parts
@@ -355,12 +389,13 @@ class ModelPages:
             take, drop = self.mix_parts()
             a = dict(name=self.mix_name.text().strip(), base=self._mdl_worn.name, take=take, drop=drop,
                      factions_=None if self.mix_all.isChecked() else [self._mdl_fac],
-                     weapons_from=self.mix_like.currentText().strip(), **self._ced_args())
+                     weapons_from=self.mix_like.currentText().strip(), skin=self.mix_skin.text(), **self._ced_args())
 
             def preview():
                 from ..campaign import mixparts, models as mo
                 lib = mo.library(**self._ced_args_of(a))
-                _f, new, _facts, _w, _own = mo.mixed(lib, a["name"], a["base"], take, a["factions_"], a["weapons_from"], drop)
+                _f, new, _facts, _w, _own = mo.mixed(lib, a["name"], a["base"], take, a["factions_"], a["weapons_from"], drop,
+                                                          skin=a["skin"])
                 self._mdl_mixed = (mo, lib.parts(mixparts.worn(new), new.textures[0].faction))
                 return actions.models_mix(do_save=False, **a)
             return preview, lambda: actions.models_mix(do_save=True, **a)

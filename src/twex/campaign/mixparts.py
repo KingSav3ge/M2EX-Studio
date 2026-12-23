@@ -1,7 +1,8 @@
 """A new battle model from the parts of several: this body, that helmet, another one's shield.
 
 The parts keep their own pictures: the sources' sheets are stacked into one sheet a side, and each part's texture
-coordinates are moved to its band. Medieval II's .mesh models only, and only models with the same bones.
+coordinates are moved to its band. Medieval II's .mesh models only, and only models with the same bones. A part can also come
+from a Milkshape file (.ms3d) with the game's bones: it is turned into the same kind of mesh first.
 
 Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
 Needs NumPy and Pillow. Written for TWEX.
@@ -11,8 +12,10 @@ from __future__ import annotations
 from array import array
 from dataclasses import replace
 import io
+from pathlib import Path
 import re
 import struct
+from types import SimpleNamespace
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -101,6 +104,120 @@ def join(sources: Sequence[Tuple[mm.MeshList, Sequence[Tuple[mm.Variation, str, 
 
 
 # ---------------------------------------------------------------------------
+# a Milkshape file as one more source
+
+def _packed(v: np.ndarray) -> np.ndarray:
+    """directions as the .mesh keeps them: x, y, z in a byte each"""
+    b = np.clip(np.rint((v + 1) * 127.5), 0, 255).astype(np.uint32)
+    return (b[:, 0] << 16 | b[:, 1] << 8 | b[:, 2]).reshape(-1, 1)
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+
+
+def from_ms3d(o, like: mm.MeshList) -> mm.MeshList:
+    """The parts of a .ms3d (twex.anim.ms3d) as a mesh with like's streams and bone numbers. Milkshape's x runs the other
+    way; each triangle's corners have their own normals and texture coordinates, so points are split where these differ."""
+    base = like.meshes[0]
+    if not o.joints:
+        raise ValueError("the .ms3d has no bones; its points must be hung on the game's bones (bone_head and so on)")
+    have = {n.lower(): s for n, s in base.bonemap}
+    slots, bonemap = [], list(base.bonemap)
+    for j in o.joints:
+        low = j.name.lower()
+        if low not in have:
+            have[low] = max(have.values(), default=-1) + 1
+            bonemap.append((j.name, have[low]))
+        slots.append(have[low])
+    used = {b for t in o.triangles for v in t[0] for b, _w in o.weights[v]}
+    known = body_bones(base)
+    if used and max(used) >= len(slots):
+        raise ValueError("the .ms3d hangs points on a bone it doesn't have")
+    lost = sorted(o.joints[b].name for b in used if slots[b] not in known
+                  and not re.search("weapon|shield|bow|sling|bolt", o.joints[b].name, re.I))
+    if lost:
+        raise ValueError(f"the .ms3d hangs points on {', '.join(lost[:6])}, which this model doesn't have")
+    spell = {v.group.lower(): v.group for v in base.variations}
+    first_like: Dict[tuple, int] = {}
+    same = [first_like.setdefault((*p, *w), k) for k, (p, w) in enumerate(zip(o.vertices, o.weights))]
+    corners: Dict[tuple, int] = {}
+    variations: Dict[Tuple[str, str], list] = {}
+    for g in o.groups:
+        name = g.name or "part"
+        group = next((spell[s] for s in sorted(spell, key=len, reverse=True) if re.match(re.escape(s) + r"(?![a-z])", name, re.I)), name)
+        tris = variations.setdefault((group, name), [])
+        for t in g.triangles:
+            vs, n, s, w = o.triangles[t]
+            if any(not o.weights[v] for v in vs):
+                raise ValueError(f"the part {name} has points that hang on no bone")
+            for k in (0, 2, 1):                                         # mirrored, so the other way round
+                key = (same[vs[k]], *(round(x, 4) for x in n[3 * k:3 * k + 3]), round(s[k], 6), round(w[k], 6))
+                tris.append(corners.setdefault(key, len(corners)))
+    if not corners:
+        raise ValueError("the .ms3d has no triangles")
+    c = np.array(list(corners), np.float64)
+    p = np.array([o.vertices[int(i)] for i in c[:, 0]]) * (-1, 1, 1)
+    n, uv = _unit(c[:, 1:4] * (-1, 1, 1)), c[:, 4:6]
+    tri = np.concatenate([np.array(t, np.int64) for t in variations.values()]).reshape(-1, 3)
+    e1, e2 = p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]]
+    d1, d2 = uv[tri[:, 1]] - uv[tri[:, 0]], uv[tri[:, 2]] - uv[tri[:, 0]]
+    turn = np.sign(d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1])[:, None]
+    along = [np.zeros_like(p), np.zeros_like(p)]
+    for way, d in zip(along, ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) * -turn, (e2 * d1[:, :1] - e1 * d2[:, :1]) * -turn)):
+        for k in range(3):
+            np.add.at(way, tri[:, k], _unit(d))
+    first, second, share = np.zeros(len(p), np.uint32), np.zeros(len(p), np.uint32), np.ones((len(p), 2))
+    for k, i in enumerate(c[:, 0]):
+        ws = sorted(o.weights[int(i)], key=lambda x: -x[1])[:2]           # the game's men have two bones a point at most
+        first[k], share[k, 1] = slots[ws[0][0]], 0
+        if len(ws) > 1:
+            second[k], share[k] = slots[ws[1][0]], np.array([ws[0][1], ws[1][1]]) / (ws[0][1] + ws[1][1])
+    made = {mm.POSITION: p, mm.TEXCOORD0: uv, mm.NORMAL: _packed(n), mm.TANGENT: _packed(_unit(along[0])),
+            mm.BINORMAL: _packed(_unit(along[1])), mm.BLEND_WEIGHTS: share, mm.BLEND_INDICES: (first << 16 | second << 8).reshape(-1, 1)}
+    if len(p) > 65535:
+        raise ValueError(f"the .ms3d has {len(p):,} points; a model file holds 65,535")
+    out = mm.Mesh(num_vertices=len(p), bonemap=bonemap)
+    for k in ("2f", "3f", "C32"):
+        for s in base.streams[k]:
+            if s.semantic in made and made[s.semantic].shape[1] == {"2f": 2, "3f": 3, "C32": 1}[k]:
+                a = made[s.semantic].astype(np.uint32 if k == "C32" else np.float32)
+                out.streams[k].append(mm.Stream(k, s.semantic, array("I" if k == "C32" else "f", a.tobytes()), s.name))
+    out.variations = [mm.Variation(g, v, array("H", t)) for (g, v), t in variations.items() if t]
+    mid = (p.min(0) + p.max(0)) / 2
+    out.sphere = (*map(float, mid), float(np.linalg.norm(p - mid, axis=1).max()))
+    return mm.MeshList([out], list(like.materials), out.sphere)
+
+
+def _beside(path: Path, names: Sequence[str]) -> str:
+    there = {p.name.lower(): p for p in path.parent.iterdir()}
+    for n in names:
+        stem = re.sub(r"(\.(dds|tga|png|bmp|jpg|jpeg|texture))+$", "", re.split(r"[\\/]", n)[-1], flags=re.I).lower()
+        for e in ("", ".texture", ".dds", ".tga", ".tga.dds", ".tga.texture", ".png", ".jpg", ".bmp"):
+            p = there.get((stem + e) if e else re.split(r"[\\/]", n)[-1].lower())
+            if stem and p and p.is_file():
+                return str(p)
+    return ""
+
+
+def ms3d_model(lib: Library, path: str, base, skin: str = ""):
+    """(the .ms3d as a battle model drawn from memory, its picture, its normal map or "")"""
+    from ..anim import ms3d
+    from .models import Worn
+    p = Path(path)
+    if not p.is_file():
+        raise ValueError(f"{path} isn't there")
+    o = ms3d.read(p.read_bytes())
+    lib._mesh[path] = from_ms3d(o, lib.mesh(base.lods[0][0]))
+    pic = skin or _beside(p, [m[1] for m in o.materials if m[1]] + [p.stem])
+    if not pic or not Path(pic).is_file():
+        raise ValueError(f"{p.name} needs its picture: put {next((m[1] for m in o.materials if m[1]), p.stem + '.dds')} beside it, or name one")
+    stem = re.sub(r"(\.(dds|tga|png|bmp|jpg|jpeg|texture))+$", "", Path(pic).name, flags=re.I)
+    bump = _beside(Path(pic), [stem + e for e in ("_normal", "_norm", "norm", "_n", "_bump")])
+    return Worn(path, [(path, base.lods[0][1])], {"": pic}, {"": pic} if base.attach else {}, list(base.stands)), pic, bump
+
+
+# ---------------------------------------------------------------------------
 # pictures
 
 def stack(pics: Sequence[Optional[np.ndarray]]) -> np.ndarray:
@@ -149,8 +266,17 @@ def dds(pic: np.ndarray, kind: str = "DXT5") -> bytes:
 # ---------------------------------------------------------------------------
 # the recipe
 
-def parts_of(lib: Library, name: str) -> Dict[str, List[str]]:
+def is_ms3d(name: str) -> bool:
+    return name.lower().endswith(".ms3d")
+
+
+def parts_of(lib: Library, name: str, base: str = "") -> Dict[str, List[str]]:
     from ..anim.view3d import groups
+    if is_ms3d(name):
+        from ..anim import ms3d
+        if not Path(name).is_file():
+            raise ValueError(f"{name} isn't there")
+        return groups(from_ms3d(ms3d.read(Path(name).read_bytes()), lib.mesh(_model(lib, base).lods[0][0])).meshes[0])
     w = _model(lib, name)
     return groups(lib.mesh(w.lods[0][0]).meshes[0])
 
@@ -165,12 +291,12 @@ def _model(lib: Library, name: str):
     return w
 
 
-def _sorted_out(lib: Library, base, take: Dict[str, List[str]]):
+def _sorted_out(lib: Library, base, take: Dict[str, List[str]], brought: Dict[str, tuple] = {}):
     """The sources, base first, as [(model, wanted groups)], and which groups the base gives up."""
     from ..anim.view3d import groups
     others, gone, who = [], set(), {}
     for name, gs in take.items():
-        w = _model(lib, name)
+        w = brought[name][0] if name in brought else _model(lib, name)
         have = {g.lower(): g for g in groups(lib.mesh(w.lods[0][0]).meshes[0])}
         want = []
         for g in gs:
@@ -187,17 +313,19 @@ def _sorted_out(lib: Library, base, take: Dict[str, List[str]]):
 
 
 def build(lib: Library, name: str, base: str, take: Dict[str, List[str]], factions: Optional[List[str]] = None,
-          weapons_from: str = "", drop: Sequence[str] = (), folder: str = ""):
+          weapons_from: str = "", drop: Sequence[str] = (), folder: str = "", skin: str = ""):
     """({path under data: bytes}, the new model for battle_models.modeldb, facts about it, warnings).
 
-    take: {model: [parts]}, put in place of the base's parts of that name, or added. weapons_from: the model whose
+    take: {model: [parts]}, put in place of the base's parts of that name, or added; a model can be the path of a .ms3d, with
+    its picture beside it or in skin. weapons_from: the model whose
     skeletons and way of fighting the new one gets; the base unless given. Drawn from memory with Library.part."""
     from ..anim import view3d as v3
     from ..studio.formats.modeldb import ModelDb, TextureSet
     if not re.fullmatch(r"[A-Za-z0-9_]{1,60}", name):
         raise ValueError("a model's name has letters, numbers and _ only")
     b = _model(lib, base)
-    others, gone = _sorted_out(lib, b, take)
+    brought = {n: ms3d_model(lib, n, b, skin) for n in take if is_ms3d(n)}
+    others, gone = _sorted_out(lib, b, take, brought)
     groups_there = {g.lower() for g in v3.groups(lib.mesh(b.lods[0][0]).meshes[0])}
     for d in drop:
         if d.lower() not in groups_there:
@@ -209,8 +337,19 @@ def build(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
         if bool(w.attach) != bool(b.attach):
             raise ValueError(f"{w.name} and {b.name} lay out their pictures differently, so their parts can't share a sheet")
     db = ModelDb.read(lib.m.find("unit_models/battle_models.modeldb"))
-    entry = {w.name.lower(): db.get(w.name) for w in [b] + [w for w, _g in others]}
+    entry = {w.name.lower(): db.get(w.name) for w in [b] + [w for w, _g in others] if w.name not in brought}
     warn: List[str] = []
+    for n, (w, pic, bump) in brought.items():
+        one = [TextureSet("merc", pic, bump, "")]
+        entry[n.lower()] = SimpleNamespace(textures=one, attachments=one)
+        short = Path(n).name
+        if len(b.lods) > 1:
+            warn.append(f"{short} is used at every distance, so far-off men are drawn with all its triangles")
+        if not bump:
+            warn.append(f"{short} has no normal map beside its picture, so it gets a flat one")
+        big, own = lib.mesh(n).meshes[0].sphere[3], lib.mesh(b.lods[0][0]).meshes[0].sphere[3]
+        if big > 3 * own:
+            warn.append(f"{short} is {big / own:.0f} times the size of {b.name}; check its scale (1 is a metre)")
     models = [b] + [w for w, _g in others]
 
     # the pictures: one sheet for every different set of source pictures
@@ -238,7 +377,7 @@ def build(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
             for w in models:
                 t = sets(entry[w.name.lower()], which)
                 src.append(t.get(f.lower()) or t.get("merc") or next(iter(t.values()), None))
-                if f.lower() not in t:
+                if f.lower() not in t and w.name not in brought:
                     warn.append(f"{w.name} has no {'texture' if which == 'textures' else 'attachment texture'} for {f}, so another's is used")
             got = {}
             for attr in ("texture", "normal"):
@@ -248,6 +387,10 @@ def build(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
                     pics += [None] * (bands - len(pics))
                     tag = "att" if which == "attachments" else "fig"
                     rel = f"{folder}/textures/{name}_{tag}_{sum(1 for k, v in made.items() if k[0] == attr and f'_{tag}_' in v) + 1}{'_normal' if attr == 'normal' else ''}.texture"
+                    if attr == "normal" and any(w.name in brought and not brought[w.name][2] for w in models):
+                        flat = next((p for p in pics if p is not None), None)
+                        flat = None if flat is None else np.full((4, 4, 4), np.median(flat.reshape(-1, 4)[::97], axis=0), np.uint8)
+                        pics = [flat if n < len(models) and p is None else p for n, p in enumerate(pics)]
                     sheet = stack(pics)
                     lib._pics[rel] = sheet
                     files[f"data/{rel}"] = fmt.wrap(dds(sheet))
@@ -292,9 +435,9 @@ def build(lib: Library, name: str, base: str, take: Dict[str, List[str]], factio
     new_model = replace(entry[b.name.lower()], name=name, lods=lods, textures=new_sets["textures"],
                         attachments=new_sets.get("attachments", []), mounts=list(fights.mounts))
     m = lib._mesh[lods[0][0]].meshes[0]
-    facts = {"model": name, "base": b.name, "from": {w.name: want for w, want in others}, "vertices": m.num_vertices,
+    facts = {"model": name, "base": b.name, "from": {Path(w.name).name if w.name in brought else w.name: want for w, want in others}, "vertices": m.num_vertices,
              "parts": v3.groups(m), "factions": len(owners), "pictures": sum(1 for x in files if x.endswith(".texture"))}
-    known = {p["message"] for w in models for p in mm.problems(lib.mesh(w.lods[0][0]))}        # the sources' own quirks
+    known = {p["message"] for w in models if w.name not in brought for p in mm.problems(lib.mesh(w.lods[0][0]))}        # the sources' own quirks
     warn += [p["message"] for p in mm.problems(lib._mesh[lods[0][0]]) if p["message"] not in known]
     return files, new_model, facts, list(dict.fromkeys(warn))
 
