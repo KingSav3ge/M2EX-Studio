@@ -2,6 +2,18 @@
 
 Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWIT 1.3.6: the last good start survives a stop
+
+2026-12-23. Details in [HANDOFF.md](HANDOFF.md).
+
+- **The last good start is no longer lost when TWIT is stopped while it takes a new one.** The old snapshot was deleted
+  before the new one was in its place, so a stop could leave none, or a part of one. Now the old one goes last, and after
+  a stop at any moment a whole one is there and used.
+- **A partial last good start doesn't count.** If a copied file is missing or cut short, triage and mod-diff don't use the
+  snapshot, and `twit last-good MOD` says that it isn't whole. This also finds partial ones left by earlier versions: take
+  a new one with `--take` when the mod works.
+- If another program has a file of the snapshot open, TWIT says so and keeps the old one.
+
 ## TWIT 1.3.5: backups are checked, and sound packs
 
 2026-12-23. Details in [HANDOFF.md](HANDOFF.md).

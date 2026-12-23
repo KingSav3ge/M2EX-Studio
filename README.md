@@ -96,7 +96,10 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWIT is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.5** ([CHANGELOG 1.3.5](CHANGELOG.md#twit-135-backups-are-checked-and-sound-packs)): every backup
+> **Status: version 1.3.6** ([CHANGELOG 1.3.6](CHANGELOG.md#twit-136-the-last-good-start-survives-a-stop)): the last good
+> start is no longer lost or left partial when TWIT is stopped while it takes a new one.
+>
+> 1.3.5 ([CHANGELOG 1.3.5](CHANGELOG.md#twit-135-backups-are-checked-and-sound-packs)): every backup
 > is read back before a file is overwritten or deleted, and Medieval II sound packs are built right. Build packs made with
 > any earlier version again.
 >

@@ -3,6 +3,17 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-23 — Claude — TWIT 1.3.6: the last good start survives a stop
+
+Only this fix, in `goodcopy.py`.
+
+- `take` builds `last-good.new`, then `_swap` moves the old snapshot to `last-good.old`, moves the new one in and deletes the
+  old one. `_settle` clears up after a take that was cut off.
+- `_read` is the one test of a snapshot: its record reads, and every copied file is there with the size in the record.
+  `folder` gives `last-good.old` when only that one is whole, so reading never has to write.
+- tests/test_last_good_swap.py stops `take` at each file step in turn, through an audit hook, and looks at what is left.
+- The TWIT Agent is unchanged (1.7.4).
+
 ## 2026-12-23 — Claude — TWIT 1.3.5: backups are checked, and sound packs
 
 Two fixes from TWEX 2.0.1 and 2.0.2, and nothing else from 2.x.
