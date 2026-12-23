@@ -32,7 +32,7 @@ class Facts:
         k, a = w[0], w[1:]
         wide = a[-1:] == ["factionwide"]
         if k == "factions":
-            return bool({"all", self.faction.lower(), self.culture.lower()} & set(a))
+            return bool({"all", self.faction.lower(), self.culture.lower()} & {x for x in a if x})
         got: Optional[bool] = None
         if k == "hidden_resource" and a and self.region_resources is not None:
             got = a[0] in self.region_resources

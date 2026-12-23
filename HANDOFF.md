@@ -15,8 +15,9 @@ was read or used: the forms come from the feature lists, the file formats and th
 - A garrison with no character goes in `garrisoned_army` inside the settlement's block. Both engines read it, and
   `SettlementStart.garrison` holds those units for the simulator, `check`, the campaign summary and mod comparisons.
 - `requires.py` answers yes, no or can't say for a `requires` line. The engines parse it right to left without giving
-  `and` precedence. On DLVA's repository files 698 of the 706 starting buildings meet theirs; the other 8 are temples in
-  settlements of another faith's owner. `sim.data.requirement_holds` is older and doesn't read `or`.
+  `and` precedence. On an old Stainless Steel data folder 698 of the 706 starting buildings meet theirs; the other 8 are
+  temples in settlements of another faith's owner. On a copy of the installed DLVA 3,897 of 4,026 depend on play (its
+  governor event counters), 76 meet theirs and 53 don't. `sim.data.requirement_holds` is older and doesn't read `or`.
 - `studio/edit/dataschema.py`: `soldiers`, `spacing_factor`, `status_spacing`, `fatigue_spacing`, `morale_spacing`.
   `DataSession.add_line` puts a new unit line in the engine's order instead of at the end.
 - Not in yet: Rome's `descr_beliefs.txt`; renaming a faction everywhere, one emblem for all its pictures, merging two
