@@ -1,4 +1,4 @@
-"""M2EX Studio as a plugin: the MCP tool server (twex map mcp), spoken to
+"""M2EX Studio as a plugin: the MCP tool server (twit map mcp), spoken to
 over its real stdin/stdout protocol, and the session behind it."""
 import json
 import os
@@ -15,9 +15,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import B_RGB, make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.formats import tga  # noqa: E402
-from twex.studio.mcp.server import Server  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.formats import tga  # noqa: E402
+from twit.studio.mcp.server import Server  # noqa: E402
 from test_forge import STRAT, native_change  # noqa: E402
 from test_forge_inbox import package  # noqa: E402
 from test_signed_heights import add_hgt  # noqa: E402
@@ -31,8 +31,8 @@ class Protocol(unittest.TestCase):
         base = Path(self.tmp.name)
         self.root = make_mod(base / "mod")
         self.config = base / "config"
-        env = dict(os.environ, TWEX_CONFIG=str(self.config), PYTHONPATH=str(HERE.parents[1] / "src"))
-        self.proc = subprocess.Popen([sys.executable, "-B", "-m", "twex", "map", "mcp"],
+        env = dict(os.environ, TWIT_CONFIG=str(self.config), PYTHONPATH=str(HERE.parents[1] / "src"))
+        self.proc = subprocess.Popen([sys.executable, "-B", "-m", "twit", "map", "mcp"],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                      env=env, text=True, encoding="utf-8")
         self.n = 0

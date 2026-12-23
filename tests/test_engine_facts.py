@@ -1,4 +1,4 @@
-"""Engine facts (twex.ex.facts) and limits (twex.ex.limits), and the checks built on them.
+"""Engine facts (twit.ex.facts) and limits (twit.ex.limits), and the checks built on them.
 
 The engine source is private, so the scanner is tested on a small made-up tree written here: two
 project files, a shared file with #ifdef RTW blocks, each game's own trigger and command files and a
@@ -11,8 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
-from twex import actions
-from twex.ex import facts, limits
+from twit import actions
+from twit.ex import facts, limits
 
 from . import fixtures_full as ff
 
@@ -181,7 +181,7 @@ class Scan(unittest.TestCase):
 
 
 class Shipped(unittest.TestCase):
-    """The facts TWEX ships, read from the real engine source."""
+    """The facts TWIT ships, read from the real engine source."""
 
     def test_counts_and_builds(self):
         d = facts.load()

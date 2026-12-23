@@ -7,15 +7,15 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions, rr
-from twex.ai import cai
-from twex.anim import strat as st
-from twex.ex import units as ex_units
-from twex.formats import feraljson as fj
-from twex.formats import moddata
-from twex.formats.text import TextDoc
-from twex.mod import Mod
-from twex.sim import data as sim_data
+from twit import actions, rr
+from twit.ai import cai
+from twit.anim import strat as st
+from twit.ex import units as ex_units
+from twit.formats import feraljson as fj
+from twit.formats import moddata
+from twit.formats.text import TextDoc
+from twit.mod import Mod
+from twit.sim import data as sim_data
 from tests import fixtures_full as ff
 
 RR_FACTIONS = """;; Rome Remastered's faction file

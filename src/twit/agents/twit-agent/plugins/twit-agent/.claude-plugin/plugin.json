@@ -1,0 +1,29 @@
+{
+  "name": "twit-agent",
+  "version": "1.7.3",
+  "description": "The TWIT Agent: the Foreman (twit-modder), five supervisors and the AI lead over twenty-five helpers that mod Medieval II (M2EX) and Rome (REX) end to end, from data files, campaign, units, map and Squirrel scripts to campaign and battle AI, engine builds, crash triage and testing, through TWIT's tools with dry runs, backups and undo.",
+  "author": {
+    "name": "KingSav3ge / Ian Cameron, T!DEMarch Studios"
+  },
+  "homepage": "https://github.com/KingSav3ge",
+  "license": "CC-BY-NC-SA-4.0",
+  "keywords": [
+    "M2EX",
+    "REX",
+    "Medieval II",
+    "Rome Total War",
+    "modding",
+    "TWIT",
+    "Squirrel"
+  ],
+  "mcpServers": {
+    "twit": {
+      "command": "${TWIT_PYTHON:-python}",
+      "args": [
+        "-m",
+        "twit",
+        "mcp"
+      ]
+    }
+  }
+}

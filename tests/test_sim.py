@@ -5,9 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex.mod import Mod, ModError
-from twex.sim import SimConfig, Simulation, build_world, run_batch, simulate
-from twex.sim.engine import apply_overrides
+from twit.mod import Mod, ModError
+from twit.sim import SimConfig, Simulation, build_world, run_batch, simulate
+from twit.sim.engine import apply_overrides
 
 from . import fixtures
 
@@ -171,10 +171,10 @@ class SimTests(unittest.TestCase):
             self.assertTrue(any("supplied by the caller" in s for s in res["assumptions"]))
 
     def test_real_rex_example(self):
-        ref = os.environ.get("TWEX_REFERENCE")
+        ref = os.environ.get("TWIT_REFERENCE")
         path = Path(ref) / "hellenic_league" if ref else None
         if not path or not (path / "data").is_dir():
-            self.skipTest("set TWEX_REFERENCE to a folder holding the unpacked hellenic_league example")
+            self.skipTest("set TWIT_REFERENCE to a folder holding the unpacked hellenic_league example")
         res = simulate(Mod(path), turns=40, seed=1, adjacency="complete")
         self.assertEqual(res["game"], "rex")
         self.assertEqual(len(res["ranking"]), 20)

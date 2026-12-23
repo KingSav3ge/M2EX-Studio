@@ -25,12 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from fixtures import B_RGB, SEA_RGB, make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.formats import tga  # noqa: E402
-from twex.studio.plugins.forge import handoff, mapchange, native, snapshot  # noqa: E402
-from twex.studio.plugins.forge.workspace import ForgeError, Validation, WorkItem, Workspace  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.formats import tga  # noqa: E402
+from twit.studio.plugins.forge import handoff, mapchange, native, snapshot  # noqa: E402
+from twit.studio.plugins.forge.workspace import ForgeError, Validation, WorkItem, Workspace  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 COMMIT = "a" * 40

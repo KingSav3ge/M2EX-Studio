@@ -10,9 +10,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.check import rules  # noqa: E402
-from twex.studio.edit import newmod, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.check import rules  # noqa: E402
+from twit.studio.edit import newmod, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
 
 
 class NewMod(unittest.TestCase):

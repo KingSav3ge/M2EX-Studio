@@ -1,0 +1,17 @@
+{
+  "name": "tidemarch-local",
+  "owner": {
+    "name": "KingSav3ge / Ian Cameron, T!DEMarch Studios"
+  },
+  "metadata": {
+    "description": "T!DEMarch Studios' local Claude Code plugins for Total War modding."
+  },
+  "plugins": [
+    {
+      "name": "twit-agent",
+      "source": "./plugins/twit-agent",
+      "description": "The TWIT Agent, built on TWIT.",
+      "version": "1.7.3"
+    }
+  ]
+}

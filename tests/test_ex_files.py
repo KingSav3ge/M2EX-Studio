@@ -2,8 +2,8 @@
 import struct
 import unittest
 
-from twex import actions
-from twex.formats import pipbg, wfc
+from twit import actions
+from twit.formats import pipbg, wfc
 
 from .test_check import Base
 

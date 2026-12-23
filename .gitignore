@@ -7,5 +7,7 @@ dist/
 /reference/
 /out/
 .venv-build/
+twit-setup.log
+twit-window.log
 twex-setup.log
 twex-window.log

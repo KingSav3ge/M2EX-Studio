@@ -3,6 +3,22 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-23 — Claude — TWIT 1.3.4: TWEX renamed to TWIT
+
+Ian renamed the public repository to TWIT-EMT and asked for the naming to follow; TWEX goes on as the name of 2.0. Two
+commits: the first only renames (`git log --follow` works through it), the second holds everything else.
+
+- `paths.env(name)` reads `TWIT_<name>`, then `TWEX_<name>`. `paths.carried_over` copies the old settings folder once,
+  without the caches in `REMADE`; it never moves or changes it, because TWEX 2.0 may use it. The window's own settings
+  (QSettings) are copied the same way.
+- Still called twex on purpose: what lies inside mods (`.twex/`, `.twex-agent-backups`, `.twex-tmp`,
+  `.twex-codex-hand-edit.json`), the old formats that are read (`twex.cai-profile/1`, `twex.bai-profile/1`,
+  `twex.last-good/1`, `twex-anim`, `twex-manifest.json`, the "TWEX target rule" note, `cleared_by_twex` in the run log),
+  entries below this one and in the changelog, version numbers up to 1.3.3, TWEX-FEEDBACK.md, the licences and the vendored files.
+- `codex-agent/install.py` takes out an installation that has a `twex-codex-receipt.json` of version 1.x and puts this
+  one in its place. A receipt of 2.x is TWEX 2.0's and is left alone.
+- The pictures in docs/images still say TWEX. The TWIT Agent is 1.7.3. tests/test_twit_rename.py.
+
 ## 2026-12-23 — Claude — TWEX 1.3.3: the campaign HUD view replaced
 
 Only this change, on top of 1.3.2.

@@ -1,5 +1,5 @@
 """The Forge inbox: Codex's Forge work coming into the Studio, from the
-command line (twex map forge-inbox) and in the window's Inbox tab."""
+command line (twit map forge-inbox) and in the window's Inbox tab."""
 import json
 import os
 import subprocess
@@ -18,12 +18,12 @@ sys.path.insert(0, str(HERE))
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from fixtures import B_RGB, make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.formats import tga  # noqa: E402
-from twex.studio.plugins.forge import inbox, mapchange  # noqa: E402
-from twex.studio.plugins.forge.workspace import WorkItem, Workspace  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.formats import tga  # noqa: E402
+from twit.studio.plugins.forge import inbox, mapchange  # noqa: E402
+from twit.studio.plugins.forge.workspace import WorkItem, Workspace  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 from test_forge import COMMIT, STRAT, native_change, paint_pixels, tiny_snapshot  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
@@ -150,13 +150,13 @@ class Headless(Base):
         self.assertEqual(len(self.ws.registry), 2)
         self.assertEqual(self.ws.snapshot["file"], "snapshot.json")
 
-    def test_twex_map_forge_inbox(self):
+    def test_twit_map_forge_inbox(self):
         strat = self.root / STRAT
         before = strat.read_bytes()
         after = before.replace(b"denari 10000", b"denari 15000")
         self.drop("treasury.json", package(changesets=[native_change(STRAT, before, after)]))
-        env = dict(os.environ, TWEX_CONFIG=str(self.config), PYTHONPATH=str(HERE.parents[1] / "src"))
-        run = [sys.executable, "-B", "-m", "twex", "map", "forge-inbox", str(self.root)]
+        env = dict(os.environ, TWIT_CONFIG=str(self.config), PYTHONPATH=str(HERE.parents[1] / "src"))
+        run = [sys.executable, "-B", "-m", "twit", "map", "forge-inbox", str(self.root)]
         r = subprocess.run(run, env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("dry run", r.stdout)

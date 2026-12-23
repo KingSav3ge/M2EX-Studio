@@ -1,4 +1,4 @@
-"""Battle animations (twex.anim): .cas clips, the skeleton files read as the engine reads them,
+"""Battle animations (twit.anim): .cas clips, the skeleton files read as the engine reads them,
 the packs, the checks, the actions, the CLI, the MCP tools and the window page."""
 import json
 import math
@@ -8,9 +8,9 @@ import struct
 import tempfile
 import unittest
 
-from twex import actions
-from twex.anim import cas, pack, skeleton as sk, survey as sv
-from twex.formats.text import TextDoc
+from twit import actions
+from twit.anim import cas, pack, skeleton as sk, survey as sv
+from twit.formats.text import TextDoc
 
 
 def q(a):
@@ -226,7 +226,7 @@ class SkeletonFiles(unittest.TestCase):
         self.assertEqual(a.ignored, "")
 
     def test_slot_words_cover_the_engine(self):
-        from twex.anim import engine_scan
+        from twit.anim import engine_scan
         self.assertGreater(len(engine_scan.words("m2ex")), 600)
         self.assertEqual(len(engine_scan.slots()), engine_scan.load()["m2ex"]["battle"]["packed_slots"])
         self.assertIn("stand", engine_scan.words("rex"))
@@ -240,7 +240,7 @@ class Packs(unittest.TestCase):
         self.dir = Path(self._t.name)
 
     def write_skeleton_pack(self, folder, name, clip_path, descr_version=14):
-        from twex.anim import engine_scan
+        from twit.anim import engine_scan
         words = [w for _s, w in engine_scan.slots()]
         rec = bytearray(struct.pack("<fHf", 1.0, 3, 0.0))
         for k, (nm, par, bp) in enumerate((("bone_0", -1, (0, 0, 0)), ("bone_1", 0, (0, .3, 0)), ("bone_2", 1, (0, .3, 0)))):
@@ -415,7 +415,7 @@ class Actions(unittest.TestCase):
         bad = actions.anim_script([{"id": "nons", "source": "x", "playbackRate": 20}])
         self.assertEqual(len(bad["problems"]), 3)
         planned = actions.anim_script([{"id": "m:a", "source": "walk"}], self.mod)
-        self.assertEqual(planned["plan"]["changes"][0]["file"], "data/script/twex_animations.nut")
+        self.assertEqual(planned["plan"]["changes"][0]["file"], "data/script/twit_animations.nut")
 
     def test_slots_and_names(self):
         self.assertIn("walk", actions.anim_slots("m2ex", "walk")["slots"])
@@ -426,23 +426,23 @@ class Surfaces(unittest.TestCase):
     def test_cli_and_mcp(self):
         import contextlib
         import io
-        from twex import cli
-        from twex.mcp import server
+        from twit import cli
+        from twit.mcp import server
         with tempfile.TemporaryDirectory() as t:
             mod = make_mod(Path(t) / "m")
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 self.assertEqual(cli.main(["anim", "types", str(mod), "--game", "m2ex"]), 0)
             self.assertEqual(json.loads(buf.getvalue())["count"], 2)
-            r = server.TOOLS["twex_anim_cas"][2]({"path": str(mod / "data/animations/test/walk.cas")})
+            r = server.TOOLS["twit_anim_cas"][2]({"path": str(mod / "data/animations/test/walk.cas")})
             self.assertEqual(r["keys"], 9)
-            self.assertIn("twex_anim_cas_edit", server.WRITES)
+            self.assertIn("twit_anim_cas_edit", server.WRITES)
 
 
-@unittest.skipUnless(os.environ.get("TWEX_DLVA_SKELETON"), "set TWEX_DLVA_SKELETON to DLVA's descr_skeleton.txt")
+@unittest.skipUnless(os.environ.get("TWIT_DLVA_SKELETON"), "set TWIT_DLVA_SKELETON to DLVA's descr_skeleton.txt")
 class DlvaFile(unittest.TestCase):
     def test_reads_whole(self):
-        sf = sk.parse(TextDoc.read(os.environ["TWEX_DLVA_SKELETON"]))
+        sf = sk.parse(TextDoc.read(os.environ["TWIT_DLVA_SKELETON"]))
         self.assertIsNone(sf.stops_at)
         self.assertGreater(len(sf.types), 150)
 
@@ -462,9 +462,9 @@ class WindowPage(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_the_animations_page(self):
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         with tempfile.TemporaryDirectory() as t:
-            os.environ["TWEX_SETTINGS"] = str(Path(t) / "settings.ini")
+            os.environ["TWIT_SETTINGS"] = str(Path(t) / "settings.ini")
             try:
                 mod = make_mod(Path(t) / "m")
                 win = MainWindow(str(mod), background=False)
@@ -489,7 +489,7 @@ class WindowPage(unittest.TestCase):
                 self.assertTrue(any(f["code"].startswith("anim.") for f in rep["findings"]))
                 win.close()
             finally:
-                os.environ.pop("TWEX_SETTINGS", None)
+                os.environ.pop("TWIT_SETTINGS", None)
 
 
 if __name__ == "__main__":

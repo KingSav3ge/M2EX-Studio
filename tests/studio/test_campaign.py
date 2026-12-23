@@ -9,9 +9,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.game.strat import CampaignSettings  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.game.strat import CampaignSettings  # noqa: E402
 
 EXTRA = (b"faction england, balanced caesar\r\nai_label catholic\r\ndenari 5000\r\n\r\n"
          b"faction_standings\tslave,\t0.50\tengland\r\n"

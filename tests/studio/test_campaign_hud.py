@@ -14,10 +14,10 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.formats import spritebin  # noqa: E402
-from twex.studio.edit import campaign_hud as hud  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.game.moddata import ModData  # noqa: E402
+from twit.formats import spritebin  # noqa: E402
+from twit.studio.edit import campaign_hud as hud  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.game.moddata import ModData  # noqa: E402
 
 RED, GREEN, BLUE = (200, 0, 0, 255), (0, 200, 0, 255), (0, 0, 200, 255)
 
@@ -240,8 +240,8 @@ class Tab(HudBase):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication, QWidget
         self.app = QApplication.instance() or QApplication([])
-        from twex.studio.ui.campaign_hud_tab import CampaignHudTab
-        from twex.studio.ui.uitools import InterfaceDialog
+        from twit.studio.ui.campaign_hud_tab import CampaignHudTab
+        from twit.studio.ui.uitools import InterfaceDialog
         self.host = QWidget()
         self.dlg = InterfaceDialog(self.host, MapDoc(self.root))
         self.tab = self.dlg.findChild(CampaignHudTab)

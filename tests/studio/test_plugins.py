@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from fixtures import make_mod  # noqa: E402
-from twex.studio import plugins  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio import plugins  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 

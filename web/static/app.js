@@ -137,7 +137,7 @@ $("folder").onchange = () => {
 function openFiles(files) {
   return job("Looking through the folder…", async () => {
     const got = await ask("open", { files });
-    document.title = `${got.name} - TWEX map editor`;
+    document.title = `${got.name} - TWIT map editor`;
     await showMod(got.status);
     return `${got.name}: ${describe()}` + (got.packs ? " Its packs weren't read." : "");
   });
@@ -446,11 +446,11 @@ $("review").onclick = () => job("Working out what changed…", async () => {
 $("review-close").onclick = () => $("review-box").close();
 $("download").onclick = () => job("Making the ZIP…", async () => {
   const zip = await ask("download");
-  const a = el("a", { href: URL.createObjectURL(new Blob([zip], { type: "application/zip" })), download: "twex-map-changes.zip" });
+  const a = el("a", { href: URL.createObjectURL(new Blob([zip], { type: "application/zip" })), download: "twit-map-changes.zip" });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   $("review-box").close();
-  return "Downloaded twex-map-changes.zip. Read the note inside before copying it in.";
+  return "Downloaded twit-map-changes.zip. Read the note inside before copying it in.";
 });
 
 fetch("build.json").then((r) => r.json()).then((b) => { $("version").textContent = `${b.version} (${b.commit})`; }).catch(() => {});

@@ -1,6 +1,26 @@
 # Changelog
 
-Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
+Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
+
+## TWIT 1.3.4: a new name
+
+2026-12-23. Details in [HANDOFF.md](HANDOFF.md).
+
+- TWEX is now **TWIT**, "Total War Interactive Tool: Engine & Mod Tool" (TWIT:EMT for short), at
+  <https://github.com/KingSav3ge/TWIT-EMT>. TWEX is now the name of a separate tool, and the two can be installed side by side.
+- The names you type changed: the commands are `twit` and `twit-window`, the starter is `TWIT.bat`, the Python package
+  is `twit`, the MCP server is `twit` with `twit_*` tools, and the agents are `twit-*` in the plugin twit-agent 1.7.3.
+  There is no `twex` command any more. The map editor's `studio_*` tools keep their names.
+- **Your mods:** saves still go to the mod's `.twex/history`, so saves made with TWEX can still be undone. The last good
+  start, the backups of hand edits, AI profiles, Blender clips and release manifests made with TWEX are read as before.
+- **Your settings:** the first start copies the settings, run log and your own map editor plugins from the TWEX folder to
+  a TWIT one, and leaves the TWEX folder as it is. Every `TWIT_*` environment variable also answers to its old `TWEX_*`
+  name, except `TWIT_PYTHON` for the Claude plugin's MCP server.
+- **What you need to do once:** start `TWIT.bat`, which sets itself up again; if you installed with pip, run
+  `pip uninstall twex-studio` and install again. Install the twit-agent plugin and uninstall twex-agent
+  ([how](src/twit/agents/twit-agent/README.md#coming-from-twex-agent)). Add the MCP server again where you had added
+  `twex` by hand. The Codex installer replaces an earlier TWEX installation by itself. A map editor plugin of your own
+  has to import `twit.studio` where it imported `twex.studio`. Remove the old Blender add-on before adding the new one.
 
 ## TWEX 1.3.3: a campaign HUD view of TWEX's own
 

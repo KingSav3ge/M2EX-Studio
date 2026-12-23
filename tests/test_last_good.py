@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from twex import actions, crashlog, goodcopy
+from twit import actions, crashlog, goodcopy
 
 from . import fixtures_full as ff
 

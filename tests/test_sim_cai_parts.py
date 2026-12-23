@@ -3,10 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from twex.ai import cai, presets
-from twex.mod import Mod
-from twex.sim import SimConfig, build_world, simulate
-from twex.sim import baseline as bl
+from twit.ai import cai, presets
+from twit.mod import Mod
+from twit.sim import SimConfig, build_world, simulate
+from twit.sim import baseline as bl
 
 from . import fixtures_sim
 
@@ -49,7 +49,7 @@ class CaiPartsTest(unittest.TestCase):
 
     def test_baseline_shape(self):
         b = bl.baseline(self.mod, runs=3, turns=6, seed=1, checkpoints=[3, 6], label="t")
-        self.assertEqual(b["format"], "twex.sim-baseline/1")
+        self.assertEqual(b["format"], "twit.sim-baseline/1")
         self.assertEqual(b["seeds"], [1, 3])
         s = b["factions"]["england"]
         self.assertIn("regions@6", s)

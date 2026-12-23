@@ -24,17 +24,17 @@ class Window(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        from twex.gui.window import MainWindow
+        from twit.gui.window import MainWindow
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        os.environ["TWEX_SETTINGS"] = str(Path(self._tmp.name) / "settings.ini")
-        self.addCleanup(os.environ.pop, "TWEX_SETTINGS", None)
+        os.environ["TWIT_SETTINGS"] = str(Path(self._tmp.name) / "settings.ini")
+        self.addCleanup(os.environ.pop, "TWIT_SETTINGS", None)
         self.mod = ff.make_m2ex_mod(Path(self._tmp.name) / "m2")
         self.win = MainWindow(str(self.mod), background=False)
         self.addCleanup(self.win.close)
 
     def test_about_names_both_authors(self):
-        from twex.gui.window import about_html
+        from twit.gui.window import about_html
         text = self.win.about.toPlainText()
         for needle in ("M2EX Studio", "KingSav3ge / Ian Cameron of T!DEMarch Studios", "M2TW Build Tool", "Warrior_Queen"):
             self.assertIn(needle, text)
@@ -125,7 +125,7 @@ class Window(unittest.TestCase):
         self.assertIsNone(self.win.do_sim_diff())
         self.assertIn("Compare with", self.win.out.toPlainText())
         copy = Path(self._tmp.name) / "copy"
-        from twex import actions
+        from twit import actions
         actions.copy_mod(self.mod, copy)
         self.win.against.setText(str(copy))
         self.assertEqual(self.win.do_sim_diff()["factions_moved"], 0)

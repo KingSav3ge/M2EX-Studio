@@ -17,7 +17,7 @@ def _sync():
     return mod
 
 
-@unittest.skipUnless(ADAPTER.is_dir(), "no codex-agent folder (the Codex bundle's copy of TWEX)")
+@unittest.skipUnless(ADAPTER.is_dir(), "no codex-agent folder (the Codex bundle's copy of TWIT)")
 class CodexSyncTests(unittest.TestCase):
     def test_generated_files_are_current(self):
         stale = _sync().stale()
@@ -28,15 +28,15 @@ class CodexSyncTests(unittest.TestCase):
             text = p.read_text(encoding="utf-8")
             agent = tomllib.loads(text)
             self.assertEqual(agent["name"], p.stem)
-            self.assertNotIn("mcp__plugin_twex-agent", text, p.name)
-            self.assertNotIn("/twex-agent:", text, p.name)
+            self.assertNotIn("mcp__plugin_twit-agent", text, p.name)
+            self.assertNotIn("/twit-agent:", text, p.name)
 
     def test_lead_has_the_hand_edit_undo_rule(self):
-        lead = tomllib.loads((ADAPTER / "codex/agents/twex-modder.toml").read_text(encoding="utf-8"))
+        lead = tomllib.loads((ADAPTER / "codex/agents/twit-modder.toml").read_text(encoding="utf-8"))
         text = lead["developer_instructions"]
         self.assertIn("agent-<date>_<session>", text)
         self.assertIn("Never invent engine names", text)
-        self.assertNotIn("no TWEX history entry", text)
+        self.assertNotIn("no TWIT history entry", text)
 
     def test_adapter_checks(self):
         p = subprocess.run([sys.executable, "-B", str(ADAPTER / "tests" / "test_codex_integration.py")],

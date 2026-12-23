@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import save
-from twex.save import FileChange, SaveError, SavePlan
+from twit import save
+from twit.save import FileChange, SaveError, SavePlan
 
 
 class SaveTests(unittest.TestCase):

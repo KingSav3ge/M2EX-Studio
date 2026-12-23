@@ -1,4 +1,4 @@
-"""The command line and the MCP server over the whole of twex.actions, and the game-log reader."""
+"""The command line and the MCP server over the whole of twit.actions, and the game-log reader."""
 import io
 import json
 from pathlib import Path
@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from twex import actions
-from twex.cli import main
-from twex.mcp.server import TOOLS, WRITES, handle
+from twit import actions
+from twit.cli import main
+from twit.mcp.server import TOOLS, WRITES, handle
 
 from . import fixtures_full as ff
 
@@ -128,7 +128,7 @@ class Cli(Base):
         self.assertEqual(js("sim", "diff", self.m2, "--against", copy, "--overrides", "{}")[0], 2)
 
     def test_port_report(self):
-        from twex.script import vocab
+        from twit.script import vocab
         only_m2 = vocab.compare("events")["m2ex_only"][0]
         camp = self.m2 / "data/world/maps/campaign/imperial_campaign"
         (camp / "campaign_script.txt").write_text(
@@ -172,10 +172,10 @@ class Mcp(Base):
         self.assertTrue(WRITES <= set(TOOLS))
         for name, t in listed.items():
             self.assertEqual(t["annotations"]["readOnlyHint"], name not in WRITES, name)
-            if name in ("twex_engine_build", "twex_load_test", "twex_engine_branch_repo", "twex_engine_branch_new",
-                        "twex_engine_branch_checkout", "twex_engine_remote_build", "twex_tools_run"):   # these run programs, only with run
+            if name in ("twit_engine_build", "twit_load_test", "twit_engine_branch_repo", "twit_engine_branch_new",
+                        "twit_engine_branch_checkout", "twit_engine_remote_build", "twit_tools_run"):   # these run programs, only with run
                 self.assertIn("run", t["inputSchema"]["properties"], name)
-            elif name in WRITES and name not in ("twex_undo", "twex_copy_mod"):
+            elif name in WRITES and name not in ("twit_undo", "twit_copy_mod"):
                 self.assertIn("save", t["inputSchema"]["properties"], name)
         init = handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})["result"]
         for needle in ("Warrior_Queen", "Ian Cameron", "KingSav3ge", "T!DEMarch"):
@@ -186,48 +186,48 @@ class Mcp(Base):
         strat = self.m2 / STRAT
         ff.edit(strat, "unlockable\r\nend\r\n", "")
         before = strat.read_bytes()
-        bad, rep = self.call("twex_check", mod=mod)
+        bad, rep = self.call("twit_check", mod=mod)
         self.assertFalse(bad)
         self.assertEqual(rep["counts"]["fatal"], 1)
-        _, dry = self.call("twex_fix", mod=mod, codes=["all"])
+        _, dry = self.call("twit_fix", mod=mod, codes=["all"])
         self.assertFalse(dry["saved"])
         self.assertEqual(strat.read_bytes(), before)
-        _, done = self.call("twex_fix", mod=mod, codes=["all"], save=True)
+        _, done = self.call("twit_fix", mod=mod, codes=["all"], save=True)
         self.assertTrue(done["saved"])
-        _, edit = self.call("twex_strat_edit", mod=mod, save=True,
+        _, edit = self.call("twit_strat_edit", mod=mod, save=True,
                             ops=[{"op": "faction_field", "faction": "england", "key": "denari", "value": 1}])
         self.assertTrue(edit["saved"])
-        _, hist = self.call("twex_history", folder=mod)
+        _, hist = self.call("twit_history", folder=mod)
         self.assertEqual(len(hist["entries"]), 2)
         for e in hist["entries"]:
-            self.assertFalse(self.call("twex_undo", folder=mod, entry=e["id"])[0])
+            self.assertFalse(self.call("twit_undo", folder=mod, entry=e["id"])[0])
         self.assertEqual(strat.read_bytes(), before)
 
     def test_the_rest_answer(self):
         mod = str(self.rex)
-        self.assertEqual(self.call("twex_triage", mod=mod)[1]["game"], "rex")
-        self.assertIn("operations", self.call("twex_strat_ops")[1])
-        self.assertGreater(self.call("twex_script_vocab", kind="events", game="rex", query="Turn")[1]["matched"], 0)
-        self.assertIn("rex_only", self.call("twex_script_compare")[1])
-        self.assertIn("classes", self.call("twex_script_api")[1])
-        _, new = self.call("twex_new_mod", parent=str(self.tmp), name="n1", game="m2ex")
+        self.assertEqual(self.call("twit_triage", mod=mod)[1]["game"], "rex")
+        self.assertIn("operations", self.call("twit_strat_ops")[1])
+        self.assertGreater(self.call("twit_script_vocab", kind="events", game="rex", query="Turn")[1]["matched"], 0)
+        self.assertIn("rex_only", self.call("twit_script_compare")[1])
+        self.assertIn("classes", self.call("twit_script_api")[1])
+        _, new = self.call("twit_new_mod", parent=str(self.tmp), name="n1", game="m2ex")
         self.assertFalse(new["saved"])
         self.assertFalse((self.tmp / "n1").exists())
-        _, sc = self.call("twex_script_new", mod=mod, name="s1", save=True)
+        _, sc = self.call("twit_script_new", mod=mod, name="s1", save=True)
         self.assertTrue(sc["saved"])
-        self.assertEqual(self.call("twex_script_check", mod=mod)[1]["files"], 1)
-        self.assertIn("games", self.call("twex_games")[1])
-        self.assertIn("system", self.call("twex_engine_doctor")[1])
-        self.assertFalse(self.call("twex_engine_source", source=str(self.tmp))[1]["ok"])
-        self.assertEqual(self.call("twex_engine_status", game_dir=str(self.tmp))[1]["installs"], [])
-        bad, err = self.call("twex_engine_install", package=str(self.tmp), game_dir=str(self.tmp))
+        self.assertEqual(self.call("twit_script_check", mod=mod)[1]["files"], 1)
+        self.assertIn("games", self.call("twit_games")[1])
+        self.assertIn("system", self.call("twit_engine_doctor")[1])
+        self.assertFalse(self.call("twit_engine_source", source=str(self.tmp))[1]["ok"])
+        self.assertEqual(self.call("twit_engine_status", game_dir=str(self.tmp))[1]["installs"], [])
+        bad, err = self.call("twit_engine_install", package=str(self.tmp), game_dir=str(self.tmp))
         self.assertTrue(bad)
         self.assertIn("error", err)
-        _, cp = self.call("twex_copy_mod", mod=mod, dest=str(self.tmp / "cp"))
+        _, cp = self.call("twit_copy_mod", mod=mod, dest=str(self.tmp / "cp"))
         self.assertTrue((self.tmp / "cp" / "data").is_dir())
         log = self.tmp / "system.log.txt"
         log.write_text(LOG)
-        self.assertEqual(self.call("twex_log", log=str(log))[1]["counts"]["error"], 2)
+        self.assertEqual(self.call("twit_log", log=str(log))[1]["counts"]["error"], 2)
 
 
 if __name__ == "__main__":

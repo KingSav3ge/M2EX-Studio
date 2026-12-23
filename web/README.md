@@ -1,12 +1,12 @@
-# TWEX's map editor in the browser
+# TWIT's map editor in the browser
 
-TWEX's map editor (`twex.studio`, M2EX Studio's editor) from this checkout,
+TWIT's map editor (`twit.studio`, M2EX Studio's editor) from this checkout,
 running in a web page. It is a first version: you can open a mod, look at its map, run Check map,
 apply Check map's fixes, and download the files that changed.
 
 ## Run it
 
-Double-click **TWEX Map (browser).bat** in the folder above, or:
+Double-click **TWIT Map (browser).bat** in the folder above, or:
 
 ```powershell
 python web/build.py --serve
@@ -26,14 +26,14 @@ an internet connection and can take a minute.
 - The game's own files and packs aren't in the folder you choose, so Check map
   may note a missing picture or model that the game supplies.
 
-Painting, the campaign tools and the data editors are in TWEX's window (the
+Painting, the campaign tools and the data editors are in TWIT's window (the
 Map page) only, for now.
 
 ## Build and publish
 
 `python web/build.py` writes `web/dist`, a plain folder for any static web host.
 It has no server code, accounts, database or settings. Build it again after any
-change to `src/twex/studio` or `web`. The footer shows the version and commit it was
+change to `src/twit/studio` or `web`. The footer shows the version and commit it was
 built from.
 
 This isn't the source of M2EX Studio's existing hosted site, which has its own
@@ -52,6 +52,6 @@ used here can't assume any of those. `tests/studio/test_web.py` covers the bridg
 and the build, but not the page, under ordinary Python.
 
 It was M2EX Studio's browser edition (its `claude/web-edition` branch, 6768d56), moved
-onto TWEX: only the map editor goes into `engine.zip` (`twex/__init__.py` and
-`twex/studio`, without its window and plugins), since the editor imports nothing
-else of TWEX.
+onto TWIT: only the map editor goes into `engine.zip` (`twit/__init__.py` and
+`twit/studio`, without its window and plugins), since the editor imports nothing
+else of TWIT.

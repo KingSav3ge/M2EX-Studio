@@ -7,12 +7,12 @@ import tempfile
 import time
 import unittest
 
-from twex.formats.strat import parse_strat
-from twex.formats.text import read_text
-from twex.mod import Mod
-from twex.sim import SimConfig, Simulation, build_world, run_batch, simulate
-from twex.sim import data as D
-from twex.sim.engine import apply_overrides
+from twit.formats.strat import parse_strat
+from twit.formats.text import read_text
+from twit.mod import Mod
+from twit.sim import SimConfig, Simulation, build_world, run_batch, simulate
+from twit.sim import data as D
+from twit.sim.engine import apply_overrides
 
 from . import fixtures, fixtures_sim
 from .test_sim import tree_hash
@@ -351,7 +351,7 @@ class PartTests(unittest.TestCase):
         self.assertTrue(s.can_cross("france", sea))
         self.assertFalse(s.can_cross("england", sea))
         # England gets a bigger fleet and a war: the French fleet can't carry an army past it any more
-        from twex.sim.world import Fleet
+        from twit.sim.world import Fleet
         cog = w.fleets[0].ships[0]
         w.fleets.append(Fleet(id=999, faction="england", sea=sea, ships=[copy.copy(cog) for _ in range(3)]))
         w.relations[("england", "france")] = "war"
@@ -425,7 +425,7 @@ class PartTests(unittest.TestCase):
     def test_command_line(self):
         import contextlib
         import io
-        from twex.cli import main
+        from twit.cli import main
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = main(["--text", "sim", "run", str(self.m2.root), "--turns", "5", "--without", "fleets,family"])
@@ -447,11 +447,11 @@ class PartTests(unittest.TestCase):
 
 class RealModTests(unittest.TestCase):
     def test_dlva(self):
-        """Ian's Deus Lo Vult: Ascendance, when TWEX_DLVA names its live-mod folder and
-        TWEX_DLVA_BASE a folder holding data/world/maps/base/map_regions.tga."""
-        mod_dir, base = os.environ.get("TWEX_DLVA"), os.environ.get("TWEX_DLVA_BASE")
+        """Ian's Deus Lo Vult: Ascendance, when TWIT_DLVA names its live-mod folder and
+        TWIT_DLVA_BASE a folder holding data/world/maps/base/map_regions.tga."""
+        mod_dir, base = os.environ.get("TWIT_DLVA"), os.environ.get("TWIT_DLVA_BASE")
         if not mod_dir or not base:
-            self.skipTest("set TWEX_DLVA and TWEX_DLVA_BASE to run against Deus Lo Vult: Ascendance")
+            self.skipTest("set TWIT_DLVA and TWIT_DLVA_BASE to run against Deus Lo Vult: Ascendance")
         mod = Mod(mod_dir, base_data=base)
         t = time.time()
         res = simulate(mod, turns=20, seed=1, events=False)

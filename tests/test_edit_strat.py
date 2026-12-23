@@ -3,10 +3,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex.edit import strat as es
-from twex.edit.strat import CampaignSettings, CharacterSpec, StratFile
-from twex.formats.strat import parse_strat
-from twex.formats.text import TextDoc
+from twit.edit import strat as es
+from twit.edit.strat import CampaignSettings, CharacterSpec, StratFile
+from twit.formats.strat import parse_strat
+from twit.formats.text import TextDoc
 
 from . import fixtures
 
@@ -222,10 +222,10 @@ class EditStrat(unittest.TestCase):
         self.assertEqual(len(es.lint(bad, "rex")), 2)
 
     def test_real_rex_file(self):
-        ref = os.environ.get("TWEX_REFERENCE")
+        ref = os.environ.get("TWIT_REFERENCE")
         path = Path(ref) / "hellenic_league" / CAMP if ref else None
         if not path or not path.is_file():
-            self.skipTest("set TWEX_REFERENCE to a folder holding the unpacked hellenic_league example")
+            self.skipTest("set TWIT_REFERENCE to a folder holding the unpacked hellenic_league example")
         raw = path.read_bytes()
         sf = StratFile(TextDoc.decode(raw))
         self.assertEqual((sf.game, len(sf.factions), len(sf.settlements()), len(sf.characters())), ("rex", 21, 96, 177))
@@ -245,7 +245,7 @@ class EditStrat(unittest.TestCase):
 
 class VassalRelations(unittest.TestCase):
     def test_client_and_protectorate_lines_are_read(self):
-        from twex.edit import strat as es
+        from twit.edit import strat as es
         doc = TextDoc.decode(b"faction_relationships\tbohemia, client_of\tholy_roman_empire\r\n"
                              b"faction_relationships\tcyprus, protectorate_of\tbyzantium\r\n")
         self.assertEqual(es.lint(doc, "m2ex"), [])

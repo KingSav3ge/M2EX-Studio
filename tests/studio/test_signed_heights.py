@@ -23,9 +23,9 @@ import numpy as np  # noqa: E402
 
 import dlva_fixture  # noqa: E402
 from fixtures import make_mod  # noqa: E402
-from twex.studio.edit import candidate, paint, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.formats import hgt  # noqa: E402
+from twit.studio.edit import candidate, paint, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.formats import hgt  # noqa: E402
 
 W, H = 32, 24                       # tiles
 GW, GH = 2 * W + 1, 2 * H + 1       # 65 x 49 samples
@@ -270,7 +270,7 @@ class SignedDoc(unittest.TestCase):
             paint.water(d, ([5], [5]))
         with self.assertRaises(StudioError):
             paint.make_land(d, ([5], [H - 1]))
-        from twex.studio.edit import mapops
+        from twit.studio.edit import mapops
         with self.assertRaises(StudioError):
             mapops.resize_plan(d, north=2)
         # a failed step left nothing behind
@@ -443,7 +443,7 @@ class SignedView(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_heights_view_colours_follow_the_hgt(self):
-        from twex.studio.ui.render import Renderer, signed_colours
+        from twit.studio.ui.render import Renderer, signed_colours
         r = Renderer(self.doc)
         r.view = "heights"
         r.full()
@@ -461,7 +461,7 @@ class SignedView(unittest.TestCase):
         self.assertEqual(int(r.base[6, 8]), int(signed_colours(np.array([999.0]), -100.0, 1000.0)[0]))
 
     def test_unreadable_hgt_is_shown_as_unreadable(self):
-        from twex.studio.ui.render import Renderer
+        from twit.studio.ui.render import Renderer
         (self.root / "data/world/maps/base/map_heights.hgt").write_bytes(raw(2, 2, np.zeros(4)))
         d = MapDoc(self.root)
         r = Renderer(d)
@@ -540,7 +540,7 @@ class DlvaFixture(unittest.TestCase):
         self.assertEqual(again.signed.digest, dlva_fixture.BEFORE_SHA)
 
     def test_candidate_command_dry_run_save_and_check(self):
-        run = [sys.executable, "-B", "-m", "twex", "map"]
+        run = [sys.executable, "-B", "-m", "twit", "map"]
         env = dict(os.environ, PYTHONPATH=str(HERE.parents[1] / "src"))
         hgt_path = self.base / "map_heights.hgt"
 

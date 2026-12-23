@@ -3,9 +3,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions
-from twex.games import get_game
-from twex.script import api, convert, plugin, vocab
+from twit import actions
+from twit.games import get_game
+from twit.script import api, convert, plugin, vocab
 
 from . import fixtures_full as ff
 

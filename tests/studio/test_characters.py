@@ -11,10 +11,10 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.check import rules  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.game import strat as S  # noqa: E402
+from twit.studio.check import rules  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.game import strat as S  # noqa: E402
 
 
 class Characters(unittest.TestCase):
@@ -73,7 +73,7 @@ class Characters(unittest.TestCase):
     def test_tab(self):
         from PySide6.QtWidgets import QApplication
         app = QApplication.instance() or QApplication([])
-        from twex.studio.ui.characters import CharactersPanel
+        from twit.studio.ui.characters import CharactersPanel
         p = CharactersPanel()
         import shiboken6
         self.addCleanup(lambda: (app.processEvents(), shiboken6.delete(p)))        # before the application goes: Qt can crash otherwise

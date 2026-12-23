@@ -1,10 +1,10 @@
-"""twex mod-diff: what changed between two snapshots of a mod."""
+"""twit mod-diff: what changed between two snapshots of a mod."""
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
-from twex import actions, readable
+from twit import actions, readable
 
 from . import fixtures_full as ff
 
@@ -24,7 +24,7 @@ class ModDiff(unittest.TestCase):
 
     def test_same_mod_has_nothing(self):
         d = actions.mod_diff(self.old, self.new)
-        self.assertEqual(d["summary"], ["Nothing differs in what TWEX compares."])
+        self.assertEqual(d["summary"], ["Nothing differs in what TWIT compares."])
         self.assertEqual(d["problems"], [])
         self.assertGreater(d["units"]["counts"]["same"], 0)
 

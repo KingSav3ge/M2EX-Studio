@@ -1,10 +1,10 @@
-"""Build the Windows bundle of the TWEX Agent for Codex.
+"""Build the Windows bundle of the TWIT Agent for Codex.
 
     python codex-agent/build_bundle.py RUNTIME OUT.zip [--rev HEAD]
 
 RUNTIME is a Windows x64 Python 3.12 folder (python.exe, its Lib, and NumPy and
-Pillow in Lib/site-packages); it is copied into runtime/. TWEX itself goes into
-TWEX/ from `git archive` of the given revision, so the bundle holds committed
+Pillow in Lib/site-packages); it is copied into runtime/. TWIT itself goes into
+TWIT/ from `git archive` of the given revision, so the bundle holds committed
 source only. The generated Codex files must be current (sync.py --check).
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-NAME = "TWEX-Codex-1.7.2"
+NAME = "TWIT-Codex-1.7.3"
 # Repository-only files that stay out of the bundle.
 SKIP = {"sync.py", "build_bundle.py", "templates"}
 
@@ -46,7 +46,7 @@ def build(runtime: Path, out: Path, rev: str = "HEAD") -> dict:
         raise SystemExit(f"No python.exe in {runtime}")
     commit = _git("rev-parse", rev).decode().strip()
     source = _git("archive", "--format=tar", commit)
-    counts = {"adapter": 0, "twex": 0, "runtime": 0}
+    counts = {"adapter": 0, "twit": 0, "runtime": 0}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p, rel in adapter_files():
             z.write(p, f"{NAME}/{rel}")
@@ -54,13 +54,13 @@ def build(runtime: Path, out: Path, rev: str = "HEAD") -> dict:
         with tarfile.open(fileobj=io.BytesIO(source)) as tar:
             for m in tar.getmembers():
                 if m.isfile() and not m.name.startswith("codex-agent/"):
-                    z.writestr(f"{NAME}/TWEX/{m.name}", tar.extractfile(m).read())
-                    counts["twex"] += 1
+                    z.writestr(f"{NAME}/TWIT/{m.name}", tar.extractfile(m).read())
+                    counts["twit"] += 1
         for p in sorted(runtime.rglob("*")):
             if p.is_file() and "__pycache__" not in p.parts:
                 z.write(p, f"{NAME}/runtime/{p.relative_to(runtime).as_posix()}")
                 counts["runtime"] += 1
-        hashes = {"TWEX source": {"repository": "https://github.com/KingSav3ge/TWEX-EMBT",
+        hashes = {"TWIT source": {"repository": "https://github.com/KingSav3ge/TWIT-EMT",
                                   "commit": commit,
                                   "git archive (tar) sha256": hashlib.sha256(source).hexdigest()}}
         z.writestr(f"{NAME}/SOURCE-SHA256.json", json.dumps(hashes, indent=2) + "\n")

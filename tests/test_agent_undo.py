@@ -1,7 +1,7 @@
-"""The TWEX Agent's hand edits are in the history and can be undone (twex undo).
+"""The TWIT Agent's hand edits are in the history and can be undone (twit undo).
 
 The edit guard backs up a file before Claude's first hand edit in a session;
-before this, twex undo and the History page didn't see those backups, so a
+before this, twit undo and the History page didn't see those backups, so a
 tester whose mod an agent edit broke couldn't put it back with them."""
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ import sys
 import tempfile
 import unittest
 
-from twex import actions, agents, save
+from twit import actions, agents, save
 
 GUARD = agents.PLUGIN / "hooks" / "guard.py"
 
@@ -48,7 +48,7 @@ class AgentUndo(unittest.TestCase):
         done = actions.undo(self.root, e["id"])
         self.assertEqual(self.edu.read_bytes(), b"type test\r\n")
         self.assertFalse(new.exists())
-        # the undo is a TWEX save of its own, so it can be undone in turn
+        # the undo is a TWIT save of its own, so it can be undone in turn
         actions.undo(self.root, done["as_history_entry"])
         self.assertEqual(self.edu.read_bytes(), b"type broken\r\n")
         self.assertTrue(new.exists())
@@ -64,7 +64,7 @@ class AgentUndo(unittest.TestCase):
         actions.undo(self.root, e["id"])
         self.assertEqual(self.edu.read_bytes(), b"type test\r\n")
 
-    def test_a_later_twex_save_of_the_same_file_is_a_conflict(self):
+    def test_a_later_twit_save_of_the_same_file_is_a_conflict(self):
         self.guard(self.edu)
         self.edu.write_bytes(b"type hand\r\n")
         save.apply(save.plan_files(self.root, {"data/export_descr_unit.txt": b"type saved\r\n"}))

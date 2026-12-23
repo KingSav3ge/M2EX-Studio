@@ -14,9 +14,9 @@ sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
 from test_pack import make_pack  # noqa: E402
-from twex.studio.edit import factionlook, save, sprites, uiassets, uiscreen, uitext  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
-from twex.studio.game.moddata import ModData  # noqa: E402
+from twit.studio.edit import factionlook, save, sprites, uiassets, uiscreen, uitext  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc, StudioError  # noqa: E402
+from twit.studio.game.moddata import ModData  # noqa: E402
 
 
 def tga(w, h, colour=(200, 30, 30, 255)):
@@ -220,7 +220,7 @@ class Window(UiBase):
         from PySide6.QtCore import Qt
         from PySide6.QtWidgets import QApplication, QWidget
         app = QApplication.instance() or QApplication([])
-        from twex.studio.ui.uitools import InterfaceDialog
+        from twit.studio.ui.uitools import InterfaceDialog
 
         class FakeWindow(QWidget):
             plans = []

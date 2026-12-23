@@ -11,12 +11,12 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import A_RGB, B_RGB, SEA_RGB, make_mod  # noqa: E402
-from twex.studio.check import fixes, rules  # noqa: E402
-from twex.studio.edit import paint, save, shapes  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
-from twex.studio.game.strat import lint  # noqa: E402
-from twex.studio.formats.text import TextDoc  # noqa: E402
+from twit.studio.check import fixes, rules  # noqa: E402
+from twit.studio.edit import paint, save, shapes  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
+from twit.studio.game.strat import lint  # noqa: E402
+from twit.studio.formats.text import TextDoc  # noqa: E402
 
 
 def t(*pairs):

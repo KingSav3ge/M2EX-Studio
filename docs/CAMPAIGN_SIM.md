@@ -1,6 +1,6 @@
 # Campaign simulation
 
-`twex sim` plays a campaign forward from its `descr_strat.txt` without starting the game.
+`twit sim` plays a campaign forward from its `descr_strat.txt` without starting the game.
 Since 0.6 it models the family, agents, diplomacy offers, religion and public order, the Pope
 (M2EX) and the senate (REX), missions, buildings by name, mercenaries, fleets, hordes, emerging
 factions, forts and the safe part of the campaign script, as well as money, growth, recruitment,
@@ -28,14 +28,14 @@ you report results.
 For M2EX, each faction's campaign AI label (its `ai_label` in `descr_strat.txt`, read from
 `descr_campaign_ai_db_ex.xml`) changes the simulated campaign. Two parts read the labels; use one.
 
-- `cai` (on by default): every turn the faction's label is asked, through TWEX's reading of the engine's
+- `cai` (on by default): every turn the faction's label is asked, through TWIT's reading of the engine's
   rules (`ai/cai_eval.py`), what it decides about each faction it borders or fights and about the rebels
   beside it, in the situation the simulation is in (frontier strengths, armies, income, opinions, wars,
   allies, ceasefire and alliance clocks). New wars go to the highest invade priority; the kind of invasion
   sets the edge an army wants before it attacks; want_peace and want_ally lead to peace and warmer
   opinions; the defence decision changes how many units stay home. Its numbers are `SimConfig` `cai_*`.
 - `cai_scale` (off by default; made for DLVA): each label is surveyed once over a spread of situations and
-  compared with TWEX's `balanced` preset; the ratios scale the simulator's own war, peace, alliance and
+  compared with TWIT's `balanced` preset; the ratios scale the simulator's own war, peace, alliance and
   betrayal numbers, and labels that favour or spare religions steer whom a faction declares war on.
   Results are cached by the file's hash. It runs only with `cai` off:
   `--without cai --with cai_scale`.
@@ -178,8 +178,8 @@ The model runs the part of `campaign_script.txt` it can follow, and counts the r
 Each part can be switched off, to see what it does or to run faster:
 
 ```
-twex --text sim run MOD --turns 60 --without fleets,family
-twex sim batch MOD --runs 100 --config '{"parts": {"pope": false}}'
+twit --text sim run MOD --turns 60 --without fleets,family
+twit sim batch MOD --runs 100 --config '{"parts": {"pope": false}}'
 ```
 
 The parts: `family`, `agents`, `diplomacy`, `religion`, `unrest`, `pope`, `senate`, `missions`,
@@ -201,8 +201,8 @@ a faction emerged, was excommunicated or ended as a horde. Events are logged by 
 ## Running it
 
 ```
-twex --text sim run MOD --turns 60 --seed 1
-twex --text sim batch MOD --turns 60 --runs 100
+twit --text sim run MOD --turns 60 --seed 1
+twit --text sim batch MOD --turns 60 --runs 100
 ```
 
 The same seed gives the same campaign. `batch` uses seeds `--seed`, `--seed` + 1 and so on,
@@ -223,7 +223,7 @@ next to every other and only strength counts (and fleets are off). Without
 ### Trying a change without editing the mod
 
 ```
-twex sim batch MOD --runs 100 --overrides '{
+twit sim batch MOD --runs 100 --overrides '{
   "factions":  {"france": {"money": 20000, "ai_military": "napoleon", "papal_standing": 0.1}},
   "regions":   {"Paris_Province": {"population": 8000, "level": 3, "religions": {"catholic": 60, "heretic": 40}}},
   "relations": [["england", "france", "war"]]
@@ -231,11 +231,11 @@ twex sim batch MOD --runs 100 --overrides '{
 ```
 
 Factions can also set `religion` and `excommunicated`. Run the batch with and without the
-override and compare the two tables, or use `twex sim diff`.
+override and compare the two tables, or use `twit sim diff`.
 
 ### Settings
 
-`twex sim config` prints every setting with its default. Change any with
+`twit sim config` prints every setting with its default. Change any with
 `--config '{"war_chance": 0.1}'` or `--config @settings.json`. They are the model's own
 numbers, there to be tuned once real campaigns are available to tune them against. Where the
 mod's `descr_campaign_db.xml` has the engine's own number for something, that number is used.
@@ -255,8 +255,8 @@ things a reader should know when reading results:
 ## From Python
 
 ```python
-from twex.mod import Mod
-from twex.sim import simulate, run_batch, SimConfig
+from twit.mod import Mod
+from twit.sim import simulate, run_batch, SimConfig
 
 mod = Mod("path/to/mod", base_data="path/to/game")
 one = simulate(mod, turns=60, seed=1, timeline=True)

@@ -10,9 +10,9 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 sys.path.insert(0, str(HERE))
 
 from fixtures import add_mod_data, make_mod  # noqa: E402
-from twex.studio.edit import modimport, save  # noqa: E402
-from twex.studio.edit.mapdoc import MapDoc  # noqa: E402
-from twex.studio.formats import modeldb as M  # noqa: E402
+from twit.studio.edit import modimport, save  # noqa: E402
+from twit.studio.edit.mapdoc import MapDoc  # noqa: E402
+from twit.studio.formats import modeldb as M  # noqa: E402
 
 BLANK = "5 blank " + " ".join(["0"] * 39) + "\n"
 
@@ -158,9 +158,9 @@ class BinaryImport(unittest.TestCase):
         self.assertFalse([x for x in ip.warnings if "neither" in x], ip.warnings)
 
     def test_modeldb_checks_and_report(self):
-        from twex.studio.check import rules
-        from twex.studio.check.modrules import missing_files_report
-        from twex.studio.game.moddata import ModData
+        from twit.studio.check import rules
+        from twit.studio.check.modrules import missing_files_report
+        from twit.studio.game.moddata import ModData
         db = self.dst / "data/unit_models/battle_models.modeldb"
         db.write_bytes(db.read_bytes() + entry("ghost", ("atlantis",)).encode())
         t = db.read_bytes().replace(b" 0 0 0 0 2 0 0", b" 0 0 0 0 3 0 0", 1)
@@ -227,8 +227,8 @@ class TextModelClash(unittest.TestCase):
 
 class CardFolders(unittest.TestCase):
     def test_survey_suggest_and_copy(self):
-        from twex.studio.game import cards
-        from twex.studio.game.moddata import ModData
+        from twit.studio.game import cards
+        from twit.studio.game.moddata import ModData
         with tempfile.TemporaryDirectory() as t:
             root = add_mod_data(make_mod(Path(t) / "mod"))
             data = root / "data"
@@ -247,7 +247,7 @@ class CardFolders(unittest.TestCase):
             self.assertIsNone(by["england"].folder["card"])
             self.assertEqual(by["england"].suggestion["card"], ("anglia", 2))
             self.assertEqual(by["england"].missing["info picture"], ["Peasants"])
-            from twex.studio.check import rules
+            from twit.studio.check import rules
             rep = rules.run(MapDoc(root), only=["mod.unit_cards"])
             msgs = [f.message for f in rep.findings]
             self.assertTrue(any("england has no ui/units/england folder, and 2 of the 2 unit(s)" in m
@@ -263,8 +263,8 @@ class CardFolders(unittest.TestCase):
 
 class CardFallbacks(unittest.TestCase):
     def test_mercs_and_pinned_folders_count(self):
-        from twex.studio.game import cards
-        from twex.studio.game.moddata import ModData
+        from twit.studio.game import cards
+        from twit.studio.game.moddata import ModData
         with tempfile.TemporaryDirectory() as t:
             root = add_mod_data(make_mod(Path(t) / "mod"))
             data = root / "data"

@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions, gamelog
+from twit import actions, gamelog
 from tests import fixtures_full as ff
 
 LOG = r"""17:56:57.711 [core.assert] [fatal] ERROR: src\game\UI\ui_font_manager.cpp(581)

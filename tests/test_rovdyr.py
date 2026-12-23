@@ -9,10 +9,10 @@ import tempfile
 import time
 import unittest
 
-from twex import actions, agents, diagnose
-from twex.formats import modeldb
-from twex.formats.tga import Image, write_tga
-from twex.mcp.server import handle
+from twit import actions, agents, diagnose
+from twit.formats import modeldb
+from twit.formats.tga import Image, write_tga
+from twit.mcp.server import handle
 
 from . import fixtures, fixtures_full as ff
 
@@ -64,7 +64,7 @@ class Units(Base):
         self.put("data/descr_mount.txt", "type\t\t\t\tbarded horse\r\nclass horse\r\n\r\ntype camel\r\n")
         self.put("data/descr_projectile.txt", "projectile arrow\r\n{\r\n}\r\nprojectile javelin\r\n")
         self.assertClean()
-        # the engine reads a unit's mount line after its soldier line (twex check: ex.unit_line_order)
+        # the engine reads a unit's mount line after its soldier line (twit check: ex.unit_line_order)
         ff.edit(self.m2 / "data/export_descr_unit.txt", "soldier          Peasants, 60, 0, 0.8",
                 "soldier          Peasants, 60, 0, 0.8\r\nmount            barded   horse")
         ff.edit(self.m2 / "data/export_descr_unit.txt", "4, 1, no, 0, 0, melee", "4, 1, javelin, 35, 2, thrown")
@@ -120,7 +120,7 @@ class ModelDb(Base):
         self.assertIn("modeldb.header", self.codes(only=["models"]))
 
     def test_models_group_exists(self):
-        from twex.check import groups
+        from twit.check import groups
         self.assertIn("models", groups())
 
 
@@ -232,7 +232,7 @@ LOG = """12:00:00.100 [system.rpt] [always] development x64 0123abcd4567
 
 class Diagnose(Base):
     def test_last_error_is_the_last_one(self):
-        from twex import gamelog
+        from twit import gamelog
         last = diagnose.last_error(gamelog.parse(LOG))
         self.assertIn("modeldb", last["message"])
         self.assertEqual(last["log_line"], 4)
@@ -240,7 +240,7 @@ class Diagnose(Base):
         self.assertEqual(only_script["channel"], "game.script")
 
     def test_suspects_ranked_with_tests(self):
-        from twex import gamelog
+        from twit import gamelog
         last = diagnose.last_error(gamelog.parse(LOG))
         log_rep = {"problems": [{"level": "error", "message": "Couldn't load battle_models.modeldb"}],
                    "crash": {"summary": ["The game crashed.", "It was loading battle models (battle_models.modeldb)."]},
@@ -269,32 +269,32 @@ class Diagnose(Base):
 
 
 class Agents(Base):
-    """The M2EX modding agent (twex-agent by KingSav3ge / Ian Cameron), which replaced the nine twex-* agents."""
+    """The M2EX modding agent (twit-agent by KingSav3ge / Ian Cameron), which replaced the nine twit-* agents."""
 
     def test_the_lead_and_its_helpers(self):
         got = agents.available()
         self.assertEqual(len(got), 33)
-        self.assertEqual((got[0]["name"], got[0]["role"]), ("twex-modder", "lead"))
+        self.assertEqual((got[0]["name"], got[0]["role"]), ("twit-modder", "lead"))
         self.assertEqual({a["role"] for a in got[1:]}, {"helper"})
         names = {a["name"] for a in got}
         for old in ("validator", "crash-debugger", "cartographer", "strat-planner", "roster-merger",
                     "modeldb-surgeon", "unit-balancer", "text-localizer", "art-director"):
-            self.assertIn("twex-" + old, names)          # Rovdyr's nine, carried on as helpers
-        self.assertTrue({"twex-script-author", "twex-engine-builder", "twex-ai-tuner", "twex-engine-settings",
-                         "twex-unit-features", "twex-senate-designer", "twex-sim-analyst", "twex-ui-designer",
-                         "twex-release-packager", "twex-porter", "twex-cai-designer", "twex-bai-designer"} <= names)
+            self.assertIn("twit-" + old, names)          # Rovdyr's nine, carried on as helpers
+        self.assertTrue({"twit-script-author", "twit-engine-builder", "twit-ai-tuner", "twit-engine-settings",
+                         "twit-unit-features", "twit-senate-designer", "twit-sim-analyst", "twit-ui-designer",
+                         "twit-release-packager", "twit-porter", "twit-cai-designer", "twit-bai-designer"} <= names)
         for a in got:
             self.assertTrue(a["description"], a)
-        self.assertEqual(agents.version(), "1.7.2")
+        self.assertEqual(agents.version(), "1.7.3")
         self.assertFalse(list(Path(agents.__file__).parent.glob("*.md")))   # the old loose agents are gone
 
-    def test_every_twex_tool_the_agent_names_is_served(self):
+    def test_every_twit_tool_the_agent_names_is_served(self):
         import re
-        from twex.mcp.server import TOOLS
+        from twit.mcp.server import TOOLS
         named = set()
         for p in agents.PLUGIN.rglob("*.md"):
-            named |= set(re.findall(r"\btwex_[a-z_]+[a-z]\b", p.read_text("utf-8")))
-        named.discard("twex_launch")
+            named |= set(re.findall(r"\btwit_[a-z_]+[a-z]\b", p.read_text("utf-8")))
+        named.discard("twit_launch")
         self.assertEqual(sorted(named - set(TOOLS)), [])
 
     def test_install_is_a_plan_then_a_save(self):
@@ -304,43 +304,43 @@ class Agents(Base):
         self.assertFalse(dry["saved"])
         rels = [c["file"] for c in dry["plan"]["changes"]]
         self.assertEqual(len([r for r in rels if r.startswith(".claude/agents/")]), 33)
-        self.assertIn(".claude/skills/twex-modding/SKILL.md", rels)
+        self.assertIn(".claude/skills/twit-modding/SKILL.md", rels)
         self.assertFalse((proj / ".claude").exists())
-        done = actions.agents_install(proj, ["twex-validator"], do_save=True)
-        self.assertTrue((proj / ".claude/agents/twex-validator.md").is_file())
-        self.assertTrue((proj / ".claude/skills/twex-modding/references/data-files.md").is_file())
-        self.assertEqual(done["agents"], ["twex-validator"])
-        self.assertIn("Nothing would change", actions.agents_install(proj, ["twex-validator"])["note"])
+        done = actions.agents_install(proj, ["twit-validator"], do_save=True)
+        self.assertTrue((proj / ".claude/agents/twit-validator.md").is_file())
+        self.assertTrue((proj / ".claude/skills/twit-modding/references/data-files.md").is_file())
+        self.assertEqual(done["agents"], ["twit-validator"])
+        self.assertIn("Nothing would change", actions.agents_install(proj, ["twit-validator"])["note"])
         with self.assertRaises(ValueError):
             actions.agents_install(proj, ["nobody"])
 
     def test_plugin_folder(self):
-        dest = self.tmp / "twex-agent"
+        dest = self.tmp / "twit-agent"
         dry = actions.agents_plugin(dest)
         self.assertFalse(dry["saved"])
         self.assertFalse(dest.exists())
         rels = {c["file"] for c in dry["plan"]["changes"]}
-        for rel in (".claude-plugin/marketplace.json", "plugins/twex-agent/.claude-plugin/plugin.json",
-                    "plugins/twex-agent/hooks/guard.py", "plugins/twex-agent/agents/twex-modder.md",
-                    "managed-agent/agents/twex-modding-agent.md", "TWEX-FEEDBACK.md"):
+        for rel in (".claude-plugin/marketplace.json", "plugins/twit-agent/.claude-plugin/plugin.json",
+                    "plugins/twit-agent/hooks/guard.py", "plugins/twit-agent/agents/twit-modder.md",
+                    "managed-agent/agents/twit-modding-agent.md", "TWEX-FEEDBACK.md"):
             self.assertIn(rel, rels)
         done = actions.agents_plugin(dest, do_save=True)
         self.assertTrue(done["saved"])
-        self.assertEqual((dest / "plugins/twex-agent/hooks/guard.py").read_bytes(),
+        self.assertEqual((dest / "plugins/twit-agent/hooks/guard.py").read_bytes(),
                          (agents.PLUGIN / "hooks/guard.py").read_bytes())
-        self.assertIn("claude plugin install twex-agent@tidemarch-local", done["then"])
+        self.assertIn("claude plugin install twit-agent@tidemarch-local", done["then"])
 
     def test_mcp_and_cli(self):
         reply = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                        "params": {"name": "twex_agents_list", "arguments": {}}})
+                        "params": {"name": "twit_agents_list", "arguments": {}}})
         body = json.loads(reply["result"]["content"][0]["text"])
-        self.assertEqual((len(body["agents"]), body["lead"]), (33, "twex-modder"))
-        from twex.cli import main
+        self.assertEqual((len(body["agents"]), body["lead"]), (33, "twit-modder"))
+        from twit.cli import main
         import contextlib
         import io
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = main(["agents", "install", str(self.tmp), "--only", "twex-validator,twex-cartographer"])
+            code = main(["agents", "install", str(self.tmp), "--only", "twit-validator,twit-cartographer"])
         self.assertEqual(code, 0)
         changes = json.loads(out.getvalue())["plan"]["changes"]
         self.assertEqual(len([c for c in changes if c["file"].startswith(".claude/agents/")]), 2)

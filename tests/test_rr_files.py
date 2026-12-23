@@ -1,8 +1,8 @@
-"""Rome Remastered's toggles/, feral_descr_* files and JSON descr_sm_resources.txt (twex.formats.rrfiles)."""
+"""Rome Remastered's toggles/, feral_descr_* files and JSON descr_sm_resources.txt (twit.formats.rrfiles)."""
 import unittest
 
-from twex import actions
-from twex.formats import feraljson, rrfiles
+from twit import actions
+from twit.formats import feraljson, rrfiles
 
 from .test_check import Base
 
@@ -249,7 +249,7 @@ EDB_TRAPS = """building chain_a
 
 class EdbLevels(Base):
     def test_parse(self):
-        from twex.formats import moddata
+        from twit.formats import moddata
         ch = moddata.parse_edb_levels(EDB_TRAPS)[0]
         self.assertEqual(ch.levels, ["a0", "a1", "a2", "a3"])
         self.assertEqual([t for t, _ in ch.defined["a0"].upgrades], ["a1", "a0", "zz"])
@@ -270,7 +270,7 @@ class EdbLevels(Base):
 
 class VoiceSets(unittest.TestCase):
     def test_unit_audio_sets_count(self):
-        from twex.sound import descr
+        from twit.sound import descr
         text = ('local audio = require("game.unitAudio");\naudio.defineSet("archers", ["a.wav"]);\n'
                 'campaignVoice.defineSet("old", ["b.wav"])\n')
         self.assertEqual(descr.SET_RE.findall(text), ["archers", "old"])

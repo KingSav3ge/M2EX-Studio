@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions
-from twex.engine import detect
+from twit import actions
+from twit.engine import detect
 
 
 def fake_source(root: Path) -> Path:

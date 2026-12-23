@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from twex import CREDITS
-from twex.cli import main
-from twex.mcp.server import TOOLS, handle
+from twit import CREDITS
+from twit.cli import main
+from twit.mcp.server import TOOLS, handle
 
 from . import fixtures
 
@@ -98,21 +98,21 @@ class McpTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in listed if not t["name"].startswith("studio_")], list(TOOLS))
         self.assertGreaterEqual(sum(t["name"].startswith("studio_") for t in listed), 35)   # the map editor's
         self.assertTrue(all(t["inputSchema"]["type"] == "object" for t in listed))
-        self.assertEqual(self.call("twex_about")[1]["credits"], CREDITS)
-        self.assertEqual(self.call("twex_detect_game", mod=self.rex)[1]["game"], "rex")
-        self.assertEqual(self.call("twex_campaign", mod=self.rex)[1]["counts"]["factions"], 3)
-        bad, res = self.call("twex_sim_run", mod=self.rex, turns=10, seed=2, events=False)
+        self.assertEqual(self.call("twit_about")[1]["credits"], CREDITS)
+        self.assertEqual(self.call("twit_detect_game", mod=self.rex)[1]["game"], "rex")
+        self.assertEqual(self.call("twit_campaign", mod=self.rex)[1]["counts"]["factions"], 3)
+        bad, res = self.call("twit_sim_run", mod=self.rex, turns=10, seed=2, events=False)
         self.assertFalse(bad)
         self.assertNotIn("events", res)
-        self.assertEqual(self.call("twex_sim_batch", mod=self.rex, turns=10, runs=3)[1]["runs"], 3)
-        self.assertIn("war_chance", self.call("twex_sim_config")[1])
+        self.assertEqual(self.call("twit_sim_batch", mod=self.rex, turns=10, runs=3)[1]["runs"], 3)
+        self.assertIn("war_chance", self.call("twit_sim_config")[1])
 
     def test_errors_are_answers(self):
-        self.assertTrue(self.call("twex_campaign", mod=self.tmp.name + "/none")[0])
-        bad, res = self.call("twex_sim_run", mod=self.rex, turnz=3)
+        self.assertTrue(self.call("twit_campaign", mod=self.tmp.name + "/none")[0])
+        bad, res = self.call("twit_sim_run", mod=self.rex, turnz=3)
         self.assertTrue(bad)
         self.assertIn("turnz", res["error"])
-        self.assertIn("missing", self.call("twex_campaign")[1]["error"])
+        self.assertIn("missing", self.call("twit_campaign")[1]["error"])
         self.assertIn("error", handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "x"}}))
         self.assertIn("error", handle({"jsonrpc": "2.0", "id": 3, "method": "nope"}))
         self.assertIsNone(handle({"jsonrpc": "2.0", "method": "notifications/initialized"}))
@@ -121,13 +121,13 @@ class McpTests(unittest.TestCase):
         msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
                 {"jsonrpc": "2.0", "method": "notifications/initialized"},
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                 "params": {"name": "twex_sim_run", "arguments": {"mod": self.rex, "turns": 5}}}]
-        proc = subprocess.run([sys.executable, "-m", "twex", "mcp"], capture_output=True, text=True, timeout=60,
+                 "params": {"name": "twit_sim_run", "arguments": {"mod": self.rex, "turns": 5}}}]
+        proc = subprocess.run([sys.executable, "-m", "twit", "mcp"], capture_output=True, text=True, timeout=60,
                               input="".join(json.dumps(m) + "\n" for m in msgs) + "not json\n",
                               env={**os.environ, "PYTHONPATH": SRC})
         replies = [json.loads(line) for line in proc.stdout.splitlines()]
         self.assertEqual([r.get("id") for r in replies], [1, 2, None])
-        self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "twex")
+        self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "twit")
         self.assertEqual(json.loads(replies[1]["result"]["content"][0]["text"])["turns_run"] > 0, True)
         self.assertEqual(replies[2]["error"]["code"], -32700)
 

@@ -1,6 +1,6 @@
 # Walkthrough: from an empty folder to a checked campaign, and repairing a mod
 
-Every step here was run with twex 0.3.0 on copies (see [FIELD_NOTES.md](FIELD_NOTES.md) for what
+Every step here was run with twit 0.3.0 on copies (see [FIELD_NOTES.md](FIELD_NOTES.md) for what
 came out). `GAME` stands for the game folder: the Rome folder with `REX.exe`, or the Medieval II
 folder with `M2EX.exe`. Commands print JSON; put `--text` first for a summary.
 
@@ -9,7 +9,7 @@ folder with `M2EX.exe`. Commands print JSON; put `--text` first for a summary.
 A REX mod is a folder beside `REX.exe`, started with `REX.exe -mod:<name>`.
 
 ```
-twex new mod GAME gaul_rising --game rex --base-data GAME --from-campaign imperial_campaign --script gaul_rising
+twit new mod GAME gaul_rising --game rex --base-data GAME --from-campaign imperial_campaign --script gaul_rising
 ```
 
 That is a dry run: it lists `gaul_rising.bat`, `README.txt`, the campaign's `descr_strat.txt`
@@ -18,14 +18,14 @@ copied from the game and `script/modules/gaul_rising.nut`. Add `--save` to creat
 archives). A mod holds only the files it changes, so nothing else is copied.
 
 ```
-twex check gaul_rising --base-data GAME
-twex --text campaign gaul_rising --base-data GAME
+twit check gaul_rising --base-data GAME
+twit --text campaign gaul_rising --base-data GAME
 ```
 
-Change the start. `twex strat ops` lists the operations with an example of each.
+Change the start. `twit strat ops` lists the operations with an example of each.
 
 ```
-twex strat edit gaul_rising --base-data GAME '[
+twit strat edit gaul_rising --base-data GAME '[
   {"op": "faction_field", "faction": "gauls", "key": "denari", "value": 12000},
   {"op": "set_value", "key": "start_date", "value": "-280 summer"}]'
 ```
@@ -37,7 +37,7 @@ the whole edit, and so does a result that would no longer read cleanly.
 Compare the balance before and after:
 
 ```
-twex sim batch gaul_rising --base-data GAME --turns 60 --runs 50
+twit sim batch gaul_rising --base-data GAME --turns 60 --runs 50
 ```
 
 The simulator needs `map_regions.tga` and `descr_regions.txt` from the mod or the base data to
@@ -49,8 +49,8 @@ every other, which is only good for a rough look.
 An M2EX mod sits in the game's `mods` folder and is started through its `.cfg` file.
 
 ```
-twex new mod GAME/mods northern_crown --game m2ex --base-data GAME --from-campaign imperial_campaign --script crown --script-kind plugin --save
-twex strat edit GAME/mods/northern_crown --base-data GAME '[
+twit new mod GAME/mods northern_crown --game m2ex --base-data GAME --from-campaign imperial_campaign --script crown --script-kind plugin --save
+twit strat edit GAME/mods/northern_crown --base-data GAME '[
   {"op": "faction_field", "faction": "england", "key": "denari", "value": 15000},
   {"op": "relation", "faction": "england", "target": "scotland", "kind": "at_war_with"}]' --save
 ```
@@ -61,8 +61,8 @@ twex strat edit GAME/mods/northern_crown --base-data GAME '[
 An old text campaign script becomes a Squirrel module with Warrior_Queen's converter:
 
 ```
-twex script convert campaign_script.txt --game m2ex --mod GAME/mods/northern_crown --save
-twex script check GAME/mods/northern_crown
+twit script convert campaign_script.txt --game m2ex --mod GAME/mods/northern_crown --save
+twit script check GAME/mods/northern_crown
 ```
 
 The conversion report says what it mapped; read it, because what the converter can't map it
@@ -71,19 +71,19 @@ lists instead of dropping.
 ## 3. Triage and repair
 
 ```
-twex copy broken_mod work_copy                 # never repair the only copy
-twex triage work_copy --base-data GAME
+twit copy broken_mod work_copy                 # never repair the only copy
+twit triage work_copy --base-data GAME
 ```
 
 Triage gives the findings worst first, the game's last log and crash report if the mod is in a
 game folder (or `--log` names one), and `do_first`. Then:
 
 ```
-twex fix work_copy all --base-data GAME        # what the automatic fixes would write
-twex fix work_copy all --base-data GAME --save
-twex --text check work_copy --base-data GAME   # what is left needs a person
-twex history work_copy
-twex undo work_copy <entry>                    # if the fix was not what you wanted
+twit fix work_copy all --base-data GAME        # what the automatic fixes would write
+twit fix work_copy all --base-data GAME --save
+twit --text check work_copy --base-data GAME   # what is left needs a person
+twit history work_copy
+twit undo work_copy <entry>                    # if the fix was not what you wanted
 ```
 
 Three fixes exist so far: missing unit names, missing campaign lists, strings files that aren't
@@ -93,13 +93,13 @@ defines stays a finding for a person to settle.
 ## 4. Engine work
 
 ```
-twex engine doctor                              # can this machine build
-twex engine source SOURCE                       # is the checkout complete; shared-data rules
-twex engine plan SOURCE --game rex --config Release --package --first-time
-twex engine status GAME                         # which build is installed (commit from the exe)
-twex engine install SOURCE/release_rtw GAME     # a dry run; --save writes, undo puts the old build back
-twex script api-diff m2ex rex --engine-source SOURCE     # what one port's API has that the other lacks
-twex script api-diff shipped m2ex --engine-source SOURCE # how far twex's API file is behind
+twit engine doctor                              # can this machine build
+twit engine source SOURCE                       # is the checkout complete; shared-data rules
+twit engine plan SOURCE --game rex --config Release --package --first-time
+twit engine status GAME                         # which build is installed (commit from the exe)
+twit engine install SOURCE/release_rtw GAME     # a dry run; --save writes, undo puts the old build back
+twit script api-diff m2ex rex --engine-source SOURCE     # what one port's API has that the other lacks
+twit script api-diff shipped m2ex --engine-source SOURCE # how far twit's API file is behind
 ```
 
 `plan` runs nothing; the engines build on Windows with MSVC, and on Linux the M2TW Build Tool
@@ -107,5 +107,5 @@ drives a Windows VM for it.
 
 ## The same from an assistant
 
-Every command above is an MCP tool of the same name with `twex_` in front (`twex_check`,
-`twex_strat_edit`, ...). Tools that write take `save`; without it they return the plan.
+Every command above is an MCP tool of the same name with `twit_` in front (`twit_check`,
+`twit_strat_edit`, ...). Tools that write take `save`; without it they return the plan.

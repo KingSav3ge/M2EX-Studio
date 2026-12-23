@@ -1,5 +1,5 @@
-"""Campaign AI and battle AI (twex/ai): reading, checks, the decision tester, presets, profiles,
-battle settings and formations. All on files written here; DLVA, when TWEX_DLVA_MOD names its
+"""Campaign AI and battle AI (twit/ai): reading, checks, the decision tester, presets, profiles,
+battle settings and formations. All on files written here; DLVA, when TWIT_DLVA_MOD names its
 live-mod folder, is read too."""
 import json
 import os
@@ -7,11 +7,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions
-from twex.ai import bai, cai, cai_eval, formations, presets, schema
-from twex.formats import xmlspan
-from twex.formats.text import TextDoc
-from twex.mcp import server
+from twit import actions
+from twit.ai import bai, cai, cai_eval, formations, presets, schema
+from twit.formats import xmlspan
+from twit.formats.text import TextDoc
+from twit.mcp import server
 from . import fixtures_full as ff
 
 CAI = """<?xml version="1.0"?>
@@ -331,7 +331,7 @@ class Building(Base):
         actions.ai_cai_build(self.mod, "steady", "defensive", factions=["france"], do_save=True)
         actions.ai_profile_export(self.mod, "steady", lib, notes="for tests", personas_of="france", do_save=True)
         prof = json.loads(lib.read_text("utf-8"))
-        self.assertEqual(prof["format"], "twex.cai-profile/1")
+        self.assertEqual(prof["format"], "twit.cai-profile/1")
         self.assertEqual(prof["personas"]["troops"], "henry")
         other = ff.make_m2ex_mod(self.tmp / "other")
         (other / "data" / cai.FILE_M2EX).write_bytes(crlf(CAI))
@@ -346,7 +346,7 @@ class Building(Base):
         lab = presets.build_label("x", "balanced")
         lab, _ = cai.edit_label(lab, [{"op": "target", "faction": "byzantium", "stance": "rival"}])
         p = self.tmp / "p.json"
-        from twex.ai import manage
+        from twit.ai import manage
         p.write_text(json.dumps(manage.cai_profile(lab)), encoding="utf-8")
         with self.assertRaises(ValueError) as e:
             actions.ai_profile_import(self.mod, p)
@@ -422,13 +422,13 @@ class Battle(Base):
 
 class Surface(Base):
     def test_mcp_tools_and_cli(self):
-        ai_tools = [n for n in server.TOOLS if n.startswith("twex_ai_")]
+        ai_tools = [n for n in server.TOOLS if n.startswith("twit_ai_")]
         self.assertEqual(len(ai_tools), 24)
-        r = server.handle({"id": 1, "method": "tools/call", "params": {"name": "twex_ai_cai_explain", "arguments": {
+        r = server.handle({"id": 1, "method": "tools/call", "params": {"name": "twit_ai_cai_explain", "arguments": {
             "mod": str(self.mod), "label": "default", "situation": {"stance": "AtWar"}}}})
         self.assertFalse(r["result"]["isError"])
         self.assertIn("invade_none", r["result"]["content"][0]["text"])    # entry 3 stops it: entry 4 is hidden
-        from twex import cli
+        from twit import cli
         import io
         import contextlib
         buf = io.StringIO()
@@ -438,10 +438,10 @@ class Surface(Base):
         self.assertEqual(json.loads(buf.getvalue())["situations"], 1728)
 
 
-@unittest.skipUnless(os.environ.get("TWEX_DLVA_MOD"), "TWEX_DLVA_MOD names DLVA's live-mod folder")
+@unittest.skipUnless(os.environ.get("TWIT_DLVA_MOD"), "TWIT_DLVA_MOD names DLVA's live-mod folder")
 class Dlva(unittest.TestCase):
     def test_reads_and_checks(self):
-        mod = os.environ["TWEX_DLVA_MOD"]
+        mod = os.environ["TWIT_DLVA_MOD"]
         o = actions.ai_overview(mod)
         self.assertGreater(len(o["cai"]["labels"]), 100)
         r = actions.check(mod, only=["ai"], limit=0)
@@ -456,7 +456,7 @@ if __name__ == "__main__":
 
 class StalematePeace(unittest.TestCase):
     def test_even_war_asks_for_peace_only_with_the_knob(self):
-        from twex.ai import cai_eval, presets
+        from twit.ai import cai_eval, presets
         sit = {"stance": "AtWar", "frontline_balance": 1.0, "military_balance": 1.0, "rand": 0.1}
         plain = cai_eval.evaluate(presets.build_label("x", "balanced"), sit)
         self.assertFalse(plain["attitude"]["want_peace"])

@@ -15,10 +15,10 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
 from fixtures import A_RGB, B_RGB, make_mod  # noqa: E402
-from twex.studio.edit import save  # noqa: E402
-from twex.studio.game import vocab  # noqa: E402
-from twex.studio.ui.render import Renderer  # noqa: E402
-from twex.studio.ui.window import MainWindow  # noqa: E402
+from twit.studio.edit import save  # noqa: E402
+from twit.studio.game import vocab  # noqa: E402
+from twit.studio.ui.render import Renderer  # noqa: E402
+from twit.studio.ui.window import MainWindow  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 NOMOD = Qt.KeyboardModifier.NoModifier
@@ -69,7 +69,7 @@ class WindowTest(unittest.TestCase):
 
     # -----------------------------------------------------------------
     def test_fix_everything_button(self):
-        from twex.studio.edit import paint
+        from twit.studio.edit import paint
         paint._write(self.doc, "regions", np.array([5]), np.array([20]), vocab.SETTLEMENT_RGB)
         before = len(self.doc.undo_steps)
         self.assertTrue(self.win.problems.fix_all_btn.isVisibleTo(self.win.problems))
@@ -204,7 +204,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.win.doc.regions_file.get("B_Province").farming, 4)
 
     def test_new_province_dialog(self):
-        from twex.studio.ui import window as wmod
+        from twit.studio.ui import window as wmod
         orig = wmod.NewProvinceDialog.exec
 
         def fake_exec(dlg):

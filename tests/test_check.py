@@ -1,10 +1,10 @@
-"""twex check and twex fix on the two test mods, whole and then broken one way at a time."""
+"""twit check and twit fix on the two test mods, whole and then broken one way at a time."""
 import codecs
 from pathlib import Path
 import tempfile
 import unittest
 
-from twex import actions, save
+from twit import actions, save
 
 from . import fixtures_full as ff
 
@@ -219,7 +219,7 @@ class RomeFiles(Base):
 
 class MapRules(Base):
     def paint(self, mod, changes):
-        from twex.formats.tga import Image, read_tga, write_tga
+        from twit.formats.tga import Image, read_tga, write_tga
         p = mod / "data/world/maps/base/map_regions.tga"
         img = read_tga(p)
         rgb = bytearray(img.rgb)
