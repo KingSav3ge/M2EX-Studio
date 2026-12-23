@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 215 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 218 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -69,6 +69,7 @@ TWEX 1.3 serves 215 `twex_*` tools and, when numpy and Pillow are installed, the
 | A unit or battle model in 3D: its parts, poses, a picture | `twex_models_show` (`models show`) | what, faction, out, parts, pose, yaw, pitch |
 | Unit cards and info pictures drawn from the units' models | `twex_models_cards` (`models cards`) | units, faction, kinds, overwrite; dry run first |
 | A new battle model from parts of several (not proven in the game: say so) | `twex_models_mix` (`models mix`) | name, base, take, drop, weapons_from; dry run first |
+| Battle models whose sprite isn't there, or sprites for a new model (not seen in a battle yet: say so) | `twex_models_sprites` (`models sprites`) | what (units, models or one .spr), missing, faction; dry run first |
 | The campaign map in 3D around a place, as a picture to look at | `twex_places_map` (`places map`) | at, span, yaw, pitch, colours, relief, out |
 | Places on the campaign map and their models | `twex_places_show` (`places show`) | kind, find, own |
 | A model of its own for one settlement, port, fort, watchtower or resource, or scenery (not proven in the game: say so) | `twex_places_set`, `twex_places_clear` (`places set`, `places clear`) | place, model, second, also, size, turn, lift, picture; dry run first |
@@ -89,9 +90,11 @@ TWEX 1.3 serves 215 `twex_*` tools and, when numpy and Pillow are installed, the
 | Convert campaign scripts | `twex_script_convert` (`script convert`, `script profiles`) | src, game, out or mod+save |
 | New script / check scripts | `twex_script_new` (`script new`), `twex_script_check` (`script check`) | name, kind: module/plugin |
 | Ian's script templates (67 for M2EX, 61 for REX) | `twex_script_templates` (`script templates`), `twex_script_template` (`script template`), `twex_script_template_add` (`script template-add`) | game (m2ex or rex, default m2ex) on all three; query; name, source (also docs: load_modules, ui_main_patch, edct_patterns, notes, guide); folder (the game folder: modules go in script/<set>, the loader in script/modules), names, with_optional, save |
+| A script template's settings (prices, chances, lists) read and changed without touching its code | `twex_script_settings` (`script settings`) | folder, name, values, game, save |
 | The templates' Squirrel checkers | `twex_script_lint` (`script lint`) | path, checks: pitfalls lint freevars, strict |
 | Feature use in a mod (testing hub) | `twex_feature_scan` (`features`) | mod, used_only |
 | Test packs (testing hub format) | `twex_testpack_new`, `twex_testpack_check`, `twex_testpack_list`, `twex_testpack_install`, `twex_testpack_report` (`testpack new`, `testpack check`, `testpack list`, `testpack install`, `testpack report`) | folder, id, engine, install: overlay/modfolder, features, tests; pack, dest, game_dir, result; install saves with undo; the report is text for the user to paste |
+| Small mods to try TWEX's own unproven changes in the game (the user starts it, not you) | `twex_testpack_kit` (`testpack kit`) | folder, base_data, which, game, save |
 | Balance and what-ifs | `twex_sim_run`, `twex_sim_batch`, `twex_sim_diff`, `twex_sim_config` (`sim run`, `sim batch`, `sim diff`, `sim config`) | turns, runs, overrides, against, config.parts (CLI `--without`, `--with`); with the part `cai` on (default), M2EX factions go to war by their campaign AI labels; `cai_scale` (off) is the other reading, which scales the simulator's odds by each label: use one, not both |
 | Test data (baselines) | `twex_sim_baseline`, `twex_sim_baseline_compare` (`sim baseline`, `sim baseline-compare`) | runs, turns, checkpoints, label, jobs; `--sheet` writes a CSV for numbers from a real campaign of the same start |
 | Engine build readiness | `twex_engine_doctor`, `twex_engine_source`, `twex_engine_plan` (`engine doctor`, `engine source`, `engine plan`) | source, game, config |

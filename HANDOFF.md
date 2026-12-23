@@ -42,18 +42,26 @@ was read or used: the forms come from the feature lists, the file formats and th
   bones go by number, not by the names in the mesh's bone map (DLVA's heavy horse has a man's names in it); weapon and
   shield bones go by name with the hand their weapon skeleton starts from; both texture sheets share one set of
   coordinates, the figure's left of 0.5. All 2,369 `.mesh` files of the installed DLVA read and write back the same.
-- A mixed model's textures are stacked, so parts keep their pictures; sprites stay the first model's. Milkshape files
-  aren't merged: `mix` works on `.mesh`, and the engine's own converters make those.
+- A mixed model's textures are stacked, so parts keep their pictures.
 - Fifth part: `campaign/map3d.py` (the map drawn with `anim/view3d.py`), `campaign/places.py` (own models), `anim/casgeo.py`
   (`place`, `retexture`, `materials`), `gui/map3d_page.py`. One tile is one unit; heights are drawn at 0.0006 of a metre in
-  Medieval II and 0.0003 in Rome; a port turns to the sea tile beside it. Not drawn: the mountains' rock, trees, roads, snow.
+  Medieval II and 0.0003 in Rome; a port turns to the sea tile beside it.
 - `twex_places.nut` is both the script and the list, a row a place with the map's size, because scripts can't ask for the
   campaign's name. The engines don't save these models, so it sets them again at `campaignMapLoaded`. There is no call for one
   bridge: `places bridge` replaces the file for all bridges over a kind of road.
+- Seventh part: `campaign/scenery.py` (rock, trees, roads, characters; its heading says what is the game's own choice),
+  `campaign/sprites.py` (`.spr` files and their sheets), `anim/ms3d.py` with `mixparts.from_ms3d`, `script/settings.py`,
+  `campaign/testkit.py`. Milkshape's x is mirrored and its triangles run the other way round; checked on a war wagon that the
+  game's tools made both ways: positions, texture places, normals and weights come out the same.
+- `script/settings.py` finds a template's settings by its tables' names (DATA, CFG, CONFIG, SETTINGS) and top-level names in
+  capitals, tables inside them too, and changes the value's own characters only.
+- `testkit.py` needs a game folder with unpacked data. All six were built from an installed Medieval II and `twex check` found
+  no fault that the game's own files don't have. None has been started in the game: that is the next step for whoever plays.
+- 24 of the 1,560 battle models of the installed DLVA name a sprite that isn't there. Nothing was changed.
 - Not in yet: Rome's `descr_beliefs.txt`.
 - Tests: tests/test_campaign_editors.py, tests/test_campaign_batch2.py, tests/test_campaign_batch3.py, tests/test_campaign_models.py, tests/test_campaign_map3d.py,
-  tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
-  the game.
+  tests/test_campaign_scenery.py, tests/test_script_settings.py, tests/test_campaign_testkit.py, tests/test_gui_campaign.py,
+  tests/studio/test_dataedit.py. Nothing was tried in the game.
 
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files
 

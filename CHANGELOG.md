@@ -29,9 +29,13 @@ Four editors on a new window page, **Campaign editors**, each with a command and
   and redraw a map picture with known corners to lie over it.
 - Unit models in 3D (`twex models`, and a **Unit models** tab to turn and zoom them): a unit in a faction's textures, in any
   pose of its skeleton, on its mount, weapons in hand. Unit cards and info pictures are drawn from it for every owner that
-  lacks them. A new Medieval II battle model can be made from parts of several; TWEX says that it isn't proven in the game.
+  lacks them, siege engines with their crew and ships included. A new Medieval II battle model can be made from parts of
+  several, also from Milkshape `.ms3d` files; TWEX says that it isn't proven in the game.
+- Unit sprites (`twex models sprites`): which battle models name a sprite that isn't there, and drawing them from the model.
+  A mixed model gets its own. None has been seen in a battle yet.
 - The campaign map in 3D (`twex places map`, and a **Map in 3D** tab to move, turn and zoom it): the ground from heights, ground
-  types and climates, rivers, borders, owners, and the models of settlements, ports, forts, watchtowers and resources.
+  types and climates, rivers, borders, owners, mountain rock, trees in summer or winter, roads and bridges, and the models of
+  settlements, ports, forts, watchtowers, resources and characters.
 - A campaign map model of its own for one settlement, port, fort, watchtower or resource, or scenery on empty ground
   (`twex places`), through a script TWEX writes for M2EX and REX; and other models for the map's bridges. Not proven in
   the game yet.
@@ -39,6 +43,12 @@ Four editors on a new window page, **Campaign editors**, each with a command and
   the same land on up to 8 times as many tiles each way. Every coordinate in the campaigns, events, disasters, script lines,
   historic battles and custom battle places moves with it, and maps with `map_heights.hgt` can now be resized too. Squirrel and
   Lua scripts that may hold coordinates are listed. Not proven in the game yet.
+- Script templates: their settings as fields to fill in (`twex script settings`, and a box on the Script templates page), with
+  each one's meaning and shipped value. Only the values change in the script.
+- Small test mods for what only the game can prove (`twex testpack kit`), each with a list of what to look for.
+- `twex check` reads a `battle_models.modeldb` that is written on one line. It reported every unit's model as missing.
+- A map edit in a mod without a names file of its own no longer leaves an empty one, which would have hidden the game's
+  names of regions and settlements.
 - `.mesh` files whose first list has an object number are read and written back unchanged. Most of DLVA's are such files.
 - The building form's recruit table can be narrowed by unit name and by the factions a line is open to.
 - The simulator, `twex check`, `twex campaign` and mod comparisons count the units in a settlement's own `garrisoned_army`.

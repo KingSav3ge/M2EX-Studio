@@ -198,14 +198,30 @@ made. Rome's `.cas` soldiers are drawn as they were made.
 `cards` draws the unit cards (48x64, see-through) and info pictures (160x210, or the size the faction's others have) that
 are missing, for every owner of every unit. `--unit` and `--faction` narrow it, `--overwrite` also replaces those that are
 there, `--background` takes a colour or a picture for the info pictures. It stops after 300 pictures unless `--most` says
-otherwise. Ships and siege engines are left out.
+otherwise. A siege engine is drawn with its crew beside it. A ship is drawn from its faction's ship on the campaign map, as
+battles have none; `--ship` names another model.
 
 `mix` makes a new Medieval II battle model: the first model, with parts taken from others or left out. It writes a `.mesh`
 for each distance, joins the models' textures into one sheet a side, and adds an entry to `battle_models.modeldb`. The
-models must have the same body skeleton. **The result is not proven game-ready.** Nobody has seen it in a battle, far away it
-still shows the first model's sprite, and seams between parts may show. Try it in a custom battle before you release it.
+models must have the same body skeleton. It also draws the new model's sprites, which a battle shows far away
+(`--no-sprites` keeps the first model's). **The result is not proven game-ready.** Nobody has seen it in a battle, and seams
+between parts may show. Try it in a custom battle before you release it.
 A weapon of another kind needs `--weapons-from`, the model whose skeletons and way of fighting the new one gets. To use
 the model, name it in a unit's `soldier` and `armour_ug_models` lines.
+
+    twex models mix MOD crested_knight feudal_knights --take C:/work/helm.ms3d:Helmet --skin C:/work/helm.png --out new.png
+
+A part can also come from a Milkshape file (`.ms3d`). Its picture is the one the file names, if that lies beside it, or `--skin`.
+The file must use the game's bones. It has one level of detail, so the part looks the same at every distance, and without a
+normal map beside it the part has a flat one.
+
+    twex models sprites MOD                              (which battle models name a sprite that isn't there)
+    twex models sprites MOD --missing --save             (draw those)
+    twex models sprites MOD "Feudal Knights" --faction france --out sheet.png --save
+
+`sprites` draws the small flat pictures a battle shows instead of a far-away model: its walk, run, attack and other
+movements from four sides, from the model's own clips. With a `.spr` file it shows what is in it. They look close to
+the game's own beside each other, but none of them has been seen in a battle yet.
 
 ## The campaign map in 3D: `twex places map`
 
@@ -213,13 +229,15 @@ the model, name it in a unit's `soldier` and `armour_ug_models` lines.
     twex places map MOD --across 400 --colours owners --pitch 65 --out europe.png
 
 Draws the map around a settlement or region, `port:NAME`, or a tile `x,y`: the ground from the map's heights, ground types
-and climates, with rivers, borders, and the models of the settlements, ports, forts, watchtowers and resources there at the
-start of the campaign. Wider than 130 tiles, places are pins. `--colours` also takes `regions` and `owners`, `--relief 3`
+and climates, with rivers, borders, mountain rock, trees, roads with their bridges, and the models of the settlements, ports, forts,
+watchtowers, resources and characters there at the start of the campaign. `--winter` shows the climates that have a winter in
+theirs, and `--without trees` (or `mountains`, `roads`, `characters`) leaves something out. Wider than 130 tiles, places are pins. `--colours` also takes `regions` and `owners`, `--relief 3`
 makes hills three times as high, `--only port` leaves the rest out. In the window, the **Map in 3D** tab shows it: drag to
 move, right button to turn and tilt, wheel to go nearer, click a place to choose it.
 
-It is not the game's picture. The mountains' rock, trees, roads and snow aren't drawn, nor are characters. TWEX draws
-without a graphics card, so a view that moves is coarse and sharpens when it stops.
+It is not the game's picture. Which rock, trees, road and bridge models are used comes from the mod's files. Where each tree
+stands, how the rock is turned and the line of a road are worked out by the game while it runs, so there TWEX's picture is
+like the game's, not the same. TWEX draws without a graphics card, so a view that moves is coarse and sharpens when it stops.
 
 ## A model for one place: `twex places`
 
@@ -273,3 +291,13 @@ when its latitudes are evenly spaced; web maps are Mercator. A map in no regular
 projection doesn't fit any box; then give the towns again with `--town London=51.51,-0.13` (as often as needed), and the
 picture is bent to pass through them. Show it on the Map page with View > Tracing picture. Nothing
 is downloaded.
+
+## Try it in the game: `twex testpack kit`
+
+    twex testpack kit C:/work/tests --base-data GAME --save
+    twex testpack kit C:/work/tests --base-data GAME --only mixed-model --only larger-map --save
+
+Some of these changes can only be proven in the game. This makes a small mod for each of them, from the game folder's own
+unpacked data: a mixed battle model, a place with its own model, a renamed faction, two joined regions, a copied campaign and
+a larger map. Each has a `WHAT-TO-LOOK-FOR.txt` with boxes to fill in. TWEX doesn't put them in the game or start it. They
+hold the game's own files, so don't pass them on. The window has it on the **Test packs** page.
