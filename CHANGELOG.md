@@ -38,6 +38,7 @@ Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https:/
 Mylae's M2TW Mod Editor, https://m2tw-editor.base44.app (ideas only)
 - TWEX's windows are taken down before Python ends. Left to Python, that sometimes crashed as it closed, seen in the
   window tests.
+- The Map page could stop TWEX as a background job ended: the job's thread was let go before it had finished.
 
 ## TWEX 1.3.2: more false alarms fixed
 
