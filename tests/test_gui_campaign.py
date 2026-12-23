@@ -87,6 +87,23 @@ class Page(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"mine\tm.CAS\n\ntype\tgold\ntrade_value\t12\nitem\tg.CAS\nicon\tg.tga\n"
                                             b"has_mine\nodd\tline\n")
 
+    def test_a_list_keeps_a_value_it_lacks(self):
+        w = self.win
+        (self.root / "data" / "descr_rebel_factions.txt").write_bytes(
+            b"rebel_type\tBand\ncategory\tZH_Naval\nchance\t1\ndescription\tBand\nunit\tPeasants\n")
+        w.dform_kind.setCurrentIndex(w.dform_kind.findData("rebels"))
+        w.dform_entry.setCurrentText("Band")
+        w.do_form_show()
+        t = w.dform_table
+        at = t.model().index(self.row(t, "category"), 1)
+        pick = t.itemDelegateForColumn(1)
+        box = pick.createEditor(t, None, at)
+        pick.setEditorData(box, at)
+        self.assertEqual((box.currentText(), box.itemText(0)), ("ZH_Naval", "brigands"))
+        pick.setModelData(box, t.model(), at)
+        with self.assertRaisesRegex(ValueError, "Nothing was changed"):
+            w.dform_ops()
+
     def test_settlements(self):
         w = self.win
         w.do_settlements()

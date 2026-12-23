@@ -10,12 +10,14 @@ tables hold what the file says: change a cell, preview, save.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QWidget)
+from PySide6.QtWidgets import (QComboBox, QInputDialog, QLineEdit, QSpinBox, QStyledItemDelegate, QTableWidget,
+                               QTableWidgetItem, QTabWidget, QWidget)
 
 from .. import actions
 from ..campaign import family as fam, formschema, rules, settlements as sett
 
 RULE_COLS = ("Section", "Setting", "Value now", "New value", "Default", "Range", "What it does")
+PICK = Qt.UserRole + 1
 FORM_COLS = ("Line", "Value", "What it means", "Remove")
 PLACE_COLS = ("Change", "Region", "Owner", "Level", "Kind", "People", "Buildings", "Garrison", "Who is there")
 FAMILY_COLS = ("Name", "Sex", "Age", "Life", "Role", "Father", "Husband or wife", "Portrait", "Where", "Remove")
@@ -51,6 +53,32 @@ def _names_box() -> QComboBox:
     b.setEditable(True)
     b.setMinimumWidth(180)
     return b
+
+
+class _Pick(QStyledItemDelegate):
+    """A list to pick from in cells that name something in the mod. What the file says stays in the box, also when it
+    isn't in the list."""
+
+    def createEditor(self, parent, option, index):
+        names = index.data(PICK)
+        if not names:
+            return super().createEditor(parent, option, index)
+        box = QComboBox(parent)
+        box.setEditable(True)
+        box.addItems(names)
+        return box
+
+    def setEditorData(self, editor, index):
+        if isinstance(editor, QComboBox):
+            editor.setCurrentText(index.data(Qt.EditRole))
+        else:
+            super().setEditorData(editor, index)
+
+    def setModelData(self, editor, model, index):
+        if isinstance(editor, QComboBox):
+            model.setData(index, editor.currentText(), Qt.EditRole)
+        else:
+            super().setModelData(editor, model, index)
 
 
 class CampaignPages:
@@ -215,6 +243,7 @@ class CampaignPages:
         self.dform_entry.setMinimumWidth(260)
         self.dform_kind.currentIndexChanged.connect(self._form_reset)
         self.dform_table = _table(FORM_COLS, 420)
+        self.dform_table.setItemDelegateForColumn(1, _Pick(self.dform_table))
         self.dform_key = _names_box()
         self.dform_value = QLineEdit()
         self.dform_value.setPlaceholderText("its value")
@@ -258,7 +287,7 @@ class CampaignPages:
             a, k, e = self.args(), self.dform_kind.currentData(), self.dform_entry.currentText().strip()
             if not e:
                 raise ValueError("Choose an entry first; Show the entries fills in the list.")
-            return lambda: actions.forms_show(kind=k, entry=e, **a)
+            return lambda: actions.forms_show(kind=k, entry=e, lists=True, **a)
         return self.act(build, self._form_fill)
 
     def _form_fill(self, data) -> None:
@@ -266,7 +295,7 @@ class CampaignPages:
         t = self.dform_table
         t.setRowCount(0)
 
-        def add(ref, label, value, about, known, tick):
+        def add(ref, label, value, about, known, tick, pick=None):
             i = t.rowCount()
             t.insertRow(i)
             for j, c in enumerate((_cell(label, False), _cell(value, known), _cell(about, False, about),
@@ -276,12 +305,16 @@ class CampaignPages:
                 t.setItem(i, j, c)
             t.item(i, 0).setData(Qt.UserRole, ref)
             t.item(i, 1).setData(Qt.UserRole, value)
+            t.item(i, 1).setData(PICK, pick)
         for ln in data["lines"]:
             many = sum(x["key"] == ln["key"] for x in data["lines"]) > 1
+            names = data["lists"].get(ln["pick"])
             label = f"{ln['key']} {ln['index']}" if many else ln["key"]
-            add((ln["key"], ln["index"], None), label, ln["value"], ln["help"], ln["known"], True)
+            add((ln["key"], ln["index"], None), label, ln["value"], ln["help"], ln["known"], True,
+                None if "parts" in ln else names)
             for part, v in ln.get("parts", {}).items():
-                add((ln["key"], ln["index"], part), f"      {part}", v, "", ln["known"], False)
+                add((ln["key"], ln["index"], part), f"      {part}", v, "", ln["known"], False,
+                    names if part == "name" else None)
         for j in (0, 1):
             t.resizeColumnToContents(j)
         t.setColumnWidth(1, min(360, max(160, t.columnWidth(1))))

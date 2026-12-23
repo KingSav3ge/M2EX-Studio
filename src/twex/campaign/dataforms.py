@@ -37,6 +37,7 @@ class Row:
     def as_dict(self) -> dict:
         d = {"line": self.line + 1, "key": self.key, "index": self.index, "value": self.value,
              "known": self.spec is not None,
+             "pick": (self.spec.refers or (self.key if self.spec.choices else "")) if self.spec else "",
              "help": self.spec.help if self.spec else "TWEX doesn't know this line; it is kept as it is."}
         if self.parts:
             d["parts"] = {k: v[0] for k, v in self.parts.items()}
@@ -218,10 +219,31 @@ class DataForm:
             raise ValueError(f"{name} has " + (f"only {len(rows)} {key} lines" if rows else f"no {key} line"))
         return hit
 
+    def lists(self, refs: "Refs") -> Dict[str, List[str]]:
+        """The names a value may be picked from, from the open mod's own files: what -> names. The words the engine
+        itself fixes (a mount's class, a rebel's category) go under the line's key."""
+        out: Dict[str, List[str]] = {}
+        for f in self.form.fields:
+            if self.game not in f.games:
+                continue
+            if f.refers:
+                own = {n.split("#")[0] for n in self.names()} if f.refers == self.form.key else refs.get(f.refers)
+                out[f.refers] = sorted(own)
+            elif f.choices:
+                out[f.key] = list(f.choices)
+        return out
+
     # -- checking ---------------------------------------------------------------------------
     def findings(self, refs: Optional["Refs"] = None, only: Optional[str] = None) -> List[dict]:
         out: List[dict] = []
         kind = self.form.key
+        if refs is not None:                            # once for the file, not once for every entry
+            for what in dict.fromkeys([f.refers for f in self.form.fields if f.refers and self.game in f.games]
+                                      + (["name_text"] if kind == "names" and self.game == "m2ex" else [])):
+                if what != kind and self.entries and not refs.get(what):
+                    out.append({"code": f"{kind}.not_checked", "severity": "info", "entry": None, "line": None,
+                                "message": f"{_FILES[what]} wasn't found or can't be read here, so names from it aren't "
+                                           "checked."})
 
         def add(code, sev, msg, line, entry):
             out.append({"code": f"{kind}.{code}", "severity": sev, "message": msg, "entry": entry, "line": line + 1})
@@ -604,6 +626,10 @@ class DataForm:
         return f"{e.name}: text replaced"
 
 
+_FILES = {"units": "export_descr_unit.txt", "regions": "descr_regions.txt", "religions": "descr_religions.txt",
+          "cultures": "descr_cultures.txt", "mounts": "descr_mount.txt", "buildings": "export_descr_buildings.txt",
+          "guilds": "export_descr_guilds.txt", "rebel_text": "text/rebel_faction_descr.txt",
+          "name_text": "text/names.txt"}
 _WHAT = {"units": "a unit in export_descr_unit.txt", "regions": "a region in descr_regions.txt",
          "religions": "a religion", "cultures": "a culture in descr_cultures.txt", "mounts": "a mount in this file",
          "buildings": "a building in export_descr_buildings.txt", "guilds": "a guild in this file",

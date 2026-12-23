@@ -74,6 +74,8 @@ range, or never read. Rome keeps such settings in `descr_ex.txt` (`twex ex`).
 | `text` | entry, text: the whole entry as typed |
 
 - **A line TWEX doesn't know is kept exactly as it is**, and shown as such.
+- A value that isn't in a list TWEX knows is shown and kept too. The window's lists are read from the open mod's own files.
+- A file that isn't there is said once, and what it would have settled isn't checked.
 - A change that would give the file a new error is refused: a missing or late line, a word for a number, a unit that
   doesn't exist, riders without seats.
 - An entry that other files still name can't be removed or renamed; the message says where it is used. TWEX looks in the

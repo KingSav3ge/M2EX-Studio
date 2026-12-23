@@ -178,9 +178,10 @@ def _form(m, g: str, kind: str, campaign: Optional[str]):
 
 
 def forms_show(mod, kind: Optional[str] = None, entry: Optional[str] = None, find: Optional[str] = None,
-               base_data=None, game=None, campaign=None) -> dict:
+               base_data=None, game=None, campaign=None, lists: bool = False) -> dict:
     """The data forms. Without kind: the forms this game has. With kind: its entries and what is wrong in the file.
-    With an entry: every line with its parts and meaning, and the lines it may still get."""
+    With an entry: every line with its parts and meaning, and the lines it may still get;
+    with lists, also the names from the mod's files that its values can be picked from."""
     from . import dataforms as df, formschema as fs
     m, g = _open(mod, base_data, game, campaign)
     if not kind:
@@ -208,7 +209,7 @@ def forms_show(mod, kind: Optional[str] = None, entry: Optional[str] = None, fin
         more = [{"key": f.key, "help": f.help} for f in form.fields if g in f.games
                 and (not f.classes or cls in f.classes) and "/" not in f.key and f.key != "models"
                 and (f.repeat or f.key not in have)]
-        return {**out, "entry": e.name, "lines": [r.as_dict() for r in rows], "can_add": more, "text": d.text(e.name),
+        return {**out, **({"lists": d.lists(refs)} if lists else {}), "entry": e.name, "lines": [r.as_dict() for r in rows], "can_add": more, "text": d.text(e.name),
                 "kept": [r.line + 1 for r in rows if r.spec is None],
                 "used_by": df.used_by(m, form, e.name, m.campaigns(), p) if e.name != df.HEAD else [],
                 "findings": d.findings(refs, e.name) if e.name != df.HEAD else []}

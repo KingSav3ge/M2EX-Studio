@@ -316,6 +316,37 @@ class Forms(Base):
         self.assertIn("shiny_coat\t\t\tyes\t; from another tool\r\n", got)
         self.assertRegex(got, "bouyancy_offset\t\t1.8\r\nwater_trail_effect\t+trail\r\nclamp_riders\r\nroot_node_height")
 
+    def test_values_outside_the_lists_stay(self):
+        odd = {"mounts": ("class\t\t\t\thorse", "class\t\t\t\tZH_Naval", "grey horse", "class", ("mass", 5)),
+               "rebels": ("category\t\tbrigands", "category\t\tZH_Naval", "Brigands", "category", ("chance", 5)),
+               "guilds": ("building guild_masons", "building ZH_Naval", "masons", "building", ("levels", "1 2 3"))}
+        for form, (old, new, entry, key, (other, v)) in odd.items():
+            path = self.m2 / FORMS[form][0]
+            ff.edit(path, old, new) if form != "mounts" else path.write_bytes(
+                path.read_bytes().replace(old.encode(), new.encode()))
+            shown = {x["key"]: x["value"] for x in actions.forms_show(self.m2, form, entry)["lines"]}
+            self.assertEqual(shown[key], "ZH_Naval")
+            self.edit(form, {"op": "set", "entry": entry, "key": other, "value": v})
+            self.assertIn(new.encode(), path.read_bytes())
+
+    def test_lists_come_from_the_mod(self):
+        with open(self.m2 / "data/export_descr_unit.txt", "ab") as f:
+            f.write(b"\r\ntype ZH Marines\r\nownership slave\r\n")
+        got = actions.forms_show(self.m2, "mercenaries", "North", lists=True)["lists"]
+        self.assertIn("ZH Marines", got["units"])
+        self.assertEqual(set(got["regions"]), {f"{n}_Province" for n in fixtures.COLOURS})
+        self.assertEqual(actions.forms_show(self.m2, "cultures", "northern", lists=True)["lists"]["cultures"],
+                         ["northern"])
+
+    def test_a_missing_text_file_is_said_once(self):
+        path = self.m2 / FORMS["rebels"][0]
+        path.write_bytes(b"".join(FORMS["rebels"][1].replace("Brigands", f"Band{n}").encode() + b"\r\n"
+                                  for n in range(5)))
+        got = [x["code"] for x in actions.forms_show(self.m2, "rebels")["findings"]]
+        self.assertEqual(got.count("rebels.not_checked"), 1)
+        self.assertNotIn("rebels.no_rebel_text", got)
+        self.assertEqual([c for c, _n in self.codes("names")], ["not_checked"])
+
     def test_riders_must_match_their_seats(self):
         seat = {"op": "add_line", "entry": "elephant", "key": "rider_offset", "value": "0.0, 1.2, 0.1"}
         with self.assertRaisesRegex(ValueError, "2 riders but 3"):
