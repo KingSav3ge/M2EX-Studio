@@ -1261,6 +1261,7 @@ def _models(name, module="models"):
 
 
 models_show, models_cards, models_mix = _models("models_show"), _models("models_cards"), _models("models_mix")
+models_sprites = _models("models_sprites", "sprites")
 places_show, places_set, places_clear, places_bridge, map3d_picture = (
     _models(n, "places") for n in ("places_show", "places_set", "places_clear", "places_bridge", "map3d_picture"))
 

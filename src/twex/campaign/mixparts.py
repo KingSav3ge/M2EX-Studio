@@ -21,8 +21,7 @@ from ..anim import mesh as mm
 from ..texture import fmt
 from .models import Library, _pick
 
-NOT_READY = ("Not proven game-ready: TWEX checked the files, but nobody has seen this model in a battle. Far away the game "
-             "shows a sprite, and that is still the base model's; seams at neck, wrists and waist may show. Look at it in "
+NOT_READY = ("Not proven game-ready: TWEX checked the files, but nobody has seen this model in a battle. Seams at neck, wrists and waist may show. Look at it in "
              "a custom battle before you release it.")
 MAX_SIDE = 4096
 

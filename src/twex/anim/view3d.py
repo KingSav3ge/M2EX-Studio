@@ -287,9 +287,10 @@ def turning(c: Camera) -> np.ndarray:
 
 def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera] = None, smooth: int = 2,
          frame: Optional[Tuple[np.ndarray, np.ndarray]] = None,
-         fixed: Optional[Tuple[np.ndarray, float]] = None) -> np.ndarray:
+         fixed: Optional[Tuple[np.ndarray, float]] = None, even: bool = False) -> np.ndarray:
     """The parts as a height x width x RGBA picture, see-through where there is nothing. frame: what to fit, lowest and
-    highest corner; the parts themselves unless given. fixed: instead, the point in the middle and pixels per unit."""
+    highest corner; the parts themselves unless given. fixed: instead, the point in the middle and pixels per unit.
+    even: every side as light as its picture."""
     from PIL import Image
     c = camera or Camera()
     w, h = width * smooth, height * smooth
@@ -309,7 +310,7 @@ def draw(parts: Sequence[Part], width: int, height: int, camera: Optional[Camera
         if not len(p.tris):
             continue
         q = (p.verts - mid) @ turn.T
-        shade = 0.5 + 0.62 * np.clip((normals(p.verts, p.tris) if p.lit is None else p.lit) @ turn.T @ light, -0.35, 1)
+        shade = np.ones(len(q)) if even else 0.5 + 0.62 * np.clip((normals(p.verts, p.tris) if p.lit is None else p.lit) @ turn.T @ light, -0.35, 1)
         xy = np.stack([w * (0.5 + c.x) + q[:, 0] * s, h * (0.5 + c.y) - q[:, 1] * s], 1)
         for k, pic in enumerate(p.pictures):
             t = p.tris[p.sheet == k]

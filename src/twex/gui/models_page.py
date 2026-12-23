@@ -142,6 +142,8 @@ class ModelPages:
         self.mix_name.setPlaceholderText("new model's name: letters, digits, _")
         self.mix_like.lineEdit().setPlaceholderText("as the model shown")
         self.mix_all.setToolTip("Off: only for the faction above. Each different set of textures makes a file of 3 to 11 MB.")
+        self.spr_all, self.spr_missing = QCheckBox("For every faction"), QCheckBox("All models that lack theirs")
+        self.spr_all.setChecked(True)
         self.mdl_hands.currentIndexChanged.connect(lambda _i: self.mdl_redraw())
         self.mdl_mount.toggled.connect(lambda _on: self.mdl_redraw())
         self.mdl_pose.activated.connect(lambda _i: self.mdl_redraw())
@@ -162,10 +164,16 @@ class ModelPages:
                  _row(self.crd_all, self.crd_over),
                  _row("Background", self.crd_back, stretch=False),
                  _row(self._button("Preview the cards", self.do_model_cards))),
+            _box("Sprites: the unit from far away",
+                 _note("Medieval II only. A battle shows a flat picture of a man who is far off. TWEX draws these from the "
+                       "unit or model above, for its faction or for all, and points the list of battle models at them. Not "
+                       "seen in a battle yet."),
+                 _row(self.spr_all, self.spr_missing),
+                 _row(self._button("Preview the sprites", self.do_model_sprites))),
             _box("A new model from parts",
                  _note("Medieval II only. Give another model's name beside a part to take it from there, or tick Leave out. "
-                       "The last row adds a part this model lacks. The result is not proven in the game: far away it still "
-                       "shows the first model's sprite, so look at it in a battle."),
+                       "The last row adds a part this model lacks. It gets its own sprites for far away. The result "
+                       "is not proven in the game, so look at it in a battle."),
                  self.mdl_parts,
                  _row("Name", self.mix_name, "Fights like", self.mix_like, stretch=False),
                  _row(self.mix_all),
@@ -314,6 +322,19 @@ class ModelPages:
             return self._both(actions.models_cards, units_=None if self.crd_all.isChecked() else [what], faction=f, kinds=kinds,
                               overwrite=self.crd_over.isChecked(), background=self.crd_back.text() or None, yaw=v.yaw,
                               pitch=pitch, weapons=self.mdl_hands.currentData(), ship=self.mdl_ship.text().strip(), **self._ced_args())
+        return self.act(build)
+
+    def do_model_sprites(self):
+        """Draws the sprites and shows the first one's movements in the picture."""
+        def build():
+            what, f = self.mdl_what.currentText().strip(), self.mdl_faction.currentText().strip()
+            lost = self.spr_missing.isChecked()
+            if not lost and not what:
+                raise ValueError("Choose a unit or a battle model, or tick the ones that lack theirs.")
+            if not self.spr_all.isChecked() and not f:
+                raise ValueError("Choose the faction, or tick For every faction.")
+            return self._both(actions.models_sprites, what=[] if lost else [what], missing=lost,
+                              factions=None if self.spr_all.isChecked() else [f], **self._ced_args())
         return self.act(build)
 
     def mix_parts(self):

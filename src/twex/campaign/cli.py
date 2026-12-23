@@ -193,6 +193,14 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--weapons-from", default="", help="the model whose skeletons and way of fighting it gets")
     q.add_argument("--folder", default="", help="where its files go (default unit_models/_Units/<name>)")
     q.add_argument("--out", help="a PNG of the result, also in a dry run")
+    q.add_argument("--no-sprites", action="store_true", help="keep the first model's sprites for far away")
+    q = save_arg2(mo.add_parser("sprites", help="what a battle shows far away: look at a .spr, or draw them from the models (Medieval II)"))
+    mod_args(q, campaign=False)
+    q.add_argument("what", nargs="*", help="units or battle models to draw, or one .spr file to look at; without: which are missing")
+    q.add_argument("--missing", action="store_true", help="every model whose sprite isn't there")
+    q.add_argument("--faction", action="append", help="only for this faction; as often as needed")
+    q.add_argument("--most", type=int, default=40, help="stop after this many models (default 40)")
+    q.add_argument("--out", help="a PNG of the first one's movements")
 
     pl = sub.add_parser("places", help="the campaign map in 3D, and models of their own for single places and bridges").add_subparsers(
         dest="places_cmd", required=True)
@@ -326,8 +334,11 @@ def run(a):
         if a.models_cmd == "cards":
             return actions.models_cards(a.mod, a.unit, a.faction, (a.only,) if a.only else ("card", "info"), a.overwrite,
                                         a.background, a.yaw, a.pitch, a.weapons, a.most, do_save=a.save, ship=a.ship, **at)
+        if a.models_cmd == "sprites":
+            looks = len(a.what) == 1 and a.what[0].lower().endswith(".spr")
+            return actions.models_sprites(a.mod, a.what, a.missing, a.faction, a.out, a.most, do_save=a.save or looks, **at)
         return actions.models_mix(a.mod, a.name, a.model, _taken(a.take), a.drop, a.faction, a.weapons_from, a.folder,
-                                  a.out, do_save=a.save, **at)
+                                  a.out, do_save=a.save, sprites=not a.no_sprites, **at)
     if a.cmd == "places":
         if a.places_cmd == "map":
             w, h = _wide(a.size)

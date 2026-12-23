@@ -202,6 +202,60 @@ class Models(unittest.TestCase):
         actions.undo(self.root, r["history_entry"])
         self.assertEqual(self.state(), was)
 
+    def test_sprites(self):
+        from types import SimpleNamespace as N
+        from unittest import mock
+        from twex.anim import view3d as v3
+        from twex.campaign import sprites as sp
+        slots = [N(word=w, path=w) for w in ("stand_a_idle", "walk", "ready", "eager_attack_right_mid_b_stab_success",
+                                             "eager_attack_centre_mid_c_stab_success", "eager_attack_centre_mid_c_stab_fail", "retreat")]
+        frames = {"stand_a_idle": 31, "walk": 9, "ready": 31, "eager_attack_centre_mid_c_stab_success": 5}
+
+        def pose(_s, _name, slot="", at=0.0, weapons=()):
+            here = np.eye(4)
+            here[2, 3] = 5 * at if slot == "walk" else 0                         # the clip walks 5 metres
+            return BODY, np.array([here, here]), slot, here[:3, 3], 2
+        with mock.patch.multiple(v3.Skeletons, get=lambda _s, n: N(name=n, slots=slots, bones=[]),
+                                 clip=lambda _s, p: N(frames=frames.get(p, 7)), pose=pose):
+            was = self.state()
+            r = actions.models_sprites(self.root, **self.a)
+            self.assertEqual(r["without_their_sprite"], {"red": ["unit_sprites/red.spr"], "blue": ["unit_sprites/blue.spr"]})
+            out = self.root.parent / "s.png"
+            r = actions.models_sprites(self.root, ["Red Men"], out=out, **self.a)
+            self.assertEqual(self.state(), was)
+            r = actions.models_sprites(self.root, missing=True, do_save=True, **self.a)
+            self.assertEqual([x["model"] for x in r["made"]], ["red", "blue"])
+            mix = actions.models_mix(self.root, "both", "red", take={"blue": ["head"]}, **self.a)
+        self.assertEqual(mix["sprites"], 1)
+        data = (self.root / "data/unit_sprites/milan_red_sprite.spr").read_bytes()
+        s = sp.parse(data)
+        self.assertEqual(sp.to_bytes(s), data)
+        self.assertEqual([len(m) // 4 for m in s.moves], [1, 4, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0])
+        self.assertAlmostEqual(s.scale, 21.368, 2)
+        u, v, left, top, right, bottom, page = s.moves[0][0]
+        metre = 256 / s.scale
+        self.assertAlmostEqual((bottom - top) * 256 / metre, 1.8, delta=0.5)                           # as tall as the man
+        self.assertGreater(v, bottom - 4 / 256)                                                        # his feet are the middle
+        self.assertEqual({round(r[4] - r[2], 4) for r in s.moves[1][::4]}, {round(right - left, 4)})   # he walks on the spot
+        sheet = v3.picture(self.root / "data/unit_sprites/milan_red_sprite_000.texture")
+        self.assertEqual((sheet.shape, page), ((256, 256, 4), 0))
+        self.assertEqual(self.colours(sheet), {"red"})                                                 # and not the green shield
+        from twex.studio.formats.modeldb import ModelDb
+        db = ModelDb.read(self.root / "data/unit_models/battle_models.modeldb")
+        self.assertEqual({t.sprite for t in db.get("red").textures}, {"unit_sprites/milan_red_sprite.spr"})
+        seen = actions.models_sprites(self.root, ["data/unit_sprites/milan_red_sprite.spr"], out=self.root.parent / "t.png", do_save=True, **self.a)
+        self.assertEqual((seen["frames"]["walk"], seen["problems"]), (4, []))
+        page = (self.root / "data/unit_sprites/milan_red_sprite_000.texture")
+        kept = page.read_bytes()
+        page.unlink()
+        seen = actions.models_sprites(self.root, ["unit_sprites/milan_red_sprite.spr"], **self.a)
+        self.assertEqual(seen["problems"], ["unit_sprites/milan_red_sprite_000.texture isn't there"])
+        with self.assertRaisesRegex(ValueError, "stops in the middle"):
+            sp.parse(data[:-9])
+        page.write_bytes(kept)
+        actions.undo(self.root, r["history_entry"])
+        self.assertEqual(self.state(), was)
+
     def test_mix_leaves_out_and_refuses(self):
         r = actions.models_mix(self.root, "bare", "red", drop=["Shield0"], weapons_from="blue", factions_=["slave"], do_save=True, **self.a)
         self.assertEqual((r["parts"], r["factions"]), ({"Body": ["one"], "Head": ["h1", "h2"]}, 1))

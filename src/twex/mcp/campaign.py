@@ -199,7 +199,7 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                          **_m(a))),
     "twex_models_mix": ("A new Medieval II battle model from parts of several: base (a unit or battle model) with the parts in "
                         "take ({model: [parts]}, see twex_models_show) put in and those in drop left out. Writes .mesh "
-                        "files, joined textures and an entry in battle_models.modeldb. weapons_from: the model whose "
+                        "files, joined textures, sprites for far away and an entry in battle_models.modeldb. weapons_from: the model whose "
                         "skeletons and way of fighting it gets. out: a PNG of it, with save. Not proven in the game: say "
                         "so to the user. Dry run unless save.",
                         sch({**MOD, "name": S, "base": S, "take": {"type": "object"}, "drop": {"type": "array", "items": S},
@@ -209,6 +209,16 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
                                                      a.get("factions"), a.get("weapons_from", ""), a.get("folder", ""),
                                                      a.get("out") if a.get("save") else None,
                                                      do_save=bool(a.get("save")), **_m(a))),
+    "twex_models_sprites": ("Unit sprites, the flat pictures a battle shows far away (Medieval II). what: units or battle models "
+                            "to draw them for, from the models themselves; battle_models.modeldb is pointed at them. missing: "
+                            "every model whose .spr isn't there. what with one .spr: its movements, sheets and faults. Nothing: "
+                            "which models lack theirs. out: a PNG of the first, with save. Not seen in a battle yet: say so. "
+                            "Dry run unless save.",
+                            sch({**MOD, "what": {"type": "array", "items": S}, "missing": {"type": "boolean"},
+                                 "factions": {"type": "array", "items": S}, "out": S, "most": I, **SAVE}, ("mod",)),
+                            lambda a: actions.models_sprites(a["mod"], a.get("what"), bool(a.get("missing")), a.get("factions"),
+                                                             a.get("out") if a.get("save") else None, int(a.get("most", 40)),
+                                                             do_save=bool(a.get("save")), **_m(a))),
     "twex_places_map": ("The campaign map in 3D around a place: ground from heights, ground types and climates, rivers, "
                            "borders, the models of settlements, ports, forts, watchtowers and resources, and over it mountain "
                            "rock, trees, roads with bridges, and characters (extras: only these; [] for none), in summer or "
@@ -259,4 +269,4 @@ WRITES = {"twex_family_edit", "twex_rules_set", "twex_forms_edit", "twex_settlem
           "twex_faction_emblem", "twex_regions_merge", "twex_radar_draw", "twex_effects_text",
           "twex_campaigns_new", "twex_campaigns_rename", "twex_campaigns_text", "twex_earth_fit",
           "twex_earth_picture", "twex_portraits_list", "twex_models_show", "twex_models_cards",
-          "twex_models_mix", "twex_places_map", "twex_places_set", "twex_places_clear", "twex_places_bridge", "twex_mapsize"}
+          "twex_models_mix", "twex_models_sprites", "twex_places_map", "twex_places_set", "twex_places_clear", "twex_places_bridge", "twex_mapsize"}
