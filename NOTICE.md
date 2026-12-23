@@ -17,6 +17,8 @@ Further works TWEX draws on:
 | Work | Author | Licence | Where |
 |---|---|---|---|
 | M2EX Script Templates and Squirrel scripting guide (since 0.9.0 shipped whole in `src/twex/script/templates`, and its three checkers ported) | KingSav3ge / Ian Cameron, T!DEMARCH Studios | MIT | <https://github.com/KingSav3ge/M2EX-Script-Templates> |
+| RMCE (Rome and Medieval Campaign Editor): the idea for the campaign editors (`src/twex/campaign`). Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder | Pfadfinder (Adam) | Its licence forbids using its code in another editor: none was read or used, nor its text, layout or art | <https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor> |
+| Mylae's M2TW Mod Editor, https://m2tw-editor.base44.app (ideas only) | Mylae | Ideas for the data forms only; no code, text or art read or used | <https://m2tw-editor.base44.app> |
 | Total War Script Converter | Warrior_Queen | CC BY-NC-SA 4.0 plus source availability (bundled Dear ImGui: MIT) | <https://github.com/unlimited-fun-ship-it/totalwar-script-converter> |
 | REX Squirrel guide | Warrior_Queen, based on work by Eduardo Sousa and Komissar | CC BY-NC-SA 4.0 plus source availability; the underlying material stays its authors' | <https://github.com/unlimited-fun-ship-it/rex-squirrel-guide> |
 | REX & M2EX menu, campaign and battle UI editor | Warrior_Queen | CC BY-NC-SA 4.0 plus source availability | <https://github.com/unlimited-fun-ship-it/rex-m2ex-menu-campaign-battle-ui-editor> |

@@ -2,6 +2,25 @@
 
 Every TWEX version, newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## Unreleased: campaign editors
+
+Four editors on a new window page, **Campaign editors**, each with a command and MCP tools
+([docs/CAMPAIGN_EDITORS.md](docs/CAMPAIGN_EDITORS.md)).
+
+- Family trees (`twex family`): wives, children, heirs, ages and portraits for both games, and what the game would drop.
+- Campaign rules (`twex rules`): the 272 settings of Medieval II's `descr_campaign_db.xml`, each with its default, range and
+  meaning, or "unknown"; and the lines in a mod's file that do nothing.
+- Data forms (`twex forms`): mercenaries, rebels, events, religions, cultures, mounts, resources, names, guilds and
+  disasters, line by line. Lines TWEX doesn't know are kept as they are and shown so.
+- Settlements in bulk (`twex settlements`): add, raise or remove buildings and garrison units in every settlement that
+  fits a filter by owner, region, level, city or castle, or building.
+- The unit form knows M2EX's crowd spacing lines and M2EX's and REX's `soldiers` block (several models for each armour
+  level), and puts a new line where the engine reads it.
+
+Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+
+Mylae's M2TW Mod Editor, https://m2tw-editor.base44.app (ideas only)
+
 ## TWEX 1.3.2: more false alarms fixed
 
 2026-12-22. Details in [HANDOFF.md](HANDOFF.md).

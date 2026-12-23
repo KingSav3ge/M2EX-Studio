@@ -3,6 +3,24 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-22 — Claude — Campaign editors (unreleased; the version number is given at merge)
+
+Ian asked for our own versions of the campaign editing ideas in RMCE and Mylae's editor. Neither's code, text or layout
+was read or used: the forms come from the feature lists, the file formats and the engine's parsers.
+
+- `twex.campaign`: `family.py`, `rules.py` with `data/campaign_rules.json`, `formschema.py` and `dataforms.py`,
+  `settlements.py`; `api.py` is what the command line, MCP (`mcp/campaign.py`) and the window (`gui/campaign_page.py`) call.
+- A form's fields are in the engine's order; `findings` compares a file's errors before and after, so a mod with old
+  errors can still be edited. Chariot and scorpion cart lines aren't checked for order.
+- A garrison with no character goes in `garrisoned_army` inside the settlement's block. Both engines read it; TWEX's other
+  code (the simulator, `check`) doesn't count those units yet.
+- `studio/edit/dataschema.py`: `soldiers`, `spacing_factor`, `status_spacing`, `fatigue_spacing`, `morale_spacing`.
+  `DataSession.add_line` puts a new unit line in the engine's order instead of at the end.
+- Not in yet: Rome's `descr_beliefs.txt`; renaming a faction everywhere, one emblem for all its pictures, merging two
+  regions, several campaigns in one mod.
+- Tests: tests/test_campaign_editors.py, tests/test_gui_campaign.py, tests/studio/test_dataedit.py. Nothing was tried in
+  the game.
+
 ## 2026-12-22 — Claude — TWEX 1.3.2: false alarms on stock files
 
 Ian asked for the false alarms in that day's checks to be fixed. Found on two test mods that add almost nothing to the

@@ -1,0 +1,107 @@
+# Campaign editors
+
+Family trees, campaign rules, data files and settlements in bulk. Each is on the window's **Campaign editors** page, has a
+`twex` command and MCP tools, and works through one function in `twex.campaign`. All of them change only the lines
+concerned, show a plan first (`--save` writes), back up what they replace, and can be taken back with `twex undo MOD`.
+
+Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder
+
+Some ideas for the data forms come from Mylae's M2TW Mod Editor, https://m2tw-editor.base44.app (ideas only).
+No code, text, layout or art of either is used.
+
+Operations are JSON, on the command line or in a file given as `@ops.json`: one object, or a list of them. If one can't be
+done, nothing is.
+
+## Family trees: `twex family`
+
+    twex family show MOD [--faction england]
+    twex family edit MOD england '[{"op": "marry", "husband": "William", "wife": "Matilda"}]' --save
+
+Reads and writes the `character`, `character_record` and `relative` lines of `descr_strat.txt`, for both games. `show`
+lists what the game would drop or refuse: children out of order, too many of them, names missing from `descr_names.txt`,
+ages that can't be. The limits are the mod's own where its settings change them.
+
+| Operation | Fields |
+|---|---|
+| `set_age` | person, age |
+| `set_role` | person, role: `leader`, `heir` or null |
+| `set_portrait` | person, portrait (a folder of `ui/custom_portraits`) or null |
+| `set_life` | person, alive, dead_for, past_leader |
+| `rename` | person, name |
+| `add_person` | name, sex, age, alive, dead_for, past_leader, father, husband |
+| `remove_person` | person |
+| `marry`, `unmarry` | husband and wife; person |
+| `add_child`, `remove_child`, `sort_children` | father and child; child; father |
+
+People on the map (with a tile) are added and removed with `twex strat edit` or on the Map page.
+
+## Campaign rules: `twex rules`
+
+    twex rules show MOD [--section family_tree] [--find heretic]
+    twex rules set MOD family_tree.max_age=90 revolt.max_effective_turns=default --save
+
+Medieval II's `descr_campaign_db.xml`: 272 settings with type, range, default and what they do. The meanings and ranges
+were worked out from what the engine does with each value; where that didn't settle it, TWEX says **unknown**. `show` also
+lists lines the engine passes over: a setting in the wrong section, with the wrong type (`float=` for a `uint=`), out of
+range, or never read. Rome keeps such settings in `descr_ex.txt` (`twex ex`).
+
+## Data forms: `twex forms`
+
+    twex forms show MOD                          the forms this game has
+    twex forms show MOD mounts                   its entries, and what is wrong in the file
+    twex forms show MOD mounts "grey horse"      one entry, line by line
+    twex forms edit MOD mounts '{"op": "set", "entry": "grey horse", "key": "mass", "value": 5}' --save
+
+| Form | File | Games |
+|---|---|---|
+| `mercenaries` | `descr_mercenaries.txt` (campaign) | both |
+| `rebels` | `descr_rebel_factions.txt` | both |
+| `events` | `descr_events.txt` (campaign) | both |
+| `religions` | `descr_religions.txt` | Medieval II |
+| `cultures` | `descr_cultures.txt` | both |
+| `mounts` | `descr_mount.txt` | both |
+| `resources` | `descr_sm_resources.txt` | both |
+| `names` | `descr_names.txt` | both |
+| `guilds` | `export_descr_guilds.txt` (not its triggers) | Medieval II |
+| `disasters` | `descr_disasters.txt` (campaign or maps/base) | both |
+
+| Operation | Fields |
+|---|---|
+| `set` | entry, key, value; index for the second, third ... line with that key; part for one value on the line |
+| `add_line`, `remove_line` | entry, key, value or index |
+| `new` | name, and values (key: value, or a list of them) or copy_of |
+| `rename`, `delete` | entry, name |
+| `text` | entry, text: the whole entry as typed |
+
+- **A line TWEX doesn't know is kept exactly as it is**, and shown as such.
+- A change that would give the file a new error is refused: a missing or late line, a word for a number, a unit that
+  doesn't exist, riders without seats.
+- An entry that other files still name can't be removed or renamed; the message says where it is used. TWEX looks in the
+  files where the engine reads such names, not in scripts.
+- `part` names the values TWEX shows: `cost` on a mercenary's line, `y (up)` on a seat. A null value takes an optional
+  part of a unit line out.
+
+Rome's `descr_beliefs.txt` has no form yet. The new text of a name, rebel or religion goes in the strings files as before.
+
+## Settlements in bulk: `twex settlements`
+
+    twex settlements show MOD --faction england --level town
+    twex settlements edit MOD --faction england --kind city --without port \
+        '[{"op": "building", "building": "barracks", "level": "town_watch"}, {"op": "add_units", "unit": "Peasants", "count": 2}]' --save
+
+Filters: `--faction`, `--region`, `--level`, `--kind city|castle`, `--has BUILDING`, `--without BUILDING`, each as often as
+needed; `--all` for every settlement. They are applied once, before the first operation.
+
+| Operation | Fields |
+|---|---|
+| `building` | building, level: adds it or raises it; `lower: true` lets it go down |
+| `remove_building` | building |
+| `add_units` | unit, count, exp, armour, weapon_lvl |
+| `remove_units` | unit (or every one), count (or all) |
+
+Units join the army of a character standing on the settlement's tile. With nobody there they go in the settlement's own
+`garrisoned_army` lines, which both engines read, so no captain is needed. An army on the map always keeps one unit.
+
+A settlement that can't take a change is left as it was and named with the reason: too small for the building, a castle, a
+unit its faction can't have, more than 20 units (`--army-size 40` for players on the larger armies). A building's
+`requires` line is not checked.

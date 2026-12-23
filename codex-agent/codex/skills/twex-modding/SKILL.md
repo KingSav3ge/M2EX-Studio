@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWEX tool map (1.3)
 
-TWEX 1.3 serves 186 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWEX 1.3 serves 194 `twex_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twex mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |
@@ -57,6 +57,10 @@ TWEX 1.3 serves 186 `twex_*` tools and, when numpy and Pillow are installed, the
 | Read system.log.txt | `twex_log` (`log`) | log, worst |
 | Campaign start summary | `twex_campaign` (`campaign`) | mod |
 | Edit descr_strat | `twex_strat_ops` (`strat ops`), then `twex_strat_edit` (`strat edit`) | ops (JSON list), adopt, save |
+| Family trees: wives, children, heirs, ages | `twex_family_show` (`family show`), `twex_family_edit` (`family edit`) | faction, ops, save |
+| Campaign rules, descr_campaign_db.xml (M2EX) | `twex_rules_show` (`rules show`), `twex_rules_set` (`rules set`) | section, find; values, save |
+| Mercenaries, rebels, events, religions, cultures, mounts, resources, names, guilds, disasters | `twex_forms_show` (`forms show`), `twex_forms_edit` (`forms edit`) | form, entry, ops, save; lines TWEX doesn't know are kept |
+| Buildings and garrisons of many settlements | `twex_settlements_show` (`settlements show`), `twex_settlements_edit` (`settlements edit`) | where (faction, region, level, kind, has, without), ops, save; read `skipped` |
 | Map, provinces, heights, armies, resources, forts, diplomacy | `studio_open`, then `studio_*` edits, `studio_plan_save`, `studio_save` (`map edit`, `map info`, `map render`, `map tools`) | mod, campaign; area, tile, fields |
 | Copy a mod / new mod | `twex_copy_mod` (`copy`), `twex_new_mod` (`new mod`) | from_campaign, script |
 | Read or unpack archives | `twex_archive_list`, `twex_archive_extract` (`archive list`, `archive extract`) | archives, dest, match, save |
