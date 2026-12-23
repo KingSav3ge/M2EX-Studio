@@ -237,6 +237,7 @@ class Unit:
     mount: str
     owners: List[str]
     category: str
+    engine: str = ""            # of descr_engines.txt, for siege units and riders with a gun
 
 
 def units(m) -> Dict[str, Unit]:
@@ -261,6 +262,8 @@ def units(m) -> Dict[str, Unit]:
             cur.category = val.split()[0].lower()
         elif k == "mount":
             cur.mount = val
+        elif k == "engine":
+            cur.engine = val
         elif k == "soldier" and not cur.models:
             cur.models = [val.split(",")[0].strip()]
         elif k == "armour_ug_models":
@@ -270,11 +273,70 @@ def units(m) -> Dict[str, Unit]:
     return out
 
 
+def engines(lib: Library) -> Dict[str, List[Tuple[str, str]]]:
+    """descr_engines.txt: engine type -> [(culture, the model of one that works, seen from near)]"""
+    if not hasattr(lib, "engines"):
+        out: Dict[str, List[Tuple[str, str]]] = {}
+        p, kind, culture, group = lib.m.find("descr_engines.txt"), "", "all", ""
+        for raw in TextDoc.read(p).lines if p else ():
+            w = raw.split(";")[0].replace(",", " ").split()
+            if len(w) < 2:
+                continue
+            k = w[0].lower()
+            if k == "type":
+                kind, culture, group = " ".join(w[1:]).lower(), "all", ""
+            elif k == "culture":
+                culture = w[1].lower()
+            elif k == "engine_model_group":
+                group = w[1].lower()
+            elif k == "engine_mesh" and group in ("", "normal") and (culture, kind) not in {(c, kind) for c, _m in out.get(kind, ())}:
+                out.setdefault(kind, []).append((culture, w[1]))
+        lib.engines = out
+    return lib.engines
+
+
+def unit_parts(lib: Library, w: Worn, u: Optional[Unit], faction: str = "", mount: str = "", ship: str = "", **how) -> List[v3.Part]:
+    """What to draw for a unit: the man, on his mount; beside his engine; or, for a ship, which has no battle model, the
+    ship the campaign map shows for the faction (ship: another, by its name in descr_model_strat.txt or its .cas)."""
+    if u is not None and u.category == "ship":
+        from . import scenery
+        if ship.lower().endswith(".cas"):
+            return [cas_model(lib, ship)]
+        looks = scenery.strat_looks(lib)
+        name = ship or next(iter(looks.get(("admiral", faction.lower())) or looks.get(("admiral", "all")) or ()), "")
+        if not name:
+            raise ValueError(f"descr_character.txt gives {faction or 'nobody'} no ship; name one of descr_model_strat.txt's")
+        return [scenery.strat_part(lib, name, faction)]
+    if u is None or not u.engine:
+        return lib.parts(w, faction, mount, **how)
+    rows = engines(lib).get(u.engine.lower())
+    if not rows:
+        raise ValueError(f"descr_engines.txt gives no model for the engine {u.engine}")
+    if not hasattr(lib, "cultures"):
+        lib.cultures = factions(lib.m)[1]
+    rel = dict(rows).get(lib.cultures.get(faction, "").lower()) or dict(rows).get("all") or rows[0][1]
+    ml = lib.mesh(rel)
+    pics = ml.materials[0].textures if ml.materials else []
+    engine = v3.part(ml, lib.picture(pics[0] if pics else None), None)
+    engine.body = np.unique(engine.tris)
+    try:
+        man = lib.parts(w, faction, mount, **how)
+    except ValueError as e:
+        lib.note(f"{u.name}, drawn without its crew: {e}")
+        return [engine]
+    lo, hi = v3.bounds([engine])
+    for p in man:                                       # one of the crew, at its front corner
+        p.verts = p.verts + (hi[0] + 0.7, 0.0, lo[2] * 0.4 + hi[2] * 0.6)
+    return [engine, *man]
+
+
 def look_up(lib: Library, what: str, level: int = 0) -> Tuple[Worn, Optional[Unit]]:
     """A unit by type or dictionary name, or a battle model by name."""
     us = units(lib.m) if lib.m.find("export_descr_unit.txt") else {}
     low = what.strip().lower()
     u = us.get(low) or next((x for x in us.values() if x.dictionary.lower() == low), None)
+    if u is not None and u.category == "ship":
+        return Worn(u.name), u                                      # ships have no battle model
     name = u.models[min(max(level, 0), len(u.models) - 1)] if u and u.models else what.strip()
     w = lib.worn().get(name.lower())
     if w is None:
@@ -341,12 +403,13 @@ def _usual(lib: Library, faction: str) -> Tuple[int, int]:
 
 def cards(lib: Library, faction_names: List[str], cultures: Dict[str, str], want: Optional[List[str]], faction: Optional[str],
           kinds=("card", "info"), overwrite: bool = False, camera: Optional[v3.Camera] = None, background=None,
-          weapons: str = "primary", most: int = 0):
+          weapons: str = "primary", most: int = 0, ship: str = ""):
     """({path under data: bytes}, [what was made], [what was left out])"""
     from PIL import Image
     files, made, left, usual = {}, [], [], {}
     names, seen = {w.lower() for w in want or ()}, set()
     camera = camera or v3.Camera(yaw=-25, pitch=4)
+    whole_camera = v3.Camera(camera.yaw - 15, camera.pitch + 10)
     for u in units(lib.m).values():
         if names and not names & {u.name.lower(), u.dictionary.lower()}:
             continue
@@ -363,17 +426,20 @@ def cards(lib: Library, faction_names: List[str], cultures: Dict[str, str], want
                     todo.append((kind, rel, old))
             if not todo:
                 continue
-            if u.category in ("ship", "siege") or not u.models:
-                left.append(f"{u.name}: {'ships and engines' if u.models else 'no soldier line, so units like this'} aren't drawn")
+            if not u.models:
+                left.append(f"{u.name}: no soldier line, so units like this aren't drawn")
                 break
+            whole = u.category == "ship" or bool(u.engine)          # not the upper half of a man
             if most and len(files) + len(todo) > most:
                 left.append(f"stopped at {most} pictures; run it again for the rest")
                 return files, made, left
             try:
                 w, _u = look_up(lib, u.name)
-                parts = lib.parts(w, f, u.mount, weapons=weapons)
-            except ValueError as e:
-                left.append(f"{u.name}: {e}")
+                parts = unit_parts(lib, w, u, f, u.mount, ship, weapons=weapons)
+            except (ValueError, OSError) as e:
+                left.append(f"{u.name}{', ' + f if u.category == 'ship' else ''}: {e}")
+                if u.category == "ship":
+                    continue
                 break
             if parts[0].pictures[0] is None:
                 left.append(f"{u.name}, {f}: its texture isn't there")
@@ -384,7 +450,7 @@ def cards(lib: Library, faction_names: List[str], cultures: Dict[str, str], want
                 if old is not None and kind == "info":
                     with Image.open(old) as im:
                         size = im.size
-                pic = shoot(parts, size, camera, True, None if kind == "card" else
+                pic = shoot(parts, size, whole_camera if whole else camera, not whole, None if kind == "card" else
                             background if background is not None else (118, 104, 82))
                 files[f"data/{rel}"] = tga(pic)
                 made.append({"unit": u.name, "faction": f, "file": f"data/{rel}", "new": old is None})
@@ -447,11 +513,11 @@ def png(pic: np.ndarray) -> bytes:
 def models_show(mod, what: str, faction: str = "", out=None, picks: Optional[Dict[str, object]] = None, weapons: str = "primary",
                 pose: str = "", at: float = 0.0, level: int = 0, lod: int = 0, mount: Optional[str] = None,
                 yaw: float = -25, pitch: float = 8, zoom: float = 1, width: int = 700, height: int = 800, background=None,
-                base_data=None, game=None, do_save: bool = True) -> dict:
+                base_data=None, game=None, do_save: bool = True, ship: str = "") -> dict:
     """A unit (type or dictionary name) or battle model in a faction's textures: what it is made of, and its picture as a
     PNG when out is given. what may also be a campaign map model, data/models_strat/....cas. picks: {part: variation's
     name or number, or none}. pose: a slot of its skeleton. mount: one of descr_mount.txt, or none; a unit's own unless
-    given."""
+    given. A siege unit is drawn with its engine; a ship as on the campaign map (ship: another model for it)."""
     lib = library(mod, base_data, game)
     if what.strip().lower().endswith(".cas"):
         return _show_cas(lib, what.strip(), out, yaw, pitch, zoom, width, height, background, do_save)
@@ -460,11 +526,12 @@ def models_show(mod, what: str, faction: str = "", out=None, picks: Optional[Dic
     ride = (u.mount if u else "") if mount is None else "" if mount.lower() == "none" else mount
     if not (16 <= width <= 4096 and 16 <= height <= 4096):
         raise ValueError("width and height go from 16 to 4096")
-    parts = lib.parts(w, f, ride, picks=picks, weapons=weapons, slot=pose, at=min(max(at, 0.0), 1.0), lod=lod)
+    parts = unit_parts(lib, w, u, f, ride, ship, picks=picks, weapons=weapons, slot=pose, at=min(max(at, 0.0), 1.0), lod=lod)
     pic = shoot(parts, (width, height), _camera(yaw, pitch, zoom), background=_background(background))
-    ml = lib.mesh(w.lods[min(lod, len(w.lods) - 1)][0])
+    ml = lib.mesh(w.lods[min(lod, len(w.lods) - 1)][0]) if w.lods else None
     sk = lib.skeletons.get(w.stands[0][1]) if w.stands else None
     res = {"model": w.name, "unit": u.name if u else None, "armour_levels": u.models if u else [], "faction": f, "mount": ride or None,
+           "engine": (u.engine if u else "") or None,
            "files": [x for x, _d in w.lods], "parts": v3.groups(ml.meshes[0]) if isinstance(ml, mesh_mod.MeshList) else {},
            "triangles": len(parts[0].tris), "poses": sorted(e.word for e in sk.slots) if sk else [],
            "textures_for": list(w.figure), "notes": lib.notes}
@@ -479,9 +546,11 @@ def models_show(mod, what: str, faction: str = "", out=None, picks: Optional[Dic
 
 def models_cards(mod, units_: Optional[List[str]] = None, faction: Optional[str] = None, kinds=("card", "info"),
                  overwrite: bool = False, background=None, yaw: float = -25, pitch: float = 4, weapons: str = "primary",
-                 most: int = 300, base_data=None, game=None, do_save: bool = False) -> dict:
+                 most: int = 300, base_data=None, game=None, do_save: bool = False, ship: str = "") -> dict:
     """Unit cards and info pictures drawn from the units' own models, for every owner; only those that are missing
-    unless overwrite. background: a colour (#76685A) or a picture for the info pictures; cards stay see-through."""
+    unless overwrite. background: a colour (#76685A) or a picture for the info pictures; cards stay see-through.
+    Siege units are drawn with their engine, ships as on the campaign map: there is one for each faction, so give ship (a name
+    in descr_model_strat.txt, or a .cas) for another."""
     from .api import _commit
     lib = library(mod, base_data, game)
     names, cultures = factions(lib.m)
@@ -491,7 +560,7 @@ def models_cards(mod, units_: Optional[List[str]] = None, faction: Optional[str]
     if bad or not kinds:
         raise ValueError("kinds are card and info")
     files, made, left = cards(lib, names, cultures, units_, faction, tuple(kinds), overwrite, _camera(yaw, pitch, 1),
-                              _background(background), weapons, most)
+                              _background(background), weapons, most, ship)
     extra = {"made": len(made), "pictures": made[:300], "left": left[:300], "notes": lib.notes[:100]}
     if not files:
         return {**extra, "changes": [], "next": "Nothing to draw: every picture is there. Use overwrite to draw them again."}

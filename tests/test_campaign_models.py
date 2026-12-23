@@ -127,7 +127,7 @@ class Models(unittest.TestCase):
         r = actions.models_cards(self.root, background="#102030", do_save=True, **self.a)
         self.assertEqual(sorted(x["file"] for x in r["pictures"]), [
             "data/ui/unit_info/milan/Red_Men_info.tga", "data/ui/unit_info/slave/Red_Men_info.tga", "data/ui/units/milan/#Red_Men.tga"])
-        self.assertTrue(any("ships" in x for x in r["left"]))
+        self.assertTrue(any("Boat, milan: descr_character.txt gives milan no ship" in x for x in r["left"]))
         with Image.open(self.root / "data/ui/units/milan/#Red_Men.tga") as im:
             self.assertEqual(im.size, (48, 64))
             self.assertEqual(im.getpixel((47, 0))[3], 0)
@@ -142,6 +142,35 @@ class Models(unittest.TestCase):
         self.assertEqual((one["made"], one["left"]), (4, []))
         actions.undo(self.root, r["history_entry"])
         self.assertEqual(self.state(), was)
+
+    def test_engine_and_ship_cards(self):
+        from .test_campaign_map3d import model, tga
+        edu = self.root / "data/export_descr_unit.txt"
+        edu.write_bytes(edu.read_bytes() + b"\ntype Thrower\ndictionary Thrower\ncategory siege\nsoldier red, 16, 2, 1\nengine big thrower\nownership milan\n")
+        ml = make_mesh([("Body", "frame", square(-1.5, 1.5, 0, 2, 0.0, 0.9, 0))])
+        ml.materials[0].textures = ["siege_engines/textures/wood.texture"]
+        self.put("data/siege_engines/thrower.mesh", mm.to_bytes(ml))
+        self.put("data/siege_engines/textures/wood.texture", (self.root / "data/unit_models/blue_fig.texture").read_bytes())
+        self.put("data/descr_engines.txt", b"type big thrower\nculture all\nengine_model_group normal\nengine_mesh siege_engines/thrower.mesh, 40.0\n"
+                                           b"engine_mesh siege_engines/far.mesh, max\nengine_model_group dead\nengine_mesh siege_engines/broken.mesh, max\n")
+        self.put("data/descr_character.txt", b"type admiral\nfaction milan\nstrat_model cog\n")
+        self.put("data/descr_model_strat.txt", b"type cog\nskeleton none\nindiv_range 40\ntexture milan models_strat/textures/sail.tga\nmodel_flexi models_strat/cog.cas, max\n"
+                                               b"type galley\nskeleton none\nindiv_range 40\ntexture models_strat/textures/red.tga\nmodel_flexi models_strat/cog.cas, max\n")
+        self.put("data/models_strat/cog.cas", model("red"))
+        self.put("data/models_strat/textures/sail.tga", tga((250, 250, 250)))
+        self.put("data/models_strat/textures/red.tga", tga(RED[:3]))
+        r = actions.models_cards(self.root, ["Thrower", "Boat"], kinds=("card",), do_save=True, **self.a)
+        self.assertEqual((sorted(x["file"] for x in r["pictures"]), r["left"]),
+                         (["data/ui/units/milan/#Boat.tga", "data/ui/units/milan/#Thrower.tga"], []))
+        with Image.open(self.root / "data/ui/units/milan/#Thrower.tga") as im:
+            self.assertTrue({"red", "blue"} <= set(self.colours(im)))                   # the engine and one of its crew
+        with Image.open(self.root / "data/ui/units/milan/#Boat.tga") as im:
+            a = np.asarray(im).astype(int)
+            self.assertGreater(((a[..., 3] > 200) & (a[..., :3].min(2) > 100)).sum(), 100)
+        r, pic = self.shot("Boat", ship="galley")
+        self.assertIn("red", self.colours(pic))
+        with self.assertRaisesRegex(ValueError, "has no raft"):
+            actions.models_show(self.root, "Boat", ship="raft", **self.a)
 
     def test_mix(self):
         was = self.state()

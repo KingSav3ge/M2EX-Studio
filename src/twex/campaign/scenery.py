@@ -462,19 +462,7 @@ class Scenery:
         """Everybody descr_strat.txt puts on the map, but those inside a settlement or fort."""
         if self._people is None:
             st = self.w.doc.strat
-            looks: Dict[Tuple[str, str], List[str]] = {}
-            p, kind, fac = self.m.find("descr_character.txt"), "", ""
-            for raw in TextDoc.read(p).lines if p else ():
-                w = raw.split(";")[0].split()
-                if len(w) < 2:
-                    continue
-                k = w[0].lower()
-                if k == "type":
-                    kind, fac = " ".join(w[1:]).lower(), ""
-                elif k == "faction":
-                    fac = w[1].lower()
-                elif k == "strat_model":
-                    looks.setdefault((kind, fac), []).append(w[1])
+            looks = strat_looks(self.lib)
             inside = {(q.x, q.y) for q in self.w.places() if q.kind in ("settlement", "fort")}
             self._people = []
             for c in st.characters() if st else ():
@@ -513,6 +501,26 @@ def _turned(e, n, quarters: int):
     for _ in range(quarters % 4):
         e, n = -n, e
     return e, n
+
+
+def strat_looks(lib) -> Dict[Tuple[str, str], List[str]]:
+    """descr_character.txt: (kind of character, faction) -> its models on the campaign map"""
+    if not hasattr(lib, "strat_looks"):
+        looks: Dict[Tuple[str, str], List[str]] = {}
+        p, kind, fac = lib.m.find("descr_character.txt"), "", ""
+        for raw in TextDoc.read(p).lines if p else ():
+            w = raw.split(";")[0].split()
+            if len(w) < 2:
+                continue
+            k = w[0].lower()
+            if k == "type":
+                kind, fac = " ".join(w[1:]).lower(), ""
+            elif k == "faction":
+                fac = w[1].lower()
+            elif k == "strat_model":
+                looks.setdefault((kind, fac), []).append(w[1])
+        lib.strat_looks = looks
+    return lib.strat_looks
 
 
 def strat_models(lib) -> dict:

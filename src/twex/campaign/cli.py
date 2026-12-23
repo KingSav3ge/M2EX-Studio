@@ -14,6 +14,9 @@ GROUPS = ("family", "rules", "forms", "settlements", "faction", "regions", "rada
           "portraits", "earth", "models", "places", "mapsize")
 
 
+SHIP = "a ship's look: a name in descr_model_strat.txt or a .cas (default: the faction's ship on the campaign map)"
+
+
 def add_parsers(sub, mod_args, save_arg2) -> None:
     fa = sub.add_parser("family", help="family trees: wives, children, heirs, ages, portraits").add_subparsers(
         dest="family_cmd", required=True)
@@ -167,6 +170,7 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
         q.add_argument(f"--{n}", type=float, default=d)
     q.add_argument("--size", default="700x800", help="the picture's size, such as 700x800")
     q.add_argument("--background", help="a colour (#76685A) or a picture; see-through without")
+    q.add_argument("--ship", default="", help=SHIP)
     q = save_arg2(mo.add_parser("cards", help="draw unit cards and info pictures from the models, those that are missing"))
     mod_args(q, campaign=False)
     q.add_argument("--unit", action="append", help="only this unit (type or dictionary name); as often as needed")
@@ -178,6 +182,7 @@ def add_parsers(sub, mod_args, save_arg2) -> None:
     q.add_argument("--yaw", type=float, default=-25)
     q.add_argument("--pitch", type=float, default=4)
     q.add_argument("--most", type=int, default=300, help="stop after this many pictures (default 300)")
+    q.add_argument("--ship", default="", help=SHIP)
     q = save_arg2(mo.add_parser("mix", help="a new battle model from parts of several (Medieval II)"))
     mod_args(q, campaign=False)
     q.add_argument("name", help="the new model's name")
@@ -317,10 +322,10 @@ def run(a):
             w, h = _wide(a.size)
             picks = dict((k.strip(), v.strip()) for k, _e, v in (p.partition("=") for p in a.part))
             return actions.models_show(a.mod, a.what, a.faction, a.out, picks, a.weapons, a.pose, a.at, a.level, a.lod,
-                                       a.mount, a.yaw, a.pitch, a.zoom, w, h, a.background, **at)
+                                       a.mount, a.yaw, a.pitch, a.zoom, w, h, a.background, ship=a.ship, **at)
         if a.models_cmd == "cards":
             return actions.models_cards(a.mod, a.unit, a.faction, (a.only,) if a.only else ("card", "info"), a.overwrite,
-                                        a.background, a.yaw, a.pitch, a.weapons, a.most, do_save=a.save, **at)
+                                        a.background, a.yaw, a.pitch, a.weapons, a.most, do_save=a.save, ship=a.ship, **at)
         return actions.models_mix(a.mod, a.name, a.model, _taken(a.take), a.drop, a.faction, a.weapons_from, a.folder,
                                   a.out, do_save=a.save, **at)
     if a.cmd == "places":

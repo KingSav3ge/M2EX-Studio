@@ -126,6 +126,8 @@ class ModelPages:
             self.mdl_hands.addItem(text, key)
         self.mdl_mount = QCheckBox("On its mount")
         self.mdl_mount.setChecked(True)
+        self.mdl_ship = QLineEdit()
+        self.mdl_ship.setPlaceholderText("the faction's own; or a name in descr_model_strat.txt, or a .cas")
         self.mdl_png = PathField("save", "a picture to write", "PNG (*.png)")
         self.mdl_view = ModelView()
         self.mdl_view.failed.connect(lambda t: self.show_result(t))
@@ -151,6 +153,7 @@ class ModelPages:
                  _row("Faction", self.mdl_faction, self._button("Show it", self.do_model_show)),
                  _row(self.mdl_hands, "Pose", self.mdl_pose),
                  _row(self.mdl_mount),
+                 _row("A ship's look", self.mdl_ship, stretch=False),
                  _row(self.mdl_png, self._button("Save the picture", self.do_model_png), stretch=False)),
             _box("Unit cards from models",
                  _note("Drawn as the model is turned now, for each owner or for the faction above. Pictures that are there "
@@ -213,11 +216,12 @@ class ModelPages:
                 lib = mo.library(**a)
                 w, u = mo.look_up(lib, what)
                 fac = f or (u.owners[0] if u and u.owners else next(iter(w.figure), ""))
-                parts = lib.parts(w, fac, u.mount if u else "")
+                parts = mo.unit_parts(lib, w, u, fac, u.mount if u else "", self.mdl_ship.text().strip())
                 self._mdl_new = (lib, w, u, fac, parts)
                 sk = lib.skeletons.get(w.stands[0][1]) if w.stands else None
-                ml = lib.mesh(w.lods[0][0])
+                ml = lib.mesh(w.lods[0][0]) if w.lods else None
                 return {"model": w.name, "unit": u.name if u else None, "faction": fac, "mount": u.mount if u else None,
+                        "engine": u.engine if u else None,
                         "parts": mo.v3.groups(ml.meshes[0]) if hasattr(ml, "meshes") else {},
                         "poses": sorted(e.word for e in sk.slots) if sk else [], "triangles": sum(len(p.tris) for p in parts),
                         "notes": lib.notes}
@@ -272,9 +276,9 @@ class ModelPages:
         from ..campaign import models as mo
         u = self._mdl_unit
         try:
-            parts = self._mdl_lib.parts(self._mdl_worn, self._mdl_fac, u.mount if u and self.mdl_mount.isChecked() else "",
-                                        **self._mdl_how())
-        except ValueError as e:
+            parts = mo.unit_parts(self._mdl_lib, self._mdl_worn, u, self._mdl_fac,
+                                  u.mount if u and self.mdl_mount.isChecked() else "", self.mdl_ship.text().strip(), **self._mdl_how())
+        except (ValueError, OSError) as e:
             self.show_result(str(e))
             return
         self.mdl_view.show_model(self._mdl_maker(mo, parts), again)
@@ -292,7 +296,7 @@ class ModelPages:
             v, how, u = self.mdl_view, self._mdl_how(), self._mdl_unit
             a = dict(what=u.name if u else self._mdl_worn.name, faction=self._mdl_fac, out=self.mdl_png.text(), picks=how["picks"],
                      weapons=how["weapons"], pose=how["slot"], mount=None if self.mdl_mount.isChecked() else "none", yaw=v.yaw,
-                     pitch=v.pitch, zoom=v.zoom, width=v.width() * 2, height=v.height() * 2, **self._ced_args())
+                     pitch=v.pitch, zoom=v.zoom, width=v.width() * 2, height=v.height() * 2, ship=self.mdl_ship.text().strip(), **self._ced_args())
             return lambda: actions.models_show(**a)
         return self.act(build)
 
@@ -309,7 +313,7 @@ class ModelPages:
             pitch = v.pitch if v.pitch != 8.0 else 4.0
             return self._both(actions.models_cards, units_=None if self.crd_all.isChecked() else [what], faction=f, kinds=kinds,
                               overwrite=self.crd_over.isChecked(), background=self.crd_back.text() or None, yaw=v.yaw,
-                              pitch=pitch, weapons=self.mdl_hands.currentData(), **self._ced_args())
+                              pitch=pitch, weapons=self.mdl_hands.currentData(), ship=self.mdl_ship.text().strip(), **self._ced_args())
         return self.act(build)
 
     def mix_parts(self):

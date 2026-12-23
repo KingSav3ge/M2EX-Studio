@@ -176,24 +176,26 @@ TOOLS: Dict[str, Tuple[str, dict, Callable[[dict], object]]] = {
     "twex_models_show": ("A unit (type or dictionary name), battle model or campaign map model (.cas path) in 3D in a faction's textures, posed, on its mount, "
                          "weapons in hand: its parts and their variations, poses and files. With out and save, a PNG "
                          "to look at. parts: {part: variation's name or number, or none}. pose: a slot of its "
-                         "skeleton. yaw, pitch in degrees (0, 0 is the front), zoom 1 fits it.",
+                         "skeleton. yaw, pitch in degrees (0, 0 is the front), zoom 1 fits it. Siege units come with their "
+                         "engine, ships as on the campaign map (ship: another, a descr_model_strat.txt name or .cas).",
                          sch({**MOD, "what": S, "faction": S, "out": S, "parts": {"type": "object"}, "weapons": HAND, "pose": S,
                               "at": N, "level": I, "lod": I, "mount": S, "yaw": N, "pitch": N, "zoom": N, "width": I,
-                              "height": I, "background": S, **SAVE}, ("mod", "what")),
+                              "height": I, "background": S, "ship": S, **SAVE}, ("mod", "what")),
                          lambda a: actions.models_show(a["mod"], a["what"], picks=a.get("parts"), do_save=bool(a.get("save")),
                                                        **{k: a[k] for k in ("faction", "out", "weapons", "pose", "at", "level",
                                                                             "lod", "mount", "yaw", "pitch", "zoom", "width",
-                                                                            "height", "background") if k in a}, **_m(a))),
+                                                                            "height", "background", "ship") if k in a}, **_m(a))),
     "twex_models_cards": ("Draw unit cards (48x64) and info pictures (160x210) from the units' own models in each owner's "
                           "textures. Only missing ones unless overwrite. kinds: card, info. background: a colour "
-                          "(#76685A) or picture for info pictures. most: stop after this many (300). Dry run unless save.",
+                          "(#76685A) or picture for info pictures. most: stop after this many (300). Siege units with their engine; "
+                          "ships as on the campaign map, or as ship says. Dry run unless save.",
                           sch({**MOD, "units": {"type": "array", "items": S}, "faction": S,
                                "kinds": {"type": "array", "items": {"type": "string", "enum": ["card", "info"]}},
                                "overwrite": {"type": "boolean"}, "background": S, "yaw": N, "pitch": N, "weapons": HAND,
-                               "most": I, **SAVE}, ("mod",)),
+                               "most": I, "ship": S, **SAVE}, ("mod",)),
                           lambda a: actions.models_cards(a["mod"], a.get("units"), do_save=bool(a.get("save")),
                                                          **{k: a[k] for k in ("faction", "kinds", "overwrite", "background",
-                                                                              "yaw", "pitch", "weapons", "most") if k in a},
+                                                                              "yaw", "pitch", "weapons", "most", "ship") if k in a},
                                                          **_m(a))),
     "twex_models_mix": ("A new Medieval II battle model from parts of several: base (a unit or battle model) with the parts in "
                         "take ({model: [parts]}, see twex_models_show) put in and those in drop left out. Writes .mesh "
