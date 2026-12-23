@@ -12,6 +12,8 @@ from typing import Callable, Optional
 from PySide6.QtCore import QEvent, QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtWidgets import QApplication, QLabel, QDialog, QVBoxLayout, QProgressBar
 
+from ... import qtexit
+
 _INPUT = {QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick,
           QEvent.MouseMove, QEvent.KeyPress, QEvent.KeyRelease, QEvent.Wheel,
           QEvent.Shortcut, QEvent.ShortcutOverride, QEvent.Close}
@@ -80,6 +82,7 @@ class Runner(QObject):
         self._text = text
         w = _Worker(fn)
         self._worker = w
+        qtexit.keep(w)                  # its result comes before the thread has ended; Qt aborts if it is freed then
         app = QApplication.instance()
         app.installEventFilter(self._swallow)
         app.setOverrideCursor(Qt.WaitCursor)
@@ -107,10 +110,13 @@ class Runner(QObject):
 
         w.finished_ok.connect(ok)
         w.failed.connect(bad)
-        w.finished.connect(w.deleteLater)
+        w.finished.connect(self._ended)
         self._timer.start(self.DELAY_MS)
         w.start()
         return True
+
+    def _ended(self) -> None:
+        qtexit.drop_finished()
 
     def _show_box(self) -> None:
         if self._worker is None:
