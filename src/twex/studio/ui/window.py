@@ -28,6 +28,7 @@ from .runner import Runner
 from .pluginhost import PluginHost, PluginsPage
 from .systems import ActionPage, SystemTabs, scrolled
 
+from ... import qtexit
 from ...paths import config_dir, plugins_dir
 
 #: where your own plugins go: a "plugins" folder in TWEX's settings folder
@@ -101,6 +102,7 @@ class NewProvinceDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, settings_path: Optional[Path] = None, plugin_dir: Optional[Path] = USER_PLUGINS):
         super().__init__()
+        qtexit.at_exit()
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1500, 950)
         self.settings_path = settings_path
