@@ -442,7 +442,7 @@ def _target_rule(lab: dict, op: dict) -> str:
     which, fields, what = TARGET_RULES[kind]
     note = f"TWIT target rule: {fac} is {what}"
     lst = lab.setdefault(which, [])
-    lst[:] = [d for d in lst if not (d.get("note", "").startswith(f"TWIT target rule: {fac} is"))]
+    lst[:] = [d for d in lst if not (d.get("note", "").startswith((f"TWIT target rule: {fac} is", f"TWEX target rule: {fac} is")))]
     att = {k: str(v * weight) for k, v in fields.items()}
     att["continue"] = "true"
     lst.insert(0, {"min": {"target_faction": fac}, "max": {"target_faction": fac}, "attitude": att, "note": note})

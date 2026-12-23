@@ -12,6 +12,7 @@ import json
 import math
 
 FORMAT, VERSION = "twit-anim", 1
+FORMATS = (FORMAT, "twex-anim")            # the second: clip files written up to 1.3.3
 QUARTER_X = (math.sqrt(0.5), math.sqrt(0.5), 0.0, 0.0)     # w, x, y, z: +90 degrees about X
 
 
@@ -49,7 +50,7 @@ def quat_ijkw(q_wxyz):
 def read(path):
     with open(path, "r", encoding="utf-8") as f:
         d = json.load(f)
-    if d.get("format") != FORMAT:
+    if d.get("format") not in FORMATS:
         raise ValueError("not a TWIT clip file (.twitanim.json)")
     if int(d.get("version", 0)) > VERSION:
         raise ValueError("written by a newer TWIT; update the add-on")

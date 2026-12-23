@@ -26,9 +26,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 from pathlib import Path
 from typing import Dict, Optional, Tuple
+
+from ..paths import env
 
 FIXED = {"target_human": False, "difficulty": "medium"}
 NEUTRAL_STANCES = ("Neutral",)
@@ -126,7 +127,7 @@ def religion_preference(label: dict, religions, orders=None) -> Dict[str, float]
 
 
 def _cache_dir() -> Path:
-    d = Path(os.environ.get("TWIT_CACHE") or Path.home() / ".cache" / "twit") / "sim-cai"
+    d = Path(env("CACHE") or Path.home() / ".cache" / "twit") / "sim-cai"
     d.mkdir(parents=True, exist_ok=True)
     return d
 

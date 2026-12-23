@@ -31,6 +31,7 @@ from . import bai, cai, cai_eval, formations, presets, schema
 
 CAI_FORMAT = "twit.cai-profile/1"
 BAI_FORMAT = "twit.bai-profile/1"
+OLD_FORMATS = {"twex.cai-profile/1": CAI_FORMAT, "twex.bai-profile/1": BAI_FORMAT}     # up to 1.3.3
 
 
 def _version() -> str:
@@ -208,8 +209,9 @@ def cai_profile(label: dict, personas: Optional[dict] = None, notes: str = "", s
 
 def read_profile(path) -> dict:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    if d.get("format") not in (CAI_FORMAT, BAI_FORMAT):
-        raise ValueError(f"{path} isn't a TWIT AI profile (format {d.get('format')!r})")
+    d["format"] = OLD_FORMATS.get(d.get("format"), d.get("format"))
+    if d["format"] not in (CAI_FORMAT, BAI_FORMAT):
+        raise ValueError(f"{path} isn't a TWIT AI profile (format {d['format']!r})")
     return d
 
 

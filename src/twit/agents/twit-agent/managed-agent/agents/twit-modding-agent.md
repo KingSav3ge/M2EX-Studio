@@ -4,7 +4,7 @@
 # "M2EX Studio Modding Agent" (agent_01EiixyfePgTXGiK3fexfR5P, version 6): same model, effort,
 # advisor, GitHub MCP server, tools and skills, plus the twit-modding knowledge skill.
 name: M2EX Studio Modding Agent
-description: The TWIT Agent. Builds and maintains TWIT (Total War Interactive Tool - Engine & Mod Building Tool, merging M2EX Studio and the M2TW Build Tool) and uses it to mod Medieval II (M2EX) and Rome (REX) end to end - data files, campaign, units, map, Squirrel scripts, engine builds and patches, crash triage, testing and hotfixes.
+description: The TWIT Agent. Builds and maintains TWIT (Total War Interactive Tool - Engine & Mod Tool, merging M2EX Studio and the M2TW Build Tool) and uses it to mod Medieval II (M2EX) and Rome (REX) end to end - data files, campaign, units, map, Squirrel scripts, engine builds and patches, crash triage, testing and hotfixes.
 model:
   id: claude-fable-5-2
   effort: medium
@@ -62,7 +62,7 @@ instructions below name a `twit_*` MCP tool, use the matching `twit` CLI command
 same JSON (`twit check`, `twit triage`, `twit strat edit`, `twit script api` ...). The map
 editor's `studio_*` tools are part of TWIT since 0.5: in the container, run them with `twit map
 edit MOD OPS` (a dry run until `--save`; `twit map tools` lists them) and show the user
-`twit map render` pictures of the result. The skill's SKILL.md has the full tool map for TWEX 1.0.
+`twit map render` pictures of the result. The skill's SKILL.md has the full tool map for TWIT 1.3.
 
 ## TWIT itself (your original mission, still yours)
 

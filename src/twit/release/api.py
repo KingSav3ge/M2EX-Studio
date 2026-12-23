@@ -17,6 +17,7 @@ import zipfile
 
 from .. import save
 
+MANIFESTS = ("twit-manifest.json", "twex-manifest.json")        # the second: written up to 1.3.3
 LEAVE_OUT = (".twex/*", ".git/*", ".git", "*/.git/*", "*.bak", "*.tmp", "*.twex-tmp", "*/__pycache__/*", "*.pyc",
              "saves/*", "*/saves/*", "logs/*", "*.log", "system.log.txt", "*/map.rwm", "Thumbs.db", "*.DS_Store",
              "desktop.ini", "_dev/*", "*.psd", "*.blend", "*.blend1", "*.max", "*.xcf")
@@ -62,7 +63,7 @@ def release_manifest(mod, exclude: str = "", out=None, do_save: bool = False) ->
     man = {"mod": root.name, "made": time.strftime("%Y-%m-%d %H:%M"), "files": {
         rel: {"bytes": p.stat().st_size, "sha256": _sha(p)} for rel, p in files.items()}}
     data = json.dumps(man, indent=1).encode("utf-8")
-    dest = Path(out) if out else root / "twit-manifest.json"
+    dest = Path(out) if out else root / MANIFESTS[0]
     plan = save.plan_files(dest.parent.resolve(), {dest.name: data}, "release manifest", {dest.name: f"{len(files)} files"})
     from ..actions import commit
     return commit(plan, do_save, {"files": len(files), "bytes": sum(v["bytes"] for v in man["files"].values()),
@@ -202,7 +203,8 @@ def release_verify(mod, manifest=None) -> dict:
     """An installed mod against its manifest: files missing, changed, and extra (a player's broken install, or
     files a hotfix forgot)."""
     root = Path(mod)
-    mp = Path(manifest) if manifest else root / "twit-manifest.json"
+    mp = Path(manifest) if manifest else next((root / n for n in MANIFESTS if (root / n).is_file()),
+                                              root / MANIFESTS[0])
     man = json.loads(mp.read_text(encoding="utf-8"))
     have = _walk(root)
     missing, changed = [], []
@@ -212,6 +214,6 @@ def release_verify(mod, manifest=None) -> dict:
             missing.append(rel)
         elif p.stat().st_size != info["bytes"] or _sha(p) != info["sha256"]:
             changed.append(rel)
-    extra = [r for r in have if r not in man["files"] and r != "twit-manifest.json"]
+    extra = [r for r in have if r not in man["files"] and r not in MANIFESTS]
     return {"manifest": str(mp), "files": len(man["files"]), "missing": missing, "changed": changed,
             "extra": extra[:200], "ok": not missing and not changed}

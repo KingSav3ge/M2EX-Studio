@@ -1,6 +1,6 @@
 # Campaign AI and battle AI in TWIT
 
-TWEX 0.7 reads, checks and edits the files that steer the AI in M2EX and REX, and lets you build
+TWIT reads, checks and edits the files that steer the AI in M2EX and REX, and lets you build
 AI for factions from presets, compare it, and carry it between mods as profiles. Everything here
 is in the window (the **Campaign AI** and **Battle AI** pages), on the command line (`twit ai`)
 and in the MCP server (the `twit_ai_*` tools). As everywhere in TWIT, anything that writes is a

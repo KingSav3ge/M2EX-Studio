@@ -25,6 +25,7 @@ import time
 from typing import List, Optional, Sequence
 
 from . import gamelog
+from .paths import env
 
 #: the game's log is kept whole up to this, else its end
 LOG_LIMIT = 4 * 1024 * 1024
@@ -57,8 +58,9 @@ def _windows_desktop() -> Optional[Path]:
 
 def desktop() -> Path:
     """The folder crash files go in: TWIT_CRASH_DIR, else the desktop, else the home folder."""
-    if os.environ.get(CRASH_DIR_ENV):
-        return Path(os.environ[CRASH_DIR_ENV])
+    named = env("CRASH_DIR")
+    if named:
+        return Path(named)
     if sys.platform == "win32":
         got = _windows_desktop()
         if got is not None and got.is_dir():

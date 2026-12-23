@@ -27,7 +27,7 @@ built the first time the page is shown and opens the top row's mod; it keeps its
 toolbar, Review and save, and undo, and its saves land in the same `.twex/history` as TWIT's.
 The shared Results pane hides on that page. Closing TWIT with unsaved map edits asks to save,
 discard or cancel. The **Interface** page edits Rome's `.sd.xml` and `.lnt` files
-(`gui/ui_page.py`). Pictures, taken on Linux with no screen: [the Map page](images/window-map.png), [Check and fix](images/window-check.png).
+(`gui/ui_page.py`). Pictures (this page's were all taken when TWIT was called TWEX), taken on Linux with no screen: [the Map page](images/window-map.png), [Check and fix](images/window-check.png).
 The map editor's settings and your own plugins are in TWIT's settings
 folder (`%APPDATA%\TWIT`, or `TWIT_CONFIG`). The launcher now installs numpy and Pillow with
 PySide6 (`.[gui]`), and sets itself up again by itself because `pyproject.toml` changed.

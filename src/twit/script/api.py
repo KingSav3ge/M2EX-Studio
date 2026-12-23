@@ -16,11 +16,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-import os
 import re
 from typing import Dict, List, Optional
 
 from ..games import GAMES
+from ..paths import env
 
 DEFAULT_API = Path(__file__).resolve().parents[1] / "vendor" / "data" / "api.d.nut"
 M2_ONLY = "Medieval II only"
@@ -129,7 +129,7 @@ def resolve(name: Optional[str] = None, engine_source: Optional[str] = None) -> 
     if not name or name == "shipped":
         return None
     if name in GAMES:
-        root = engine_source or os.environ.get("TWIT_ENGINE_SOURCE")
+        root = engine_source or env("ENGINE_SOURCE")
         if not root:
             raise ValueError(f"{name}: give the engine source folder (or set TWIT_ENGINE_SOURCE) to read its API file")
         path = Path(root) / "docs" / "scripting" / "generated" / GAMES[name].api_docs / "api.d.nut"

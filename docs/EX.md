@@ -1,6 +1,6 @@
 # Engine additions: what M2EX and REX added to the game's files
 
-M2EX (Medieval II) and REX (Rome) read files and lines the original games never had. TWEX 0.8
+M2EX (Medieval II) and REX (Rome) read files and lines the original games never had. TWIT
 reads them the way the engines' own parsers do, says which lines the engine ignores or reads
 differently from what the file says, and changes them safely: every edit is a dry run first,
 then a save with a backup that `twit undo` (or the History page) takes back.

@@ -375,6 +375,11 @@ def agents_install(dest, names: Optional[List[str]] = None, do_save: bool = Fals
         raise ValueError(f"{dest} is not a folder")
     files = agents_mod.files(names)
     p = save.plan_files(dest, files, "install agents")
+    old = sorted((dest / ".claude/agents").glob("twex-*.md")) + sorted((dest / ".claude/skills").glob("twex-modding"))
+    if old:
+        p.notes.append(f"{len(old)} agents and skills from when TWIT was called TWEX are still in {dest / '.claude'} "
+                       "(twex-*.md and skills/twex-modding). They name tools TWIT no longer has: delete them unless "
+                       "you use TWEX 2.0 here.")
     return commit(p, do_save, {"agents": sorted(Path(rel).stem for rel in files if rel.startswith(".claude/agents/")),
                                "skill": "twit-modding"})
 

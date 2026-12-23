@@ -1,4 +1,5 @@
 """Offline checks for the Codex adapter. Run with the bundled Python."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -38,7 +39,7 @@ class CodexIntegrationTests(unittest.TestCase):
         tools = {t["name"] for t in replies[2]["result"]["tools"]}
         self.assertGreaterEqual(sum(n.startswith("twit_") for n in tools), 176)
         self.assertGreaterEqual(sum(n.startswith("studio_") for n in tools), 35)
-        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.3")
+        self.assertEqual(json.loads(replies[3]["result"]["content"][0]["text"])["version"], "1.3.4")
         skill = (ROOT / "codex/skills/twit-modding/SKILL.md").read_text(encoding="utf-8")
         named = set(re.findall(r"\btwit_[a-z_]+[a-z]\b", skill)) - {"twit_launch"}
         self.assertFalse(named - tools, f"Missing tools {named - tools}")
@@ -190,6 +191,66 @@ class CodexIntegrationTests(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("aren't as installed", r.stderr)
             self.assertEqual(config.read_bytes(), before)
+
+    def as_twex(self, home, version="1.7.0", markers=True):
+        """Install, then turn the result into what the installer left when TWIT was called TWEX."""
+        self.assertEqual(run_python("install.py", "--home", home).returncode, 0)
+        codex = home / ".codex"
+        old = lambda t: t.replace("twit", "twex").replace("TWIT", "TWEX")
+        record = json.loads((codex / "twit-codex-receipt.json").read_text(encoding="utf-8"))
+        (codex / "twit-codex-receipt.json").unlink()
+        files = {}
+        for name in record["files"]:
+            p = Path(name)
+            q = home / old(str(p.relative_to(home)))
+            q.parent.mkdir(parents=True, exist_ok=True)
+            p.replace(q)
+            files[str(q)] = hashlib.sha256(q.read_bytes()).hexdigest()
+        config = codex / "config.toml"
+        text = config.read_text(encoding="utf-8")
+        text = text.replace(str(ROOT).replace("\\", "\\\\"), "@@").replace(str(ROOT), "@")
+        text = old(text).replace("@@", str(ROOT).replace("\\", "\\\\")).replace("@", str(ROOT))
+        block = text[text.index("# BEGIN TWEX"):]
+        if not markers:
+            text = "\n".join(x for x in text.splitlines() if not x.startswith("# ")) + "\n"
+        config.write_text(text, encoding="utf-8", newline="\n")
+        (codex / "twex-codex-receipt.json").write_text(json.dumps({
+            "version": version, "root": str(ROOT), "files": files,
+            "block_sha256": hashlib.sha256(block.encode()).hexdigest()}), encoding="utf-8")
+
+    def test_an_earlier_twex_installation_is_replaced(self):
+        for markers in (True, False):
+            for uninstall in (False, True):
+                with self.subTest(markers=markers, uninstall=uninstall), tempfile.TemporaryDirectory() as d:
+                    home = Path(d).resolve()
+                    codex = home / ".codex"
+                    codex.mkdir()
+                    config = codex / "config.toml"
+                    config.write_text('model = "existing"\n', encoding="utf-8")
+                    self.as_twex(home, markers=markers)
+                    self.assertTrue((codex / "agents/twex-modder.toml").is_file())
+                    r = run_python("install.py", "--home", home, *(["--uninstall"] if uninstall else []))
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    p = tomllib.loads(config.read_text(encoding="utf-8"))
+                    self.assertEqual(p["model"], "existing")
+                    self.assertEqual(list(p.get("mcp_servers", {})), [] if uninstall else ["twit"])
+                    self.assertEqual(len(p.get("hooks", {}).get("PreToolUse", [])), 0 if uninstall else 1)
+                    self.assertFalse((codex / "twex-codex-receipt.json").exists())
+                    self.assertFalse(list((codex / "agents").glob("twex-*")))
+                    self.assertEqual((codex / "agents/twit-modder.toml").exists(), not uninstall)
+
+    def test_twex_2_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d).resolve()
+            (home / ".codex").mkdir()
+            self.as_twex(home, version="2.0.0")
+            for args in ([], [], ["--uninstall"]):
+                r = run_python("install.py", "--home", home, *args)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                servers = tomllib.loads((home / ".codex/config.toml").read_text(encoding="utf-8"))["mcp_servers"]
+                self.assertEqual(sorted(servers), ["twex"] if args else ["twex", "twit"])
+            self.assertTrue((home / ".codex/twex-codex-receipt.json").is_file())
+            self.assertTrue((home / ".codex/agents/twex-modder.toml").is_file())
 
 
 if __name__ == "__main__":

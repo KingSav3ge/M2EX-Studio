@@ -43,6 +43,7 @@ from .anim_page import AnimPages
 from .more_page import PAGE_INTROS, PAGES, MorePages
 from .build_page import BuildPages
 from ..inspect import campaign_summary
+from ..paths import env
 from ..sim import SimConfig, run_batch, simulate
 
 SEVERITY_COLOURS = {"fatal": "#b3261e", "error": "#c4621a", "warning": "#8a6d00", "note": "#4a5560"}
@@ -132,10 +133,17 @@ def mcp_setup_text() -> str:
 
 
 def settings() -> QSettings:
-    path = os.environ.get("TWIT_SETTINGS")
+    path = env("SETTINGS")
     if path:
         return QSettings(path, QSettings.IniFormat)
-    return QSettings("T!DEMarch Studios", "TWIT")
+    mine = QSettings("T!DEMarch Studios", "TWIT")
+    mine.setFallbacksEnabled(False)
+    if not mine.allKeys():                      # the first start as TWIT: bring TWEX's window settings over
+        old = QSettings("T!DEMarch Studios", "TWEX")
+        old.setFallbacksEnabled(False)
+        for key in old.allKeys():
+            mine.setValue(key, old.value(key))
+    return mine
 
 
 class PathField(QWidget):

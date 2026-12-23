@@ -24,4 +24,4 @@ When the same mistake keeps coming back and no twit rule catches it, say so and 
 
 <!-- Adapted via TWIT from the m2tw-validator agent Rovdyr (Rovdyr740) wrote for A World in Total War; rewritten in this project's words, with his list of checks now built into twit check. -->
 
-Since TWEX 1.1: `twit_files_mod` lists every file the mod has against the engine's catalogue of what it reads (`twit_files_catalogue`), and `twit_files_refs` finds who refers to a file. `twit_check` also runs sound, texture, lang, battles, cfg and files rules.
+Since 1.1: `twit_files_mod` lists every file the mod has against the engine's catalogue of what it reads (`twit_files_catalogue`), and `twit_files_refs` finds who refers to a file. `twit_check` also runs sound, texture, lang, battles, cfg and files rules.

@@ -40,7 +40,7 @@ page first, then only the reference the job needs.
 
 ## TWIT tool map (1.3)
 
-TWEX 1.3 serves 186 `twit_*` tools and, when numpy and Pillow are installed, the map editor's 35
+TWIT 1.3 serves 186 `twit_*` tools and, when numpy and Pillow are installed, the map editor's 35
 `studio_*` tools, all from one MCP server (`twit mcp`). The CLI gives the same JSON.
 
 | Job | MCP tool (CLI) | Key inputs |

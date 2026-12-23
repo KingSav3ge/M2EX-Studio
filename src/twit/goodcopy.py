@@ -29,6 +29,7 @@ from typing import Optional
 SNAP_DIR = ".twex/last-good"
 MANIFEST = "snapshot.json"
 FORMAT = "twit.last-good/1"
+FORMATS = (FORMAT, "twex.last-good/1")         # the second: snapshots taken up to 1.3.3
 #: what is copied: everything TWIT's checks and mod-diff read
 COPY_SUFFIXES = {".txt", ".xml", ".nut", ".lua", ".cfg", ".ini", ".json", ".db", ".hgt"}
 MAP_PREFIXES = ("map_", "water_")
@@ -58,7 +59,7 @@ def info(mod_root) -> Optional[dict]:
         d = json.loads(p.read_text(encoding="utf-8"))
     except ValueError:
         return None
-    return d if d.get("format") == FORMAT else None
+    return d if d.get("format") in FORMATS else None
 
 
 def is_snapshot(root) -> bool:
@@ -66,7 +67,7 @@ def is_snapshot(root) -> bool:
     if not p.is_file():
         return False
     try:
-        return json.loads(p.read_text(encoding="utf-8")).get("format") == FORMAT
+        return json.loads(p.read_text(encoding="utf-8")).get("format") in FORMATS
     except ValueError:
         return False
 

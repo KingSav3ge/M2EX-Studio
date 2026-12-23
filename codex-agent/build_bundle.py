@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-NAME = "TWIT-Codex-1.7.2"
+NAME = "TWIT-Codex-1.7.3"
 # Repository-only files that stay out of the bundle.
 SKIP = {"sync.py", "build_bundle.py", "templates"}
 

@@ -23,6 +23,7 @@ from .formats import strat as strat_fmt
 from .formats import units as units_fmt
 from .formats.text import read_text
 from .games import GameProfile, get_game
+from .paths import env
 
 
 class ModError(Exception):
@@ -74,7 +75,7 @@ class Mod:
         if self.base_data:
             self.data_dirs.append(_data_dir(Path(self.base_data)))
         if self.packs is None:
-            self.packs = os.environ.get("TWIT_PACKS", "1").strip().lower() not in ("0", "no", "off", "false")
+            self.packs = env("PACKS", "1").strip().lower() not in ("0", "no", "off", "false")
         self._chain = None
 
     def data_rel(self, path: Path) -> str:

@@ -41,6 +41,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from .. import paths
+
 ENGINE_COMMIT = "8a9870b1dd194c16c289b7736ae80ca29190df39"
 SHIPPED = Path(__file__).with_name("data") / "engine_catalogue.json"
 FORMAT = "twit.engine-catalogue/1"
@@ -541,9 +543,13 @@ def _commit(root: Path) -> str:
 # where the catalogue comes from
 
 def user_dir() -> Path:
-    base = os.environ.get("TWIT_HOME") or (Path(os.environ.get("APPDATA", "")) / "TWIT" if os.name == "nt"
-                                          else Path.home() / ".twex")
-    return Path(base)
+    named = paths.env("HOME")
+    if named:
+        return Path(named)
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA", ""))
+        return paths.carried_over(base / "TWIT", base / "TWEX")
+    return paths.carried_over(Path.home() / ".twit", Path.home() / ".twex")
 
 
 def saved_path() -> Path:
@@ -556,7 +562,7 @@ _CACHE: Dict[str, dict] = {}
 def load(engine_source: Optional[str] = None) -> dict:
     """The catalogue: scanned from engine_source when given (or TWIT_ENGINE_SOURCE), else the one
     saved by `twit ex catalogue --save`, else the one TWIT ships."""
-    src = engine_source or os.environ.get("TWIT_ENGINE_SOURCE")
+    src = engine_source or paths.env("ENGINE_SOURCE")
     key = f"src:{src}" if src else "default"
     if key in _CACHE:
         return _CACHE[key]

@@ -7,7 +7,7 @@ the two games' files differ. TWIT ships an older Medieval II api.d.nut
 (script/api.py); this module reads the current ones:
 
   * sync() copies both games' files from an engine checkout into TWIT's
-    own folder (~/.twex/api, or %APPDATA%\\TWIT\\api), so later look-ups
+    own folder (~/.twit/api, or %APPDATA%\\TWIT\\api), so later look-ups
     need no checkout. Run it again after each engine update.
   * api_file(game) / lua_file(game) find the file to use: a path given,
     else the engine checkout given (or TWIT_ENGINE_SOURCE), else the copy
@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import difflib
 import json
-import os
 import re
 import shutil
 from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from ..paths import env
 from ..script import api as sq_api
 from ..script import nutcheck
 from . import scan
@@ -118,7 +118,7 @@ def _newer(game: str, api: str, engine_source: Optional[str]) -> frozenset:
 
 def newer_names(game: str, api, engine_source: Optional[str] = None) -> frozenset:
     """Names the engine's source registers and no class of the API file has: added since the file was written."""
-    return _newer(game, str(api), engine_source or os.environ.get("TWIT_ENGINE_SOURCE"))
+    return _newer(game, str(api), engine_source or env("ENGINE_SOURCE"))
 
 
 def cached() -> dict:
@@ -133,7 +133,7 @@ def _find(game: str, name: str, path: Optional[str], engine_source: Optional[str
     if path:
         return Path(path)
     sub = GAME_DIRS.get(game, "m2")
-    src = engine_source or os.environ.get("TWIT_ENGINE_SOURCE")
+    src = engine_source or env("ENGINE_SOURCE")
     if src:
         p = Path(src) / "docs" / "scripting" / "generated" / sub / name
         if p.is_file():

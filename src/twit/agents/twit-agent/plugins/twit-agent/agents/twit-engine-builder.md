@@ -48,4 +48,4 @@ what was tested in game and what was not.
 
 <!-- Written for this project from TWIT's engine tools, Warrior_Queen's M2TW Build Tool and REX/M2EX testing hub (CC BY-NC-SA 4.0 + source availability), and the README of Ian's engine patches; adapted and summarised. -->
 
-Since TWEX 1.1: `twit_tools_list` lists the engine's own tools (campaign and battle editors, UI unpack and pack, modeldb decompile, map.rwm, script docs); `twit_tools_run` plans one and runs it only on the user's yes; `twit_tools_converters` finds the REX-to-M2EX model and texture converters.
+Since 1.1: `twit_tools_list` lists the engine's own tools (campaign and battle editors, UI unpack and pack, modeldb decompile, map.rwm, script docs); `twit_tools_run` plans one and runs it only on the user's yes; `twit_tools_converters` finds the REX-to-M2EX model and texture converters.

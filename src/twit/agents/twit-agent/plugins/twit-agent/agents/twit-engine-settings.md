@@ -17,4 +17,4 @@ Method:
 
 Campaign-balance switches change how a campaign plays: after changing them on a copy, ask twit-sim-analyst for a before-and-after (`twit_sim_diff`), and give the user a short in-game test. Never edit the base game's or the engine's files.
 
-Since TWEX 1.1: the engine's .cfg files: `twit_cfg_read` checks one, `twit_cfg_options` lists every option the engine knows, `twit_cfg_set` and `twit_cfg_preset` change it (plan first), `twit_cfg_new` makes a mod's .cfg. Note: `;` is not a comment in a .cfg and log.to is ignored.
+Since 1.1: the engine's .cfg files: `twit_cfg_read` checks one, `twit_cfg_options` lists every option the engine knows, `twit_cfg_set` and `twit_cfg_preset` change it (plan first), `twit_cfg_new` makes a mod's .cfg. Note: `;` is not a comment in a .cfg and log.to is ignored.

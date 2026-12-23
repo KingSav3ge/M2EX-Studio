@@ -39,7 +39,7 @@ import time
 from typing import Callable, Dict, List, Optional
 
 from . import __version__
-from .paths import config_dir
+from .paths import config_dir, env
 
 OUTCOMES = ("ok", "problems", "refused", "crashed")
 MAX_BYTES = 4_000_000          # runs.jsonl moves to runs.1.jsonl at this size; one older file is kept
@@ -51,7 +51,7 @@ _run: contextvars.ContextVar = contextvars.ContextVar("twit_run", default=None)
 
 
 def enabled() -> bool:
-    return os.environ.get("TWIT_RUN_LOG", "1").strip().lower() not in ("0", "no", "off", "false")
+    return env("RUN_LOG", "1").strip().lower() not in ("0", "no", "off", "false")
 
 
 def folder() -> Path:
@@ -190,7 +190,7 @@ def _note_check(rep: dict, base_data) -> None:
     mod = _mod_key(rep["mod"])
     path = _issues_path(mod, rep, base_data)
     try:
-        book = json.loads(path.read_text(encoding="utf-8"))
+        book = _book(path)
     except (OSError, ValueError):
         book = {"issues": {}, "checks": 0}
     first = not book["checks"]
@@ -240,6 +240,11 @@ def _note_check(rep: dict, base_data) -> None:
 
 
 # -- reading it back ----------------------------------------------------------------------------------
+def _book(path: Path) -> dict:
+    """A mod's issues file. Up to 1.3.3 its last words were cleared_by_twex."""
+    return json.loads(path.read_text(encoding="utf-8").replace('"cleared_by_twex"', '"cleared_by_twit"'))
+
+
 def _runs() -> List[dict]:
     out = []
     for name in ("runs.1.jsonl", "runs.jsonl"):
@@ -282,7 +287,7 @@ def stats(days: int = 30, mod=None, limit: int = 15) -> dict:
     mods = []
     for p in sorted((folder() / "issues").glob("*.json")):
         try:
-            book = json.loads(p.read_text(encoding="utf-8"))
+            book = _book(p)
             if not want or _same(book["mod"], want):
                 mods.append(_mod_stats(book, limit))
         except (OSError, ValueError, KeyError, TypeError):

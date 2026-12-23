@@ -11,7 +11,7 @@
       "name": "twit-agent",
       "source": "./plugins/twit-agent",
       "description": "The TWIT Agent, built on TWIT.",
-      "version": "1.7.2"
+      "version": "1.7.3"
     }
   ]
 }

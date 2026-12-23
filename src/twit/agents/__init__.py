@@ -5,7 +5,7 @@ twit-agent/ (version 1.1.0: his 1.0.0 with its tool map brought up to TWEX 0.6;
 tests/test_agent_sync.py keeps the two in step): a Claude Code plugin with one lead
 agent, twit-modder, and twelve helper agents, the twit-modding skill and its
 references, commands, an edit guard and a self-test, plus the same agent for
-the Claude Platform (Console). It replaces the nine twit-* agents TWEX 0.3
+the Claude Platform (Console). It replaces the nine twex-* agents TWEX 0.3
 to 0.5 carried; nine of its helpers grew out of those, which were adapted
 from Rovdyr's agents for A World in Total War.
 

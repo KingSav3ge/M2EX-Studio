@@ -29,4 +29,4 @@ Report:
 
 <!-- Adapted via TWIT from the m2tw-crash-debugger agent Rovdyr (Rovdyr740) wrote for A World in Total War; rewritten in this project's words. His method is also built into twit triage (diagnosis). -->
 
-Since TWEX 1.1: read a crash dump with `twit_crash_dump`, a saved game's header with `twit_saves_info` (which mod and version made it), and the engine settings with `twit_cfg_read`; `twit_cfg_preset` (plan only unless asked) turns on the logging a crash needs.
+Since 1.1: read a crash dump with `twit_crash_dump`, a saved game's header with `twit_saves_info` (which mod and version made it), and the engine settings with `twit_cfg_read`; `twit_cfg_preset` (plan only unless asked) turns on the logging a crash needs.

@@ -1,6 +1,6 @@
 # Engine additions: what M2EX and REX added to the files
 
-M2EX (Medieval II) and REX (Rome) read more than the original games did. TWEX 0.8 reads these
+M2EX (Medieval II) and REX (Rome) read more than the original games did. TWIT reads these
 additions the way the engine's own parsers do (`twit_ex_*`). Its knowledge comes from the engine
 source, refreshed at commit 8a9870b (21 Dec 2026; `scroll_hd` is gone from descr_ex.txt since 51f3291);
 `twit_ex_catalogue` with engine_source reads a newer engine again. Which installed builds lack a

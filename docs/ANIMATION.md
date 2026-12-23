@@ -1,6 +1,6 @@
 # Battle animations
 
-TWEX 1.0 reads, checks and changes the battle animations of Medieval II on M2EX and Rome on REX:
+TWIT reads, checks and changes the battle animations of Medieval II on M2EX and Rome on REX:
 the `.cas` clips, the skeleton files, and the packed databases in `data/animations`. Everything
 here follows the engines' own readers (the REX/M2EX source at 51f3291, read for facts; see
 NOTICE.md). Command line `twit anim ...`, MCP tools `twit_anim_*`, the window's **Animations**

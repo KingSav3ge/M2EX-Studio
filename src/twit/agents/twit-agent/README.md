@@ -1,4 +1,4 @@
-# The TWIT Agent (twit-agent) 1.7.2
+# The TWIT Agent (twit-agent) 1.7.3
 
 One Claude Code plugin that mods Medieval II on M2EX and Rome on REX end to end, through TWIT.
 By KingSav3ge / Ian Cameron of T!DEMarch Studios. Free, under CC BY-NC-SA 4.0 plus source
@@ -7,7 +7,12 @@ availability (see `plugins/twit-agent/LICENSE.md` and `NOTICE.md` for credits).
 TWIT ships this agent (since TWEX 0.7), so the copy inside TWIT and this folder are the same
 version. `twit agents plugin FOLDER --save` writes this whole folder from TWIT.
 
-## What's new in 1.7.2
+## What's new in 1.7.3
+
+- The agent, its helpers, commands and tools are called twit now, as TWEX became TWIT in 1.3.4. It is a new plugin to
+  Claude Code: install twit-agent and uninstall twex-agent (see "Coming from twex-agent" below).
+
+## What was new in 1.7.2
 
 - The page on interface files (`ui-files.md`) no longer has the campaign HUD layout numbers that came with TWIT's old view;
   the Map page shows where each part sits (TWEX 1.3.3).
@@ -155,7 +160,7 @@ TWEX-FEEDBACK.md                  TWIT gaps and bugs found while building and te
 
 ## Install on Windows
 
-You need Claude Code and TWEX 1.1.0 or later.
+You need Claude Code and TWIT 1.3.4 or later.
 
 1. **TWIT.** Unzip TWIT somewhere permanent, for example `C:\Tools\TWIT`, and double-click
    `TWIT.bat` once. The first run makes TWIT's own Python in `C:\Tools\TWIT\.venv`. Close the
@@ -182,6 +187,18 @@ You need Claude Code and TWEX 1.1.0 or later.
    `/twit-agent:setup` checks everything from inside Claude Code.
    To try it without installing, start one session with
    `claude --plugin-dir C:\Tools\twit-agent\plugins\twit-agent`.
+
+### Coming from twex-agent
+
+The plugin was twex-agent up to 1.7.2, and Claude Code sees twit-agent as another plugin. Set `TWIT_PYTHON` (step 2;
+the plugin's MCP server doesn't read the old `TWEX_PYTHON`), then:
+
+```powershell
+claude plugin uninstall twex-agent@tidemarch-local
+claude plugin marketplace remove tidemarch-local
+claude plugin marketplace add C:\Tools\twit-agent
+claude plugin install twit-agent@tidemarch-local
+```
 
 To update later, replace the folder and run `claude plugin update twit-agent@tidemarch-local`.
 

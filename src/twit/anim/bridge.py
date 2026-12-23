@@ -36,6 +36,7 @@ from typing import Dict, List, Optional, Sequence
 from . import cas as cas_mod
 
 FORMAT, VERSION = "twit-anim", 1
+FORMATS = (FORMAT, "twex-anim")            # the second: clip files written up to 1.3.3
 SUFFIX = ".twitanim.json"
 ADDON_DIR = Path(__file__).parent / "blender" / "twit_anim_bridge"
 
@@ -74,7 +75,7 @@ def write_json(a: cas_mod.CasAnim, path, mesh: Optional[dict] = None) -> Path:
 
 def read_json(path) -> dict:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    if d.get("format") != FORMAT:
+    if d.get("format") not in FORMATS:
         raise BridgeError(f"{path}: not a TWIT clip file (format {d.get('format')!r})")
     if int(d.get("version", 0)) > VERSION:
         raise BridgeError(f"{path}: written by a newer bridge (version {d.get('version')}); update TWIT")

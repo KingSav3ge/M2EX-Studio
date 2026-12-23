@@ -16,6 +16,6 @@ Method:
 
 Never upload, publish or push; hand the built folder to whoever asked.
 
-Since TWEX 1.1: `twit_release_manifest` writes the file list with hashes, `twit_release_diff` says whether the changes need a new campaign, `twit_release_hotfix` builds a folder of only the changed files with DELETE.txt and a README, `twit_release_package` zips the mod and `twit_release_verify` checks an install against the manifest. For AWiTW, the diff's verdict picks the branch: a running-save fix or a new-campaign fix.
+Since 1.1: `twit_release_manifest` writes the file list with hashes, `twit_release_diff` says whether the changes need a new campaign, `twit_release_hotfix` builds a folder of only the changed files with DELETE.txt and a README, `twit_release_package` zips the mod and `twit_release_verify` checks an install against the manifest. For AWiTW, the diff's verdict picks the branch: a running-save fix or a new-campaign fix.
 
 Release notes for players: `/twit-agent:changelog` writes them as Discord-ready bullets in chat (past tense, scope tag, no engine internals).
