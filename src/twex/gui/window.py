@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QScrollArea, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
-from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, readable, runlog
+from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, qtexit, readable, runlog
 from .look import NavPages, apply_look, results_html
 from .map_page import MapPage
 from .ai_page import AiPages
@@ -254,6 +254,7 @@ def _scroll(*parts) -> QScrollArea:
 class MainWindow(AiPages, ExPages, AnimPages, MorePages, BuildPages, CampaignPages, QMainWindow):
     def __init__(self, mod: Optional[str] = None, background: bool = True):
         super().__init__()
+        qtexit.at_exit()
         self.setWindowTitle(f"TWEX {__version__}: {PROJECT}")
         self.resize(1200, 860)
         self.background = background                            # False: every job runs at once (tests, scripts)
