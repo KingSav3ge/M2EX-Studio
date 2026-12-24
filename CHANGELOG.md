@@ -2,6 +2,13 @@
 
 Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWIT 1.3.8: an icon
+
+2026-12-24. Details in [HANDOFF.md](HANDOFF.md).
+
+- **TWIT has its own icon**, gold on blue, beside TWEX's gold on brown. The window, the taskbar (also with `TWIT.bat`),
+  both programs, the shortcuts and Setup use it.
+
 ## TWIT 1.3.7: an installer
 
 2026-12-24. Details in [HANDOFF.md](HANDOFF.md).

@@ -98,7 +98,7 @@ To build both yourself, run `packaging\build_exe.bat` on a Windows PC with Pytho
 - `_internal\`: Python, Qt and TWIT's data files.
 - `README.md`, `CHANGELOG.md`, `LICENSE.md`, `NOTICE.md`, `docs\`, and the licences of Qt, Python and the libraries in `licenses\`.
 
-The spec has no icon yet: put a `.ico` in `packaging/` and name it in `icon=` to give `TWIT.exe` one.
+The icon is `src/twit/gui/twit.ico`, drawn by `packaging/make_icon.py`.
 Windows SmartScreen may warn about an unsigned `.exe` downloaded from the internet; that goes
 away only with a code-signing certificate.
 

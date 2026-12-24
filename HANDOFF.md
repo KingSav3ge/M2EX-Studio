@@ -3,6 +3,11 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-24 — Claude — TWIT 1.3.8: an icon
+
+- `packaging/make_icon.py` (Ian's, from TWEX) draws `src/twit/gui/twit.ico`, the one icon file. Setup tells Windows that icons
+  changed, because it keeps old ones when a program is replaced. tests/test_icon.py.
+
 ## 2026-12-24 — Claude — TWIT 1.3.7: an installer
 
 Asked for by Ian. Packaging, and what the built program needs to run without Python; no tool changed.
@@ -12,7 +17,7 @@ Asked for by Ian. Packaging, and what the built program needs to run without Pyt
 - `paths.frozen` and `paths.cli_exe` are the one place that knows the built names. `twit_cli.py` answers to
   `-m twit` and to the plugin's guard.py and selftest.py, because the plugin calls Python for those.
 - A release is a tag vX.Y.Z on the commit it was built from, with those three files. The tag is also the source the
-  licence asks for. TWIT has no icon and no update check. tests/test_release_build.py.
+  licence asks for. TWIT has no update check. tests/test_release_build.py.
 
 ## 2026-12-23 — Claude — TWIT 1.3.6: the last good start survives a stop
 

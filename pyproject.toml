@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "twit-studio"
-version = "1.3.7"
+version = "1.3.8"
 description = "Total War Interactive Tool: Engine & Mod Tool: a new modding tool for M2EX and REX (core library, CLI, MCP server and window), built from the works it credits"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,4 +28,4 @@ twit-window = "twit.gui:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-twit = ["agents/twit-agent/**/*", "agents/twit-agent/.claude-plugin/*", "agents/twit-agent/plugins/twit-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twit_anim_bridge/*"]
+twit = ["gui/twit.ico", "agents/twit-agent/**/*", "agents/twit-agent/.claude-plugin/*", "agents/twit-agent/plugins/twit-agent/.claude-plugin/*", "studio/data/*", "ai/data/*", "ex/data/*", "studio/plugins/*/plugin.json", "vendor/data/*", "vendor/twscript/*", "vendor/twscript/profiles/*", "script/s2s/*", "vendor/SOURCES.txt", "vendor/licenses/*", "script/templates/*", "script/templates/**/*", "anim/data/*", "anim/blender/twit_anim_bridge/*"]
