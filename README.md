@@ -14,6 +14,13 @@ TWIT was called TWEX up to version 1.3.3; TWEX is now the name of a separate too
 
 ### Start here
 
+**The easy way:** download `TWIT-VERSION-Setup.exe` from the
+[latest release](https://github.com/KingSav3ge/TWIT-EMT/releases/latest) and run it. It needs no Python and no administrator
+rights. TWIT isn't signed, so Windows may warn you first: choose **More info**, then **Run anyway**. If you'd rather not
+install anything, unzip `TWIT-VERSION-Portable.zip` anywhere and double-click `TWIT.exe`. Then go to step 3.
+
+**From the source**, with Python:
+
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/windows/)
    (tick "Add python.exe to PATH" in the installer).
 2. Double-click **`TWIT.bat`**. The first time, it sets itself up (a few minutes, and it needs the
@@ -96,7 +103,9 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWIT is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.6** ([CHANGELOG 1.3.6](CHANGELOG.md#twit-136-the-last-good-start-survives-a-stop)): the last good
+> **Status: version 1.3.7** ([CHANGELOG 1.3.7](CHANGELOG.md#twit-137-an-installer)): TWIT has an installer and a portable zip.
+>
+> 1.3.6 ([CHANGELOG 1.3.6](CHANGELOG.md#twit-136-the-last-good-start-survives-a-stop)): the last good
 > start is no longer lost or left partial when TWIT is stopped while it takes a new one.
 >
 > 1.3.5 ([CHANGELOG 1.3.5](CHANGELOG.md#twit-135-backups-are-checked-and-sound-packs)): every backup
@@ -144,7 +153,8 @@ and [everything it can't](#everything-twit-cant-do-yet).
 
 ## Start here on Windows
 
-You need **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/windows/)
+The installer from the [latest release](https://github.com/KingSav3ge/TWIT-EMT/releases/latest) needs nothing else: run it, open
+TWIT from the Start menu and go to step 3. To run the source instead, you need **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/windows/)
 (tick "Add python.exe to PATH" in the installer). Then:
 
 1. Unzip TWIT anywhere, for example `C:\Modding\TWIT`.
@@ -159,9 +169,9 @@ You can also drop a mod folder onto `TWIT.bat` to open TWIT on that mod. `TWIT.b
 sets it up again from nothing, `TWIT.bat --cli ...` runs the command line (for example
 `TWIT.bat --cli --text check "C:\path\to\mod"`), and `TWIT.bat --mcp` runs the MCP server.
 
-**Without Python:** `packaging\build_exe.bat` builds `dist\TWIT\TWIT.exe` (the window) and
-`dist\TWIT\twit.exe` (the command line and MCP server) with PyInstaller. Zip `dist\TWIT` and
-anyone can unzip it and double-click `TWIT.exe`. See [docs/WINDOW.md](docs/WINDOW.md).
+**Without Python:** get the installer or the portable zip from
+[Releases](https://github.com/KingSav3ge/TWIT-EMT/releases/latest). Both hold `TWIT.exe` (the window) and `twit-cli.exe`
+(the command line and MCP server). `packaging\build_exe.bat` builds them. See [docs/WINDOW.md](docs/WINDOW.md).
 
 ### The window
 

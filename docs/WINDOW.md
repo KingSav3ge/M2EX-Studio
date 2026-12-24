@@ -49,11 +49,11 @@ Windows, with no command prompt, and every tool the command line has is in the w
 | | `TWIT.bat` | `TWIT.exe` (built with PyInstaller) |
 |---|---|---|
 | Who it suits | You, and anyone who has Python 3.10+ | Modders who have never installed Python |
-| What you hand out | The TWIT folder (source and all) | `dist\TWIT`, zipped (about 180 MB, most of it Qt) |
+| What you hand out | The TWIT folder (source and all) | The installer or the portable zip from [Releases](https://github.com/KingSav3ge/TWIT-EMT/releases/latest) |
 | First start | Sets up `.venv` in the TWIT folder and installs PySide6, numpy and Pillow (a few minutes, needs the internet once) | Nothing to set up |
 | Later starts | Opens at once | Opens at once |
 | Code changes | Take effect at once (TWIT is installed editable) | Need a new build |
-| AI clients (MCP) | `.venv\Scripts\python.exe -m twit mcp` | `twit.exe mcp`, beside `TWIT.exe` |
+| AI clients (MCP) | `.venv\Scripts\python.exe -m twit mcp` | `twit-cli.exe mcp`, beside `TWIT.exe` |
 
 Both, because they answer different needs: the `.bat` needs nothing built and keeps working
 copies live while TWIT is developed, and the `.exe` is what goes to people who only want to mod.
@@ -83,14 +83,20 @@ TWIT.bat --mcp               the MCP server on stdin/stdout
 
 ### TWIT.exe
 
-Run `packaging\build_exe.bat` on a Windows PC with Python 3.10+. It makes its own build
-environment (`.venv-build`), installs TWIT, PySide6 and PyInstaller into it, and runs
-`packaging\twit.spec`. The result is the folder `dist\TWIT` with:
+Most people get it from [Releases](https://github.com/KingSav3ge/TWIT-EMT/releases/latest): `TWIT-VERSION-Setup.exe`
+installs it for you alone, without administrator rights, with a Start menu shortcut and an uninstaller that removes only
+what Setup put there; `TWIT-VERSION-Portable.zip` runs from any folder.
+
+To build both yourself, run `packaging\build_exe.bat` on a Windows PC with Python 3.10+ and
+[NSIS 3](https://nsis.sourceforge.io/) (`--no-installer` does without NSIS). It makes its own build environment
+(`.venv-build`) and runs `packaging\build_release.py`, which puts the installer, the zip and `SHA256SUMS.txt` in
+`dist\release`. The program itself is the folder `dist\TWIT` with:
 
 - `TWIT.exe`: the window, without a console.
-- `twit.exe`: the command line and the MCP server (`twit.exe --text check MOD`, `twit.exe mcp`).
+- `twit-cli.exe`: the command line and the MCP server (`twit-cli.exe --text check MOD`, `twit-cli.exe mcp`). It isn't called
+  `twit.exe` because Windows ignores case, so that would be `TWIT.exe` itself.
 - `_internal\`: Python, Qt and TWIT's data files.
-- `README.md`, `LICENSE.md`, `NOTICE.md`.
+- `README.md`, `CHANGELOG.md`, `LICENSE.md`, `NOTICE.md`, `docs\`, and the licences of Qt, Python and the libraries in `licenses\`.
 
 The spec has no icon yet: put a `.ico` in `packaging/` and name it in `icon=` to give `TWIT.exe` one.
 Windows SmartScreen may warn about an unsigned `.exe` downloaded from the internet; that goes

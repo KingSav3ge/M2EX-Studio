@@ -3,6 +3,17 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-24 — Claude — TWIT 1.3.7: an installer
+
+Asked for by Ian. Packaging, and what the built program needs to run without Python; no tool changed.
+
+- `packaging/build_release.py` freezes TWIT, adds the documents and licences, and makes the zip, the installer
+  (`twit.nsi`) and `SHA256SUMS.txt`. Both scripts are Ian's from TWEX's public build, without its engine team part.
+- `paths.frozen` and `paths.cli_exe` are the one place that knows the built names. `twit_cli.py` answers to
+  `-m twit` and to the plugin's guard.py and selftest.py, because the plugin calls Python for those.
+- A release is a tag vX.Y.Z on the commit it was built from, with those three files. The tag is also the source the
+  licence asks for. TWIT has no icon and no update check. tests/test_release_build.py.
+
 ## 2026-12-23 — Claude — TWIT 1.3.6: the last good start survives a stop
 
 Only this fix, in `goodcopy.py`.

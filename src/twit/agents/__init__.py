@@ -24,10 +24,14 @@ from pathlib import Path
 import re
 from typing import Dict, List, Optional
 
+from .. import paths
+
 HERE = Path(__file__).parent
 ROOT = HERE / "twit-agent"                       # the folder as it came: marketplace, plugin, Console agent
 PLUGIN = ROOT / "plugins" / "twit-agent"
 LEAD = "twit-modder"
+#: the plugin's files that name the Python to run
+PYTHON_USERS = ("plugins/twit-agent/.claude-plugin/plugin.json", "plugins/twit-agent/hooks/hooks.json")
 
 
 def _front(text: str) -> Dict[str, str]:
@@ -80,5 +84,12 @@ def files(names: Optional[List[str]] = None, folder: str = ".claude") -> Dict[st
 
 
 def plugin_files() -> Dict[str, bytes]:
-    """The whole twit-agent folder: the local marketplace, the plugin and the Console agent."""
-    return _tree(ROOT, "")
+    """The whole twit-agent folder: the local marketplace, the plugin and the Console agent.
+
+    From the built TWIT the plugin calls twit-cli.exe where it would call Python, so it needs no Python. TWIT_PYTHON still wins."""
+    out = _tree(ROOT, "")
+    if paths.frozen():
+        cli = paths.cli_exe().as_posix().encode("utf-8")
+        for rel in PYTHON_USERS:
+            out[rel] = out[rel].replace(b":-python}", b":-" + cli + b"}")
+    return out

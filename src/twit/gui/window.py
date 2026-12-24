@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QScrollArea, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
-from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, readable, runlog
+from .. import ALSO_BUILDS_ON, CREDITS, PROJECT, SUMMARY, __version__, actions, paths, readable, runlog
 from .look import NavPages, apply_look, results_html
 from .map_page import MapPage
 from .ai_page import AiPages
@@ -113,9 +113,8 @@ def parse_value(text: str, example=None):
 
 def mcp_command() -> List[str]:
     """The command an AI client runs to reach TWIT's MCP server, from this install."""
-    if getattr(sys, "frozen", False):                       # TWIT.exe built with PyInstaller: twit.exe beside it
-        exe = Path(sys.executable).with_name("twit.exe" if os.name == "nt" else "twit")
-        return [str(exe), "mcp"]
+    if paths.frozen():                                       # the built TWIT: twit-cli.exe beside it
+        return [str(paths.cli_exe()), "mcp"]
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe":                     # the window runs without a console; the server needs one
         py = py.with_name("python.exe")
