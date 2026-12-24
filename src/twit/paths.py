@@ -11,6 +11,7 @@ is only read: TWEX 2.0 is another program and uses that name.
 from __future__ import annotations
 
 import os
+import sys
 import shutil
 from pathlib import Path
 from typing import Optional
@@ -60,3 +61,13 @@ def map_settings() -> Path:
 def plugins_dir() -> Path:
     """Where the map editor looks for your own plugins: plugins/<id>/plugin.json."""
     return config_dir() / "plugins"
+
+
+def frozen() -> bool:
+    """Running from the built TWIT (TWIT.exe or twit-cli.exe), which has no Python of its own to call."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def cli_exe() -> Path:
+    """The built TWIT's command line, beside TWIT.exe. Windows ignores case, so it can't be called twit.exe."""
+    return Path(sys.executable).with_name("twit-cli.exe" if os.name == "nt" else "twit-cli")

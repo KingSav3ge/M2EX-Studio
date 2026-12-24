@@ -24,7 +24,7 @@ import sys
 import time
 from typing import List, Optional, Sequence
 
-from . import gamelog
+from . import gamelog, paths
 from .paths import env
 
 #: the game's log is kept whole up to this, else its end
@@ -219,9 +219,8 @@ def after_run(mod_root, s: gamelog.Setup, since: float, exit_code: Optional[int]
 # -- watching a start in the background -------------------------------------------------------------------
 def watcher_command(mod_root, base_data=None, game: Optional[str] = None) -> List[str]:
     """How to start `twit game-watch`, which starts the game, waits for it, and writes the file if it failed."""
-    if getattr(sys, "frozen", False):                   # TWIT.exe / twit.exe from PyInstaller
-        exe = Path(sys.executable).with_name("twit.exe")
-        cmd = [str(exe if exe.is_file() else sys.executable)]
+    if paths.frozen():                                  # TWIT.exe or twit-cli.exe
+        cmd = [str(paths.cli_exe())]
     else:
         cmd = [sys.executable, "-m", "twit"]
     cmd += ["game-watch", str(mod_root)]

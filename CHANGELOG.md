@@ -2,6 +2,17 @@
 
 Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWIT 1.3.7: an installer
+
+2026-12-24. Details in [HANDOFF.md](HANDOFF.md).
+
+- **TWIT has an installer.** `TWIT-1.3.7-Setup.exe`, under
+  [Releases](https://github.com/KingSav3ge/TWIT-EMT/releases/latest), installs TWIT for you alone, with no Python and no
+  administrator rights. `TWIT-1.3.7-Portable.zip` is the same program to unzip anywhere. `TWIT.bat` works as before.
+- **The built TWIT's command line is now `twit-cli.exe`.** It was to be `twit.exe`, but Windows ignores case, so that is
+  `TWIT.exe`'s own name and only one of the two could be in the folder.
+- The TWIT Agent's plugin, installed from the built TWIT, uses `twit-cli.exe` in place of Python.
+
 ## TWIT 1.3.6: the last good start survives a stop
 
 2026-12-23. Details in [HANDOFF.md](HANDOFF.md).

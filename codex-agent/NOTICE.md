@@ -2,7 +2,7 @@
 
 This package adapts TWIT Agent 1.7.4 for Codex. The Codex skills, custom
 agents, local MCP launcher, installation scripts and edit-backup hook are
-modified or newly written for this adaptation. The original TWIT 1.3.6
+modified or newly written for this adaptation. The original TWIT 1.3.7
 source is included in `TWIT/`.
 
 TWIT and the TWIT Agent are by KingSav3ge / Ian Cameron of T!DEMarch Studios.

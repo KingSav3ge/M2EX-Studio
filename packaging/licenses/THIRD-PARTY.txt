@@ -1,0 +1,22 @@
+Programs inside the built TWIT (TWIT.exe, the installer and the portable zip)
+==============================================================================
+
+TWIT's own licence is LICENSE.md and its credits are NOTICE.md, beside TWIT.exe. TWIT's complete source code is free
+to download, under the same licence, at https://github.com/KingSav3ge/TWIT-EMT (each version is a tag there, such as v1.3.7).
+
+The built TWIT also carries these, unchanged, each under its own licence:
+
+- Qt 6 and PySide6 / Shiboken6, by The Qt Company and contributors: GNU LGPL version 3 (LGPL-3.0.txt,
+  which builds on GPL-3.0.txt). They are the separate files in _internal\PySide6 and _internal\shiboken6,
+  so you can replace them with your own build of the same version. Source: https://code.qt.io/cgit/
+  (pyside/pyside-setup.git and qt/) and https://download.qt.io/official_releases/
+- Python, by the Python Software Foundation: Python-LICENSE.txt
+- NumPy, by the NumPy developers, with OpenBLAS and the other parts its file names: numpy-LICENSE.txt
+- Pillow, by Jeffrey A. Clark and contributors, with the libraries its file names: pillow-LICENSE.txt
+- The PyInstaller bootloader, by the PyInstaller Development Team: GPL 2 with an exception that lets it be
+  shipped with programs under any licence. https://pyinstaller.org/en/stable/license.html
+
+The installer itself (not the zip) is made with NSIS, by the NSIS contributors, under the zlib/libpng licence and, for its
+compression code, the bzip2 and Common Public licences: https://nsis.sourceforge.io/License
+
+The exact versions are in versions.txt.
