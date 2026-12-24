@@ -53,12 +53,13 @@ def details(what, file):
             StringStruct("LegalCopyright", "See LICENSE.md and NOTICE.md")])]),
         VarFileInfo([VarStruct("Translation", [0x0409, 1200])])])
 
+ICON = os.path.join(PKG, "gui", "twit.ico") if sys.platform == "win32" else None
 win = analysis(SPECPATH + "/twit_window.py")
 cli = analysis(SPECPATH + "/twit_cli.py")
 
 win_exe = EXE(PYZ(win.pure), win.scripts, [], exclude_binaries=True, name="TWIT", console=False,
-              icon=None, version=details("TWIT", "TWIT.exe"))
+              icon=ICON, version=details("TWIT", "TWIT.exe"))
 cli_exe = EXE(PYZ(cli.pure), cli.scripts, [], exclude_binaries=True, name="twit-cli", console=True,
-              icon=None, version=details("TWIT command line", "twit-cli.exe"))
+              icon=ICON, version=details("TWIT command line", "twit-cli.exe"))
 
 COLLECT(win_exe, win.binaries, win.datas, cli_exe, cli.binaries, cli.datas, name="TWIT")

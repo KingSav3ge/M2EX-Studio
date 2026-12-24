@@ -21,6 +21,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "The contributors to TWIT; see LICENSE.md and NOTICE.md"
 
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TWIT"
+!define MUI_ICON "..\src\twit\gui\twit.ico"
+!define MUI_UNICON "..\src\twit\gui\twit.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\TWIT.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open TWIT"
@@ -86,6 +88,11 @@ SectionEnd
 
 Section "Desktop shortcut" SecDesktop
   CreateShortcut "$DESKTOP\TWIT.lnk" "$INSTDIR\TWIT.exe"
+SectionEnd
+
+Section "-Icons"
+  ; Windows keeps old icons until told that programs changed (SHCNE_ASSOCCHANGED)
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
