@@ -2,6 +2,15 @@
 
 Every version of TWIT (called TWEX up to 1.3.3), newest first. Work done after the newest version is in [HANDOFF.md](HANDOFF.md) until the next version is cut.
 
+## TWIT 1.3.9: a corrected notice
+
+2026-12-25. Details in [HANDOFF.md](HANDOFF.md).
+
+- **[NOTICE.md](NOTICE.md) says what TWIT includes from the engine**: the engine's help texts for script events, conditions
+  and commands, an older Medieval II script API file, a battle map check that closely follows a script from the engine
+  project, and a few C++ templates from Warrior_Queen's M2TW Build Tool. It used to say that no engine text was copied and
+  that the API file is never shipped. [docs/EX.md](docs/EX.md) and the TWIT Agent's notes are corrected too. Nothing else changed.
+
 ## TWIT 1.3.8: an icon
 
 2026-12-24. Details in [HANDOFF.md](HANDOFF.md).

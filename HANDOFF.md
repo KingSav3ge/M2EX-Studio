@@ -3,6 +3,10 @@
 For whoever picks this project up next, person or assistant. Newest entry first. Read this,
 then [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURE_MAP.md](docs/FEATURE_MAP.md).
 
+## 2026-12-25 — Claude — TWIT 1.3.9: a corrected notice
+
+Asked for by Ian, so that new downloads carry the corrected NOTICE.md (PR 49). Wording only; no tool changed.
+
 ## 2026-12-24 — Claude — TWIT 1.3.8: an icon
 
 - `packaging/make_icon.py` (Ian's, from TWEX) draws `src/twit/gui/twit.ico`, the one icon file. Setup tells Windows that icons
