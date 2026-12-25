@@ -3,7 +3,8 @@
 Read when a question turns on what M2EX or REX *really* reads or allows: a campaign-script name, a
 switch that "does nothing", a file the game ignores, an army or record limit, or which installed
 build a feature needs. Everything here was read from the engine source (John's `KingSav3ge/m2tw`
-fork, branch `2022`, commit 8a9870b of 21 Dec 2026) and is kept by TWIT as names and facts only.
+fork, branch `2022`, commit 8a9870b of 21 Dec 2026) and is kept by TWIT as names and facts, plus the engine's own help
+texts for script events, conditions and commands.
 **Privacy rule:** the engine source is private. Quote names, numbers and file names, never code.
 
 ## Tools

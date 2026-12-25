@@ -35,7 +35,8 @@ stay optional, so the CLI and MCP server run anywhere.
 8. **Carried files stay unchanged.** `src/twit/vendor` holds other people's files as they
    published them, with their licences. Wrap them; don't edit them. To update one, copy the
    new version over and change the commit in `SOURCES.txt`.
-9. **No engine source and no game files in the repository.** The engine source is private. Tests build their own small mods. Don't commit vanilla
+9. **No engine source and no game files in the repository.** The engine source is private. The engine text
+   already here is listed in [NOTICE.md](NOTICE.md); don't add more. Tests build their own small mods. Don't commit vanilla
    data or other people's mods.
 
 ## Where to start

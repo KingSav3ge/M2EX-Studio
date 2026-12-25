@@ -14,8 +14,9 @@ findings as the rule group `ex` (`twit check MOD --only ex`).
 TWIT ships a catalogue of facts it read from the engine's parsers (the engine source at commit
 8a9870b, 21 Dec 2026): every switch key, which file and game reads it, the kind of value, the words it
 accepts, its range and how it treats a bad value; the order the engine reads a unit's lines in;
-the unit attributes it knows. No engine code or comment text is shipped. When your engine is
-newer, read it again:
+the unit attributes it knows. The catalogue holds no engine code or comment text. TWIT's separate list
+of script events, conditions and commands does include the engine's own help texts (see
+[NOTICE.md](../NOTICE.md)). When your engine is newer, read it again:
 
 ```
 twit ex catalogue --engine-source C:\path\to\m2tw --save
@@ -126,10 +127,10 @@ twit ex script-check MOD
 ```
 
 `api-sync` copies the engine's generated API files (Squirrel `api.d.nut` and Lua `eop.lua`, for
-each game) into your TWIT folder; TWIT never ships them. `api` and `api-events` search them, and
+each game) into your TWIT folder. TWIT itself ships only an older `api.d.nut` for M2EX. `api` and `api-events` search them, and
 `script-check` reports `::events.on("Name", ...)` with a name the engine doesn't have (the engine
 throws), members of the engine's namespaces that don't exist, and Lua handlers for unknown events.
-Without a sync, TWIT uses its older shipped API file for M2EX and has none for REX.
+Without a sync, TWIT uses that older file for M2EX and has none for REX.
 
 ## EOP (M2TWEOP) mods
 

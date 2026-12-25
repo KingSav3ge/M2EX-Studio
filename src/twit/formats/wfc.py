@@ -9,7 +9,8 @@ framing too, but every other build loads such a map flat.
 This module finds the run of SR records that ends the file and looks just before it for the road section's
 header: a 1 byte, the road format version (1), a 32-bit mask of which collections follow (1, 2 or 3), then each
 collection's count. Counts of 0 written 8 bytes wide are the surplus. Only road-free maps can be judged this
-way; a map with roads is reported as not checked. Written for TWIT from those facts.
+way; a map with roads is reported as not checked. The method closely follows the engine project's own
+helper script, docs/battle_editor/tools/check_map.py (see NOTICE.md).
 """
 from __future__ import annotations
 

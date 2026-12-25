@@ -198,7 +198,7 @@ stamp from the base data folder or the folders above the mod (`installed_build`)
 (`moddata.parse_edb_levels`; `buildings.construction_zero`, `level_unreachable`, `construction_zero_root`,
 `upgrade_backwards`, `upgrade_unknown`; no false hits on Feral's five example EDBs). `twex.formats.pipbg`
 (descr_pip_backgrounds_ex.txt) and `twex.formats.wfc` (map.wfc road-count surplus, road-free maps only), written
-from the docs' facts, nothing copied. The sound check counts `game.unitAudio` defineSet sets. tests/test_ex_files.py.
+from the docs; `wfc` closely follows the engine project's `check_map.py` (see NOTICE.md). The sound check counts `game.unitAudio` defineSet sets. tests/test_ex_files.py.
 Not tried on a real map.wfc or in game.
 
 ## 2026-12-21 — Claude — RR's remaining files, REX's script limits, and the agents taught
@@ -567,7 +567,7 @@ too) and give TWEX's other systems helpers. [CHANGELOG 0.8.0](CHANGELOG.md#twex-
   from KingSav3ge/m2tw at 51f3291, facts only); `switches.py` (the two switch files), `units.py`
   (EDU additions), `senate.py` (REX senates), `counters.py` (event counters, pools, capability
   words), `scriptapi.py` (the generated Squirrel/Lua API, copied into the user's TWEX folder,
-  never shipped; script checks), `check.py` (rule group `ex`), `api.py` (the actions).
+  not shipped, apart from the older Medieval II `api.d.nut`; script checks), `check.py` (rule group `ex`), `api.py` (the actions).
 - CLI `twex ex` (14 commands), MCP `twex_ex_*` (14 tools, 82 in all), window `gui/ex_page.py`
   (Engine additions page). `check/__init__.py`: battle models from `descr_model_battle.txt` when
   `model_battle_source` is `text`.
