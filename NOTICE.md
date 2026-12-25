@@ -147,12 +147,14 @@ are read from a checkout the user gives (`--engine-source`), never copied in.
 
 TWIT does include some text and code patterns that come from the engine. They belong to their authors:
 
-- **Help texts.** `src/twit/ex/data/engine_facts.json` holds the engine's own help for its script events,
+- **Help texts.** `src/twit/ex/data/engine_facts.json`, made by TWIT's own scan of the engine source
+  (`src/twit/ex/facts.py`), holds the engine's own help for its script events,
   conditions and commands, word for word: more than 1,000 descriptions, with their parameters and sample
-  lines. Warrior_Queen's `vendor/data/modding_vocab.json` holds many of the same texts.
+  lines. Warrior_Queen's `vendor/data/modding_vocab.json`, a separate list carried unchanged from the M2TW
+  Build Tool, holds many of the same texts.
 - **The script API file.** `src/twit/vendor/data/api.d.nut` is written by the engine, descriptions included.
   TWIT ships the Medieval II copy that Warrior_Queen published.
-- **The battle map check.** `src/twit/formats/wfc.py` closely follows a helper script from the engine project
+- **The battle map check.** `src/twit/formats/wfc.py`, written for TWIT, closely follows a helper script from the engine project
   (see "Adapted from the engine project").
 - **C++ templates.** The files in `src/twit/vendor/m2tw_modding`, from Warrior_Queen's M2TW Build Tool, contain
   a few short C++ templates in the engine's style, for adding conditions, commands and events.
