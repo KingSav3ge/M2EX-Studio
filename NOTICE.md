@@ -151,7 +151,8 @@ TWIT does include some text and code patterns that come from the engine. They be
   (`src/twit/ex/facts.py`), holds the engine's own help for its script events,
   conditions and commands, word for word: more than 1,000 descriptions, with their parameters and sample
   lines. Warrior_Queen's `vendor/data/modding_vocab.json`, a separate list carried unchanged from the M2TW
-  Build Tool, holds many of the same texts.
+  Build Tool, holds many of the same texts. These are descriptions and sample script lines,
+  not program code.
 - **The script API file.** `src/twit/vendor/data/api.d.nut` is written by the engine, descriptions included.
   TWIT ships the Medieval II copy that Warrior_Queen published.
 - **The battle map check.** `src/twit/formats/wfc.py`, written for TWIT, closely follows a helper script from the engine project
