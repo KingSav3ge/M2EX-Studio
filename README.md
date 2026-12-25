@@ -103,7 +103,9 @@ tools, Rovdyr's notes from A World in Total War, the M2EX Script Templates, and 
 REX engines themselves read. Their code, formats and methods were reworked into one design and
 extended well past any of them; TWIT is its own tool, not a bundle of theirs.
 
-> **Status: version 1.3.8** ([CHANGELOG 1.3.8](CHANGELOG.md#twit-138-an-icon)): TWIT has its own icon.
+> **Status: version 1.3.9** ([CHANGELOG 1.3.9](CHANGELOG.md#twit-139-a-corrected-notice)): the credits notice is corrected.
+>
+> 1.3.8 ([CHANGELOG 1.3.8](CHANGELOG.md#twit-138-an-icon)): TWIT has its own icon.
 >
 > 1.3.7 ([CHANGELOG 1.3.7](CHANGELOG.md#twit-137-an-installer)): TWIT has an installer and a portable zip.
 >
