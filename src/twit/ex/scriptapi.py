@@ -19,8 +19,8 @@ the two games' files differ. TWIT ships an older Medieval II api.d.nut
     that don't exist, and Lua handlers named like events that no event
     calls.
 
-Written for this project. The API files themselves are the engine's and
-are not shipped with TWIT.
+Written for this project. The API files themselves are the engine's. Apart
+from that older Medieval II api.d.nut, they are not shipped with TWIT.
 """
 from __future__ import annotations
 

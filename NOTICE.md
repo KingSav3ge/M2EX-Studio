@@ -25,7 +25,7 @@ Further works TWIT draws on:
 | REX / M2EX testing hub | Warrior_Queen | CC BY-NC-SA 4.0 plus source availability; not the game data or third-party documentation it indexes | <https://github.com/unlimited-fun-ship-it/rex-m2ex-testing-hub> |
 | RMCE (Rome and Medieval Campaign Editor): the campaign HUD view of TWEX 1.1.0 to 1.3.2 (`src/twex/studio/edit/hudlayout.py`: its piece table and layout steps). Replaced in 1.3.3 by TWIT's own (`campaign_hud.py`), written without it; no RMCE code is in this version | Pfadfinder (Adam) | PolyForm Perimeter 1.0.1 (read 2026-12-22). Required Notice: Copyright (C) 2026 Pfadfinder (Adam) - RMCE (Rome and Medieval Campaign Editor) | Based on RMCE (Rome and Medieval Campaign Editor) by Pfadfinder (Adam) - https://github.com/Pfadfinder-Adam/Rome-and-Medieval-Campaign-Editor#rmce-origin-pfadfinder |
 | REX and M2EX, their documentation and script reference lists | Pannoniae and the REX/M2EX team | No licence file in the public repository: read for facts, not copied | <https://github.com/Pannoniae/rex> |
-| The M2EX/REX engine source (fork KingSav3ge/m2tw at commit 51f3291): the parsers for `descr_caps_ex.txt`, `descr_ex.txt`, `export_descr_unit.txt`, `descr_senate_ex.txt` and capabilities, and the generated script API (`api.d.nut`, `eop.lua`) | Pannoniae and the REX/M2EX team | No licence file: read for facts only. `src/twit/ex/data/engine_catalogue.json` holds facts TWIT's scanner took from the parsers (key names, kinds of value, ranges, which file and game reads each); no engine code or comment text is copied. The script API files are never shipped: `twit ex api-sync` copies them from the user's own engine checkout to the user's TWIT folder | The engine's private repository, read through the user's access |
+| The M2EX/REX engine source (fork KingSav3ge/m2tw at commit 51f3291): the parsers for `descr_caps_ex.txt`, `descr_ex.txt`, `export_descr_unit.txt`, `descr_senate_ex.txt` and capabilities, and the generated script API (`api.d.nut`, `eop.lua`) | Pannoniae and the REX/M2EX team | No licence file: read mostly for facts, with some engine text included (see [The engine source](#the-engine-source)). `src/twit/ex/data/engine_catalogue.json` holds facts TWIT's scanner took from the parsers (key names, kinds of value, ranges, which file and game reads each), with no engine code or comment text. TWIT includes an older Medieval II `api.d.nut` (`src/twit/vendor/data`). It doesn't include REX's `api.d.nut` or either game's `eop.lua`: `twit ex api-sync` copies the current files from the user's own engine checkout to the user's TWIT folder | The engine's private repository, read through the user's access |
 | M2EX engine patches (outside_family_succession, keep_descr_strat_surnames, ai_disband_when_broke and others) | KingSav3ge / Ian Cameron | His own work, not yet compiled or published | TWIT only knows the switch names these patches add, and marks them as needing a patched engine |
 | The TWIT Agent (twit-agent) 1.7.4: the Claude Code plugin and the Console agent, shipped whole in `src/twit/agents/twit-agent` | KingSav3ge / Ian Cameron, T!DEMarch Studios | CC BY-NC-SA 4.0 plus source availability (its own `LICENSE.md` and `NOTICE.md` inside) | Given to TWIT by its author, 2026-12-20 (1.0.0); 1.1.0, at his request, brings its tool map, references and prompts up to TWEX 0.6 (CHANGELOG 0.6.1); 1.2.0 adds the twit-ai-tuner specialist and the campaign and battle AI reference (CHANGELOG 0.7.0); 1.3.0, at his request, renames it from the M2EX agent to the TWIT Agent and adds seven helpers for TWIT's other systems (CHANGELOG 0.8.0); 1.3.1 follows TWEX 0.8.1's tool map (CHANGELOG 0.8.1); 1.3.2 follows 0.8.2's (CHANGELOG 0.8.2); 1.4.0 follows 0.9.0's (CHANGELOG 0.9.0); 1.5.0 follows 1.0.0's and adds twit-animator (CHANGELOG 1.0.0); 1.6.0 follows 1.1's animation additions (CHANGELOG 1.1.0); 1.7.0, at his request, puts the helpers under five supervisors and the AI lead with twit-modder as Foreman, adds four helpers and follows 1.1's gap work (CHANGELOG 1.1.0) |
 | A World in Total War: the nine development agents in `_dev/agents` (also `.claude/agents`) | Rovdyr (GitHub: Rovdyr740) | No licence file in the repository (private; checked 2026-12-20): read for method and facts, not copied | `Rovdyr740/World_In_Total_War` |
@@ -53,7 +53,8 @@ Material from M2EX Script Templates stays under MIT as well and keeps its MIT no
 
 ## What this version contains from them
 
-Apart from the files listed under "Ported files" and "Files carried unchanged" below,
+Apart from the files listed under "Ported files" and "Files carried unchanged" and the engine's texts
+listed under "The engine source" below,
 everything in `src/` and `tests/` was written for this project. The sources shaped the design: the folder layout and the "review, back up,
 undo" rule follow M2EX Studio; JSON-first commands for assistants follow the M2TW Build Tool's
 `m2tw-modding`; the REX additions to `descr_strat.txt` were read from the REX/M2EX documentation.
@@ -107,6 +108,12 @@ modified, and this file lists it.
 | `src/twit/mod.py`: reading the game's packs | Uses M2EX Studio's pack reader (`twit.studio.formats.pack`) | KingSav3ge / Ian Cameron | New code around it |
 | `src/twit/gui/build_page.py` | New | | |
 
+### Adapted from the engine project
+
+| File here | From | Author | Changes |
+|---|---|---|---|
+| `src/twit/formats/wfc.py` (the battle map check) | The engine project's helper script `docs/battle_editor/tools/check_map.py` (Pannoniae/m2tw, private, no licence file) | Pannoniae and the REX/M2EX team | Closely follows the script's steps for finding the terrain records and the surplus road bytes; returns findings for `twit check`; the script's terrain height check is left out |
+
 ## Files carried unchanged
 
 Under `src/twit/vendor`, each under its own repository's licence (CC BY-NC-SA 4.0 plus source
@@ -135,9 +142,25 @@ the order decisions are tried; every battle AI setting path with its type and de
 (`ai/data/bai_settings.json`, a list of names and numbers made by `ai/engine_scan.py` from the
 source at commit 51f3291); the formations file's grammar; and the descr_strat persona words. The
 descriptions of the campaign AI fields reword the notes Creative Assembly left at the top of
-`descr_campaign_ai_db.xml`. No engine code or data file is in this repository, and none may be
-added: TWIT's AI tests use files written for them, and the engine's own AI files are read from a
-checkout the user gives (`--engine-source`), never copied in.
+`descr_campaign_ai_db.xml`. TWIT's AI tests use files written for them, and the engine's own AI files
+are read from a checkout the user gives (`--engine-source`), never copied in.
+
+TWIT does include some text and code patterns that come from the engine. They belong to their authors:
+
+- **Help texts.** `src/twit/ex/data/engine_facts.json`, made by TWIT's own scan of the engine source
+  (`src/twit/ex/facts.py`), holds the engine's own help for its script events,
+  conditions and commands, word for word: more than 1,000 descriptions, with their parameters and sample
+  lines. Warrior_Queen's `vendor/data/modding_vocab.json`, a separate list carried unchanged from the M2TW
+  Build Tool, holds many of the same texts. These are descriptions and sample script lines,
+  not program code.
+- **The script API file.** `src/twit/vendor/data/api.d.nut` is written by the engine, descriptions included.
+  TWIT ships the Medieval II copy that Warrior_Queen published.
+- **The battle map check.** `src/twit/formats/wfc.py`, written for TWIT, closely follows a helper script from the engine project
+  (see "Adapted from the engine project").
+- **C++ templates.** The files in `src/twit/vendor/m2tw_modding`, from Warrior_Queen's M2TW Build Tool, contain
+  a few short C++ templates in the engine's style, for adding conditions, commands and events.
+
+Apart from these, the engine source was read for facts, and no game source files are included.
 
 The campaign AI presets and battle AI presets (`ai/presets.py`) are this project's own. Modding
 forum threads on `descr_campaign_ai_db.xml` (twcenter.net, forums.totalwar.org) were looked at for
